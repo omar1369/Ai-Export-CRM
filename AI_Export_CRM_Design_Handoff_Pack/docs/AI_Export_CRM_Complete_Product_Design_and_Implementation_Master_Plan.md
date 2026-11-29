@@ -153,7 +153,7 @@ This visibility rule must be enforced by RLS/database policies and server-side a
 ### Permission matrix
 
 | Capability | Admin | Manager | Employee |
-|---|---:|---:|---:|
+| --- | ---: | ---: | ---: |
 | View all organization contacts | Yes | Yes | Yes |
 | Create contact/lead | Yes | Yes | Yes |
 | Edit any contact | Yes | Yes | No |
@@ -198,7 +198,7 @@ Use separate public and authenticated application layouts.
 ### Public website routes
 
 | Route | Page | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | `/` | Home | Explain value and convert visitors |
 | `/features` | Features | Detail product workflows and capabilities |
 | `/pricing` | Pricing | Explain plans using approved pricing data only |
@@ -214,7 +214,7 @@ Use separate public and authenticated application layouts.
 ### Authenticated app routes
 
 | Route | Page | Main user need |
-|---|---|---|
+| --- | --- | --- |
 | `/app` | Dashboard | Understand priorities and activity |
 | `/app/capture` | Capture lead | Record a business card and meeting |
 | `/app/contacts` | Contacts | Search and manage buyer contacts |
@@ -280,6 +280,7 @@ Menu items must be role-aware, but backend access remains authoritative.
 **Objective:** Make an export manager understand the product in seconds and request a demo or create a workspace.
 
 **Layout:**
+
 1. Minimal header: logo placeholder, Features, Pricing, Contact, Login, primary CTA.
 2. Hero section: concise headline, one-sentence value proposition, primary CTA (“Request a demo” or “Get started” depending on launch decision), secondary CTA (“Explore features”).
 3. Product visual: authentic product screenshot/mockup composition showing capture review, buyer profile, or pipeline. Do not use fake performance metrics.
@@ -373,6 +374,7 @@ Menu items must be role-aware, but backend access remains authoritative.
 ### 9.1 Dashboard (`/app`)
 
 **Employee dashboard:**
+
 - Welcome header and quick-capture button.
 - KPI cards: assigned clients, follow-ups due today, overdue tasks, active opportunities.
 - Recently captured contacts.
@@ -381,6 +383,7 @@ Menu items must be role-aware, but backend access remains authoritative.
 - Recent activity timeline.
 
 **Manager/Admin additions:**
+
 - Team-wide new contacts, overdue tasks, pipeline value/count when reliable deal values exist, stage distribution, employee activity summary, unassigned leads.
 - Filters by date range/team member.
 - Do not show invented sales totals. If deal values are absent, show deal counts instead.
@@ -394,17 +397,20 @@ This is the most important mobile workflow.
 **Desktop layout:** two-column workspace: left side business-card image/capture and meeting-note entry; right side AI result/review panel. On mobile, use a vertical step flow with a persistent primary action.
 
 **Step A — Source:**
+
 - Take photo or upload image.
 - Support JPG, PNG, and WebP initially; allow only approved file types and sizes.
 - Show preview, retake/replace/remove actions.
 - Store the original image in a private organization-scoped storage path.
 
 **Step B — Meeting notes:**
+
 - Large text area with concise writing guidance.
 - Optional meeting date/time, lead source, exhibition name, exhibition location.
 - Autosave or draft-save strategy so refresh/network errors do not lose notes.
 
 **Step C — AI processing:**
+
 - Button: “Organize with AI”.
 - Show progress and processing state.
 - Disable duplicate requests or implement idempotency.
@@ -412,6 +418,7 @@ This is the most important mobile workflow.
 - Display clear errors while preserving the image and notes.
 
 **Step D — Review proposal:**
+
 - Editable contact fields: full name, company, position, email, phone, website, country.
 - Meeting summary.
 - Buyer requirements: product, product specifications, packaging, quantity, unit, frequency, private-label need, target price, commercial requests, missing information.
@@ -421,6 +428,7 @@ This is the most important mobile workflow.
 - Possible duplicate warnings with links to matching contacts; never auto-merge.
 
 **Step E — Approval/save:**
+
 - User can edit, approve, discard proposal, or save as draft.
 - Saving must persist approved data and relationship references consistently.
 - Confirm created/linked contact, company, interaction, requirements, and any user-approved tasks.
@@ -498,6 +506,7 @@ Fields: title, description, associated contact/company/deal, assignee, due date,
 ### 9.10 Sales pipeline (`/app/pipeline`)
 
 Initial stages, in order:
+
 1. New Contact
 2. Qualified
 3. Quotation Requested
@@ -544,6 +553,7 @@ Initial stages, in order:
 ### 9.15 System/error states
 
 Provide deliberate designs for:
+
 - Loading skeletons and submit progress.
 - Empty workspace / first-run states.
 - No results.
@@ -574,18 +584,21 @@ Do not reuse the brand identity of the user's separate business. Do not invent a
 Three different palettes were recently proposed. They are options, not approved decisions:
 
 **Option A — Royal Amethyst**
+
 - Royal Plum: `#352044`
 - Amethyst: `#7955A3`
 - Lavender: `#C5A9E8`
 - Soft Lilac: `#F4EFF8`
 
 **Option B — Burgundy & Champagne**
+
 - Burgundy: `#542433`
 - Dusty Rose: `#A64F5B`
 - Champagne: `#C9A66B`
 - Warm Sand: `#F6F0E8`
 
 **Option C — Graphite & Electric Lime**
+
 - Graphite: `#202522`
 - Olive: `#596B35`
 - Electric Lime: `#B5D34A`
@@ -615,6 +628,7 @@ Earlier exploration also included Global Trade Desk (navy/teal/amber/ivory) and 
 ### Design tokens
 
 Create centralized tokens for:
+
 - Brand colors and semantic colors.
 - Page, surface, card, overlay, border, and text colors.
 - Typography families, sizes, weights, line heights.
@@ -631,6 +645,7 @@ Do not scatter raw hex values or arbitrary spacing across components.
 ### Components
 
 Build reusable, documented primitives for:
+
 - Button, icon button, link button.
 - Text input, textarea, select, combobox, date picker, file input.
 - Checkbox, radio, switch.
@@ -654,6 +669,7 @@ Build reusable, documented primitives for:
 ### Responsive behavior
 
 Use a mobile-first approach and test at minimum:
+
 - Small mobile: 320–375 px.
 - Typical mobile: 390–430 px.
 - Tablet: 768 px.
@@ -685,7 +701,7 @@ Set exact breakpoints according to the installed design system, then document th
 The stack is approved at the category level. The agent must verify the current stable compatible versions and use a lockfile.
 
 | Layer | Recommendation | Notes |
-|---|---|---|
+| --- | --- | --- |
 | Web framework | Next.js App Router | Public site and authenticated CRM in one application |
 | Language | TypeScript strict mode | Avoid `any` and unsafe boundary casts |
 | UI | React + Tailwind CSS | Reusable design system |
@@ -837,6 +853,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 ### Core tables
 
 #### `organizations`
+
 - `id` UUID PK
 - `name` required
 - `slug` unique, normalized
@@ -847,6 +864,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - `created_at`, `updated_at`
 
 #### `profiles`
+
 - `id` UUID PK referencing `auth.users.id`
 - `full_name` required or nullable during onboarding
 - `avatar_path` nullable
@@ -855,6 +873,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - `created_at`, `updated_at`
 
 #### `memberships`
+
 - `id` UUID PK
 - `organization_id` FK
 - `user_id` FK to profiles/auth users
@@ -864,6 +883,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - unique `(organization_id, user_id)`
 
 #### `invitations`
+
 - `id` UUID PK
 - `organization_id` FK
 - `email` normalized
@@ -874,6 +894,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - token must be one-time and expiry checked server-side
 
 #### `external_companies`
+
 - `id` UUID PK
 - `organization_id` FK
 - `name` required
@@ -882,6 +903,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - indexes for organization/name and search fields
 
 #### `contacts`
+
 - `id` UUID PK
 - `organization_id` FK
 - `external_company_id` nullable FK
@@ -897,6 +919,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - Do not globally unique email across the whole database; use organization-scoped duplicate suggestions.
 
 #### `interactions`
+
 - `id` UUID PK
 - `organization_id` FK
 - `contact_id` FK
@@ -908,6 +931,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - keep original notes separate from AI summaries
 
 #### `buyer_requirements`
+
 - `id` UUID PK
 - `organization_id` FK
 - `interaction_id` FK
@@ -918,6 +942,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - Unknown is represented as null/unknown, not fabricated text or zero.
 
 #### `deals`
+
 - `id` UUID PK
 - `organization_id` FK
 - `external_company_id` nullable FK
@@ -930,6 +955,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - A deal can be connected to multiple contacts; use a junction table.
 
 #### `deal_contacts`
+
 - `deal_id` FK
 - `contact_id` FK
 - `organization_id` FK
@@ -937,6 +963,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - composite primary key `(deal_id, contact_id)`
 
 #### `deal_stage_history`
+
 - `id` UUID PK
 - `organization_id` FK
 - `deal_id` FK
@@ -944,6 +971,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - append-only from normal application paths; no silent rewriting of history
 
 #### `tasks`
+
 - `id` UUID PK
 - `organization_id` FK
 - `contact_id`, `external_company_id`, `deal_id` nullable FKs
@@ -956,6 +984,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - timestamps
 
 #### `email_drafts`
+
 - `id` UUID PK
 - `organization_id` FK
 - `contact_id` nullable FK
@@ -969,6 +998,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - Never infer delivery/open/reply without a verified integration.
 
 #### `attachments`
+
 - `id` UUID PK
 - `organization_id` FK
 - `interaction_id`, `contact_id`, `company_id` nullable FKs
@@ -977,6 +1007,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - Keep bucket private; store object path rather than public URL.
 
 #### `ai_proposals`
+
 - `id` UUID PK
 - `organization_id` FK
 - `created_by` FK
@@ -991,6 +1022,7 @@ Use UUID primary keys, `timestamptz` timestamps, foreign keys, constraints, inde
 - Treat JSON output as untrusted until parsed and validated against Zod schema.
 
 #### `activity_logs`
+
 - `id` UUID PK
 - `organization_id` FK
 - `actor_user_id` nullable FK for system events
@@ -1073,7 +1105,7 @@ Use Route Handlers grouped by domain. All requests must authenticate, authorize,
 Suggested endpoints (exact layout can follow Next.js conventions):
 
 | Method | Endpoint | Purpose |
-|---|---|---|
+| --- | --- | --- |
 | POST | `/api/organizations` | Create organization/workspace |
 | GET/PATCH | `/api/organizations/current` | Read/update current organization |
 | POST | `/api/invitations` | Invite member (admin only) |
@@ -1131,6 +1163,7 @@ AI requests run server-side through the OpenAI Responses API. Use structured out
 **Output fields:** full name, company, job title, email, phone, website, country if supported, field-level evidence, uncertainty/confidence marker, and missing fields.
 
 Rules:
+
 - Do not guess missing text.
 - Do not infer a country unless it is directly supported by the image/context.
 - Preserve original image.
@@ -1144,6 +1177,7 @@ Rules:
 **Output:** concise summary, topics discussed, product interest, specifications, packaging, quantity/unit, frequency, private label, commercial requests, target price/currency only if stated, suggested next steps, missing information, and evidence spans tied to input notes.
 
 Rules:
+
 - Preserve original notes unmodified.
 - Do not turn a suggestion into an agreement.
 - Distinguish buyer statements from employee assumptions.
@@ -1156,6 +1190,7 @@ Rules:
 **Output:** recipient, subject, body, references to source records used.
 
 Rules:
+
 - Use only approved CRM information and user-entered context.
 - Do not invent pricing, lead times, product availability, shipping promises, certifications, attached quotations, samples, or contractual commitments.
 - Use placeholders or ask the employee when necessary facts are missing.
@@ -1168,6 +1203,7 @@ Rules:
 **Output:** concise summary of first contact, interests, interactions, open requirements, manually recorded email status, active deals, outstanding tasks, next known follow-up, and source record identifiers.
 
 Rules:
+
 - Every factual claim should be traceable to source record IDs.
 - If no evidence exists, say the information is not recorded.
 - Do not fabricate a timeline or sentiment.
@@ -1186,6 +1222,7 @@ Rules:
 ### Structured output contracts
 
 Create versioned schemas for:
+
 - `BusinessCardExtractionV1`
 - `MeetingOrganizationV1`
 - `EmailDraftV1`
@@ -1224,6 +1261,7 @@ ERROR_MONITOR_DSN=
 ```
 
 Important:
+
 - Current Supabase projects may use publishable/secret key naming instead of legacy anon/service-role naming. Follow the current dashboard/docs and don't mix incompatible key types.
 - Secret keys must be server-only. Prefixing a secret with `NEXT_PUBLIC_` is forbidden.
 - Do not require optional provider variables until that integration is enabled.
@@ -1253,6 +1291,7 @@ Important:
 ### Database and RLS tests
 
 Test at least:
+
 - Anonymous user cannot read tenant data.
 - Member of Organization A cannot read or mutate Organization B.
 - Employee can read all contacts in own organization.
@@ -1332,7 +1371,7 @@ Test at least:
 The phase sequence is:
 
 | Phase | Name | Main outcome |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Discovery, architecture and design approval | Approved blueprint and unresolved decision log |
 | 1 | Repository foundation and design system | Clean application foundation and reusable UI tokens/components |
 | 2 | Public marketing website | Home, Features, Pricing, Contact, legal placeholders |
@@ -1348,246 +1387,6 @@ The phase sequence is:
 
 Run only one phase at a time. A phase may be split into smaller tasks if the agent cannot complete it safely in one run.
 
-## 23. Copy-paste implementation prompts
-
-### PROMPT 0 — Product review, architecture and design blueprint (no feature implementation)
-
-```text
-You are the senior product architect, SaaS engineer, UX lead, security engineer, and technical reviewer for this repository.
-
-Read the entire AI Export CRM Complete Product Design & Implementation Master Plan and the repository AGENTS.md. Inspect the current repository and report its actual state before changing anything.
-
-This phase is DISCOVERY AND BLUEPRINT ONLY. Do not implement product features or make destructive changes.
-
-Deliver:
-1. Requirements traceability: map each requirement to its source section, planned route/module, data entity, and acceptance test.
-2. Missing requirements and risks: identify only material gaps. Separate confirmed facts from assumptions.
-3. Final architecture proposal for the current repository, with diagrams and a folder structure adapted to what exists.
-4. Database ERD/table plan, tenant-key strategy, foreign-key consistency rules, and RLS permission matrix.
-5. Detailed route/screen inventory and page-by-page desktop/mobile wireframe descriptions.
-6. Three comparable design previews for Royal Amethyst, Burgundy & Champagne, and Graphite & Electric Lime. Do not select a palette on the owner's behalf. Brand name, logo, theme default, final palette, pricing, and legal copy remain pending unless the owner has separately approved them.
-7. AI workflow diagrams and versioned output-schema plan for card extraction, meeting organization, email drafting, and relationship summaries.
-8. API contract proposal with authentication, authorization, validation, error, pagination, and rate-limit conventions.
-9. Security threat model focused on multi-tenancy, RLS, storage, invitation abuse, prompt injection, secrets, and sensitive business data.
-10. Phase roadmap, dependencies, test plan, and Definition of Done.
-11. A decision log containing every unresolved decision and a recommended option. Do not stop to ask questions unless the missing answer blocks the architecture; mark it pending instead.
-
-Use official documentation for the versions actually present and record sources/versions checked. Do not copy outdated Supabase or Next.js setup patterns. Treat Gemini 3.8 Flash as a preferred Antigravity model only while it is offered in the model selector; do not couple the application to that coding model.
-
-Create/update only documentation under docs/ and the architecture decision records required for this phase. Do not write feature code. Run markdown/link checks if available. Report files changed, checks executed, risks, open decisions, and status. STOP and wait for approval.
-```
-
-### PROMPT 1 — Repository foundation and design system
-
-```text
-Implement Phase 1 only: repository foundation and the reusable design system.
-
-First read the master plan, AGENTS.md, README.md, Phase 0 approved blueprint, and all relevant decision records. Inspect package versions and current official docs before adding dependencies.
-
-Tasks:
-1. Establish or refine the Next.js App Router + strict TypeScript project structure.
-2. Configure linting, formatting, path aliases, and scripts without replacing working configuration unnecessarily.
-3. Implement global layout, typography, spacing, semantic color tokens, surface tokens, radii, shadows, focus rings, and responsive breakpoints.
-4. Implement light/dark theme infrastructure and a token-based palette switch point. Use a temporary neutral palette until the owner approves the final color scheme.
-5. Build accessible shared UI primitives needed by later pages: buttons, inputs, selects, form fields, cards, badges, dialogs/drawers, dropdowns, tabs, tables, toast/alerts, skeletons, empty states, breadcrumbs, page headers, sidebar, top bar, and mobile navigation.
-6. Create a brand placeholder using the working name only; do not invent a logo or claim the product name is final.
-7. Add Storybook or a simple internal component showcase only if the repository's tooling and complexity justify it.
-8. Add tests for reusable utilities and theme behavior where applicable.
-
-Constraints: no CRM business logic, no database schema, no fake data presented as live, no broad dependencies without justification, no unapproved brand palette, and no unused placeholder components.
-
-Verify mobile/tablet/desktop rendering, keyboard focus, reduced motion, lint, typecheck, unit tests, and production build. Report evidence and stop for approval.
-```
-
-### PROMPT 2 — Public marketing website
-
-```text
-Implement Phase 2 only: the public marketing website using the approved design direction and the existing design system.
-
-Read the master plan and approved design documents first. Implement:
-- Home page `/` with product proposition, workflow, feature highlights, privacy/trust explanation, product visuals, and CTA.
-- Features page `/features` that distinguishes MVP from future capabilities.
-- Pricing page `/pricing` using only approved pricing and plan limits. If these are not approved, show an honest contact/request-quote layout with no fabricated prices.
-- Contact page `/contact` with server-side validation, spam/rate protection, success/failure states, and preservation of entered values on failure.
-- Privacy and Terms page layouts with clearly marked approved-copy placeholders until legal text is supplied.
-- Shared responsive public navigation and footer.
-
-Do not claim certifications, customers, testimonials, metrics, security guarantees, or integrations that do not exist. Do not imply Gmail/Outlook sync, automated buyer discovery, or mass outreach is available in MVP. Do not build account billing.
-
-Add route metadata, SEO basics, accessible navigation, image optimization, responsive tests, and a contact-form test. Use configured contact recipient only; do not invent one. Verify all links/CTAs and production build. Report exactly what is functional vs placeholder and stop for approval.
-```
-
-### PROMPT 3 — Authentication, organizations, membership, invitations and RLS
-
-```text
-Implement Phase 3 only: authentication and secure multi-tenant foundation.
-
-Read master plan, approved architecture, schema, security model, and official current Supabase SSR documentation. Confirm installed Next.js major version and use its correct proxy/middleware convention. Confirm current Supabase key naming and `@supabase/ssr` APIs.
-
-Implement:
-1. Cookie-based Supabase SSR client setup for browser/server contexts as appropriate.
-2. Registration, login, logout, password recovery/reset, and verified session handling.
-3. Organization creation and first Admin membership using a safe transactional/server-side flow.
-4. Profile creation/update.
-5. Invitation creation, token hashing, expiry, revocation, acceptance, and email verification assumptions documented.
-6. Organization switching only if multi-membership is supported in the approved design.
-7. Membership/role resolution and centralized authorization helpers.
-8. SQL migrations for organizations, profiles, memberships, invitations, required indexes/constraints, grants, and RLS.
-9. Explicit tenant-isolation policies and permission-specific policies.
-10. Database tests proving cross-tenant denial and expected same-tenant role access.
-
-Critical rules: do not expose service/secret keys; do not trust browser-supplied user IDs, role, or organization ID; test direct database access; never rely only on UI hiding. Keep RLS logic maintainable and ensure foreign keys cannot connect rows across organizations.
-
-Implement auth/onboarding UI states and protected routing. Run database tests, auth integration tests, lint, typecheck, and build. Include exact migration commands and environment variables. Report any provider email setup still required and stop for approval.
-```
-
-### PROMPT 4 — CRM shell and role-aware dashboard
-
-```text
-Implement Phase 4 only: protected CRM shell, workspace layout, navigation, and dashboard foundation.
-
-Read master plan, permission matrix, RLS tests, and design specs. Build the desktop sidebar/top bar and responsive mobile navigation. Add workspace context, global search entry point, notification entry point, profile menu, and quick-capture action.
-
-Implement dashboard data contracts and role-aware layouts:
-- Employee: assigned clients, due-today follow-ups, overdue tasks, active opportunities, recent capture, upcoming tasks, manually recorded awaiting replies.
-- Manager/Admin: team totals, unassigned leads, team activity, overdue tasks, pipeline counts/value only where reliable data exists.
-
-Until real entity modules exist, use clearly labelled empty states or skeletons—not invented production KPIs. Keep dashboard queries tenant-scoped and permission-aware. Do not add fake charts.
-
-Add error/empty/loading states, accessibility, mobile screenshots/tests, and direct authorization tests for dashboard data. Run lint, typecheck, tests, and build. Stop for approval.
-```
-
-### PROMPT 5 — Lead capture, private uploads, AI proposals and approval
-
-```text
-Implement Phase 5 only: end-to-end lead capture and AI review.
-
-Read the master plan's Capture Lead design, AI workflows, security model, schemas, and API contracts. Confirm current OpenAI Responses API and structured-output documentation; do not use the retired Assistants API.
-
-Implement:
-1. Mobile camera capture and file picker fallback.
-2. Image validation (MIME/signature where practical, extension, size) and upload to private organization-scoped Supabase Storage paths.
-3. Draft persistence for card image, original notes, and metadata before AI processing.
-4. Business-card extraction using the configured OpenAI Responses API model and versioned structured output.
-5. Meeting-note organization into summary, buyer requirements, missing information, and suggested next steps.
-6. Zod validation of every AI output; reject malformed or untrusted structures safely.
-7. AI proposal records with status, creator, model/prompt version, source references, and approval metadata.
-8. Review UI with editable proposed values, field evidence/uncertainty, null unknowns, missing-info markers, and duplicate suggestions.
-9. Human approval/rejection. Use a transaction or safe idempotent workflow to create/link contact, external company, interaction, buyer requirements, and only user-approved tasks.
-10. Retry and failure behavior that preserves originals and prevents duplicate records.
-
-No automatic contact merge, email send, deal stage update, commercial promise, or auto-task creation without explicit user confirmation. Treat text on cards/notes as untrusted data and resist prompt injection. Enforce per-organization limits and safe logs.
-
-Add tests with normal, incomplete, ambiguous, malformed, adversarial, timeout, provider-failure, retry, duplicate, cross-tenant, and approval-permission cases. Verify mobile flow and target capture usability. Run all checks and stop for approval.
-```
-
-### PROMPT 6 — Contacts, companies, interactions and buyer requirements
-
-```text
-Implement Phase 6 only: searchable CRM records and relationship history.
-
-Read the master plan and approved schema/permission decisions. Implement contacts list/profile, companies list/profile, interactions list/details, and buyer requirements display/edit flows.
-
-Requirements:
-- Employees can view all organization contacts but edit only assigned contacts.
-- Admin/Manager organization-wide permissions follow the approved matrix.
-- All queries and joins remain organization-scoped.
-- Search and filters support contact name, company, email, phone, owner, country, lead source, date, and relevant approved attributes.
-- Contact profiles show overview, activity timeline, requirements, deals, tasks, drafts, and attachments.
-- Company profiles support multiple contacts.
-- Multiple interactions and deals may relate to one contact.
-- Original notes remain separate from AI summaries.
-- Duplicate suggestions do not auto-merge.
-- Track created/updated/approved information and important activities.
-
-Build pagination, responsive table/card behavior, empty/loading/error states, and accessible filter controls. Test employee read-all/edit-assigned-only behavior using direct API/database tests, cross-tenant denial, company/contact consistency, and search. Do not implement future discovery/enrichment. Run checks and stop for approval.
-```
-
-### PROMPT 7 — Tasks, follow-ups and manual email drafts
-
-```text
-Implement Phase 7 only: tasks, follow-up center, AI email drafts, and manual email tracking.
-
-Implement task CRUD within role rules, assignment, due dates/timezones, priority, statuses, overdue calculation, task detail, and filters. Build the Follow-ups page grouping due, upcoming, overdue, and manually awaiting response.
-
-Implement email draft list/editor with:
-- Generate/regenerate using approved CRM facts only.
-- Editable recipient, subject, body.
-- Save and preserve versions/changes where feasible.
-- Copy and open in email client.
-- Explicit manual “Mark as sent” action.
-- Explicit manual “Record reply” action.
-- Clear status language that does not imply delivery/open tracking.
-
-AI must not invent price, stock, shipment lead time, certifications, quotations, samples, or commitments. If facts are missing, leave placeholders or flag them for the employee. Never send automatically. Keep Gmail/Outlook sync out of MVP.
-
-Add task timezone edge tests, permission tests, email-state transition tests, AI safety tests, and failure/recovery tests. Verify UI mobile/desktop and stop for approval.
-```
-
-### PROMPT 8 — Deals and sales pipeline
-
-```text
-Implement Phase 8 only: deal management and sales pipeline.
-
-Use the seven approved stages in this exact order: New Contact, Qualified, Quotation Requested, Quotation Sent, Negotiation, Won, Lost.
-
-Build deal list/board, responsive mobile stage list, deal creation/editing, deal details, associated contacts/company, owner, expected close date, optional value/currency, related requirements/tasks, and stage history.
-
-Stage changes are manual and must append actor, timestamp, previous stage, new stage, and optional reason to deal_stage_history. AI must never change a stage. Never fabricate deal value. Respect role rules and tenant RLS. If drag-and-drop is included, it must be keyboard accessible and persist only after a deliberate action/confirmation.
-
-Add stage transition/domain tests, audit-history tests, employee assignment permission tests, cross-tenant tests, responsive screenshots, and production build. Stop for approval.
-```
-
-### PROMPT 9 — Team, notifications and settings
-
-```text
-Implement Phase 9 only: team management, in-app notifications, profile/organization/preferences settings.
-
-Implement the approved member directory and admin-only invitation/role/member actions. Managers can view team information but cannot change roles or invite members unless an approved decision says otherwise. Employees cannot administer the organization.
-
-Implement in-app notifications for agreed events (task assignment/due/overdue, contact assignment/reassignment, AI proposal ready/failed, invitations/role changes as appropriate). Notification clicks must check access to the destination record.
-
-Implement profile, organization, preferences, theme, timezone, and language preference UI. English is MVP language; architecture should be localization-ready for Arabic and RTL. Do not create fake Arabic translations. Do not claim security controls that are not supported by the auth provider.
-
-Add destructive-action confirmations, authorization tests, notification tests, preference persistence tests, keyboard/accessibility checks, and responsive tests. Stop for approval.
-```
-
-### PROMPT 10 — Full QA, security hardening and accessibility
-
-```text
-Perform Phase 10 only: comprehensive QA and hardening. Do not introduce new product scope.
-
-Review every route and acceptance criterion in the master plan. Execute unit, integration, RLS/database, E2E, visual, accessibility, and production-build checks. Add missing tests for critical paths.
-
-Security review must include cross-tenant access, role escalation, IDOR, unauthorized file access, invitation token misuse, session handling, secret exposure, unsafe redirects, form abuse, rate limiting, prompt injection, AI schema validation, logging of sensitive data, and cache leakage.
-
-UX review must include loading/empty/error states, keyboard-only operation, reduced motion, contrast, field errors, mobile layouts, table overflow, camera fallback, draft preservation, and clear manual email status.
-
-Fix verified defects. Do not hide failing tests, weaken assertions, or skip known failures silently. Produce a prioritized defect log and final PASS/FAIL/BLOCKED per acceptance criterion. List checks not run and why. Stop for approval before deployment.
-```
-
-### PROMPT 11 — Deployment and pilot readiness
-
-```text
-Implement Phase 11 only: deployment preparation and test/pilot release.
-
-Read deployment runbook, env example, security model, test reports, and migration history. Verify current Vercel and Supabase deployment documentation.
-
-Tasks:
-1. Configure preview and production environment variables without committing secrets.
-2. Verify Supabase auth site URL and redirect URLs for each environment.
-3. Verify migration application and rollback/restore procedure.
-4. Verify private Storage bucket policies and upload limits.
-5. Verify OpenAI server-only key, model configuration, usage caps, timeout/retry behavior, and safe logs.
-6. Configure domain/HTTPS when domain is supplied; do not invent a domain.
-7. Run CI, build, smoke tests, RLS tests, and a test-organization workflow.
-8. Verify error monitoring and logs do not expose customer data or secrets.
-9. Create a deployment runbook, environment matrix, backup/restore note, rollback plan, and pilot user guide.
-10. Deploy to a preview/test environment first. Production deployment requires explicit owner approval.
-
-Do not publish unapproved pricing, contact details, legal text, testimonials, or claims. Report deployment URL only if deployment actually succeeded. State remaining blockers and stop for owner approval.
-```
-
 ---
 
 # PART VII — ACCEPTANCE AND GOVERNANCE
@@ -1597,6 +1396,7 @@ Do not publish unapproved pricing, contact details, legal text, testimonials, or
 The product is not MVP-complete until all applicable items pass:
 
 ### Organization and security
+
 - [ ] An organization can register and create a private workspace.
 - [ ] Users can authenticate and recover accounts.
 - [ ] Admin can invite employees and assign roles.
@@ -1609,6 +1409,7 @@ The product is not MVP-complete until all applicable items pass:
 - [ ] RLS tests cover allowed and denied operations.
 
 ### Capture and AI
+
 - [ ] User can photograph/upload a business card on mobile.
 - [ ] File validation and private storage work.
 - [ ] User can enter and preserve original meeting notes.
@@ -1622,6 +1423,7 @@ The product is not MVP-complete until all applicable items pass:
 - [ ] Retry does not create duplicate approved records.
 
 ### CRM and relationship management
+
 - [ ] Contacts are searchable and filterable.
 - [ ] Client profile contains relevant company and relationship information.
 - [ ] One contact can have multiple meetings/interactions.
@@ -1630,6 +1432,7 @@ The product is not MVP-complete until all applicable items pass:
 - [ ] Activity timeline is chronological and traceable.
 
 ### Follow-ups and sales
+
 - [ ] AI generates editable email drafts from approved information.
 - [ ] Employee can save, copy, and open draft in email client.
 - [ ] Employee can manually mark an email sent and record a reply.
@@ -1641,6 +1444,7 @@ The product is not MVP-complete until all applicable items pass:
 - [ ] Manager can view team progress.
 
 ### Product quality and release
+
 - [ ] Public marketing pages work at required viewport sizes.
 - [ ] App works on desktop, tablet, and mobile.
 - [ ] Loading, empty, error, unauthorized, and offline states exist.
@@ -1678,7 +1482,7 @@ Do not say PASS if a critical test did not run or failed. Mark it BLOCKED or FAI
 The following decisions must be resolved before the relevant public-facing or production phase:
 
 | Decision | Status | Guidance |
-|---|---|---|
+| --- | --- | --- |
 | Final product/brand name | Pending | Use working title AI Export CRM internally |
 | Final logo/app icon | Pending | Do not fabricate final brand assets |
 | Final palette | Pending | Compare the three latest options; obtain explicit approval |
@@ -1698,6 +1502,7 @@ The following decisions must be resolved before the relevant public-facing or pr
 ## 27. Future roadmap (not MVP)
 
 Potential later features, subject to product validation:
+
 - Gmail and Outlook synchronization with explicit authorization.
 - Buyer discovery and verified contact sourcing.
 - Contact enrichment with source provenance.
@@ -1718,17 +1523,17 @@ Do not begin these until MVP users validate the current relationship-management 
 
 The agent must re-check these references at implementation time because package APIs and provider recommendations can change.
 
-1. Next.js App Router: https://nextjs.org/docs/app
-2. Next.js Server and Client Components: https://nextjs.org/docs/app/getting-started/server-and-client-components
-3. Next.js Route Handlers: https://nextjs.org/docs/app/getting-started/route-handlers
-4. Supabase SSR authentication: https://supabase.com/docs/guides/auth/server-side
-5. Supabase Next.js SSR client setup: https://supabase.com/docs/guides/auth/server-side/creating-a-client?framework=nextjs
-6. Supabase Next.js Auth quickstart: https://supabase.com/docs/guides/auth/quickstarts/nextjs
-7. Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
-8. Supabase Storage access control: https://supabase.com/docs/guides/storage/security/access-control
-9. OpenAI API overview and Responses API: https://platform.openai.com/docs/overview
-10. OpenAI Structured Outputs: https://platform.openai.com/docs/guides/structured-outputs
-11. Google Antigravity model selection: https://antigravity.google/docs/models
+1. Next.js App Router: <https://nextjs.org/docs/app>
+2. Next.js Server and Client Components: <https://nextjs.org/docs/app/getting-started/server-and-client-components>
+3. Next.js Route Handlers: <https://nextjs.org/docs/app/getting-started/route-handlers>
+4. Supabase SSR authentication: <https://supabase.com/docs/guides/auth/server-side>
+5. Supabase Next.js SSR client setup: <https://supabase.com/docs/guides/auth/server-side/creating-a-client?framework=nextjs>
+6. Supabase Next.js Auth quickstart: <https://supabase.com/docs/guides/auth/quickstarts/nextjs>
+7. Supabase Row Level Security: <https://supabase.com/docs/guides/database/postgres/row-level-security>
+8. Supabase Storage access control: <https://supabase.com/docs/guides/storage/security/access-control>
+9. OpenAI API overview and Responses API: <https://platform.openai.com/docs/overview>
+10. OpenAI Structured Outputs: <https://platform.openai.com/docs/guides/structured-outputs>
+11. Google Antigravity model selection: <https://antigravity.google/docs/models>
 
 **Current verification note (2026-11-29):** Official Antigravity model documentation currently lists Gemini 3.8 Flash as leaving on November 30, 2026. Select it only while available; otherwise choose a currently supported model. The CRM runtime's OpenAI model must be a separate server-side configuration and has no dependency on the Antigravity coding model.
 
