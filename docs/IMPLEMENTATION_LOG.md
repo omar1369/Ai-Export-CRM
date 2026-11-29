@@ -1015,3 +1015,144 @@ NEXT PHASE READINESS:
 - Phase 8 (Deals & Sales Pipeline) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 8.
 ```
+
+---
+
+## Phase 8 — Deal Management and Sales Pipeline
+
+```text
+PHASE: Phase 8 — Deal Management and Sales Pipeline
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete Deal Management and Sales Pipeline domain for export sales teams:
+1. Database Schema & Append-Only Audit Trail:
+   - Created `deals` table with tenant isolation, company foreign key, owner assignment, expected value, currency, close date, description, and status constraints.
+   - Enforced the exact seven approved sequential stages:
+     1. New Contact (`new_contact`)
+     2. Qualified (`qualified`)
+     3. Quotation Requested (`quotation_requested`)
+     4. Quotation Sent (`quotation_sent`)
+     5. Negotiation (`negotiation`)
+     6. Won (`won`)
+     7. Lost (`lost`)
+   - Created `deal_contacts` junction table supporting multiple contacts linked per deal with relationship labels (primary vs secondary).
+   - Created `deal_stage_history` append-only audit trail table recording actor (`changed_by`), timestamp (`created_at`), `previous_stage`, `new_stage`, and transition rationale (`reason`).
+   - Hardened PostgreSQL RLS: Member read scope within organization, owner/creator/manager update policies, and strictly append-only `deal_stage_history` (no UPDATE or DELETE policies allowed).
+2. Domain Service & Strict Invariant Enforcement:
+   - `src/lib/services/deals.ts`: Full CRUD, pipeline board aggregation, single deal detail with linked contacts, stage history timeline, linked tasks, and contact buyer requirements.
+   - Strict Manual Transition Invariant: AI is strictly prohibited from altering sales stages. Stage transitions occur exclusively via deliberate user action and append to `deal_stage_history`.
+   - Won/Lost Outcomes: Transitioning to 'won' or 'lost' auto-records `closed_at`. Transitioning to 'lost' requires and records an explanatory `lost_reason`. Transitioning back to active stages resets `closed_at` and `lost_reason`.
+   - Zero Fabricated Values: Deals without values remain explicitly null and uninvented; totals strictly sum stated values.
+3. API Route Handlers:
+   - `GET /api/deals` & `POST /api/deals`: List with stage/owner filters; create deal with initial audit log entry.
+   - `GET /api/deals/[id]`, `PATCH /api/deals/[id]`, `DELETE /api/deals/[id]`: Single deal detail, updates, and deletion with role authorization checks.
+   - `POST /api/deals/[id]/stage`: Strictly manual stage transition with audit logging and loss reasons.
+   - `GET /api/pipeline`: Board endpoint returning all seven stages grouped, deal counts, and stage value sums.
+4. User Interface & Kanban Board:
+   - `/app/pipeline`:
+     - Desktop: 7-column horizontal Kanban board with stage badges, counts, value sums, search, and My Deals vs All Deals filters.
+     - Mobile: Responsive segmented Stage Selector tabs ensuring clean readability on small devices.
+     - Deal Cards: Deal title, company link, value + currency, expected close date, owner name, and keyboard-accessible manual "Move Stage" dialog.
+     - Create Deal Dialog: Modal with validation for deal name, initial stage, value, currency, close date, and description.
+     - Manual Move Stage Dialog: Explicit confirmation dialog prompting for new stage, explanatory note, and required lost reason for lost deals.
+   - `/app/deals/[id]`:
+     - Header: Name, current stage badge, stated value & currency, close date, owner, company, and prominent "Change Stage", "Edit", "Delete" actions.
+     - Lost Reason Banner: Prominently displays the recorded loss reason when a deal is in the Lost stage.
+     - Tabbed Sections:
+       - Overview: Commercial scope and linked contacts list with emails, phones, and relationship badges.
+       - Stage History: Chronological audit timeline showing previous -> new stage transitions, actor, timestamp, and notes.
+       - Tasks: Action items and deadlines linked to this deal from the `tasks` table.
+       - Requirements: Buyer requirements and export specifications linked to the deal's contacts.
+
+FILES CREATED:
+- `supabase/migrations/20261129000005_deals_and_pipeline.sql`
+- `src/lib/validation/deal.ts`
+- `src/lib/services/deals.ts`
+- `src/lib/services/deals.test.ts`
+- `src/app/api/deals/route.ts`
+- `src/app/api/deals/[id]/route.ts`
+- `src/app/api/deals/[id]/stage/route.ts`
+- `src/app/api/pipeline/route.ts`
+- `src/components/pipeline/pipeline-board-view.tsx`
+- `src/app/app/pipeline/page.tsx`
+- `src/components/deals/deal-detail-view.tsx`
+- `src/app/app/deals/[id]/page.tsx`
+
+FILES MODIFIED:
+- `README.md`: Updated roadmap status to Phase 8 Complete, Next Phase: Phase 9 (Dashboards, Team, Notifications & Global Search).
+- `docs/IMPLEMENTATION_LOG.md`: Appended Phase 8 completion report.
+
+DATABASE MIGRATIONS:
+- `supabase/migrations/20261129000005_deals_and_pipeline.sql`:
+  - `deals`: Full multi-tenant table with composite foreign key to `external_companies`, stage check constraints, expected value, currency, and close date.
+  - `deal_contacts`: Junction table for many-to-many deal-to-contact links with relationship labels.
+  - `deal_stage_history`: Append-only audit table with previous_stage, new_stage, changed_by, and reason.
+  - Full PostgreSQL RLS policies for members, owners, and managers/admins; UPDATE and DELETE omitted for stage history to guarantee audit immutability.
+
+ENVIRONMENT VARIABLES:
+- None required beyond existing configured variables.
+
+COMMANDS RUN:
+- `npm run lint` (next lint — exit code 0, 0 warnings, 0 errors)
+- `npm run typecheck` (tsc --noEmit — exit code 0, 0 errors)
+- `npm test` (vitest run — 22 test suites, 155 tests passed in 5.21s)
+- `npm run build` (next build — exit code 0; all 38 static and dynamic routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/services/deals.test.ts` (16 tests: exact 7-stage order, pipeline board 7-stage aggregation with 0-deal resilience, deal creation and initial audit history, manual stage transitions with actor and timestamp, won closed_at timestamping, lost closed_at and lost_reason recording, reopen clearing of closed_at/lost_reason, employee self-assigned edit, colleague edit denial, colleague stage change denial, employee reassign denial, manager update/move/reassign authority, cross-tenant denial, employee self-owned delete, manager delete authority, listDeals with stage filtering)
+- All existing 21 test suites (tasks, follow-ups, email drafts, timezone engine, auth, contacts, companies, interactions, capture, AI schemas, dashboard, metadata, theme, utils)
+
+TEST RESULTS: PASS (155 passed, 0 failed, 22 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Deal Role Authorization: Standard employees can view all organization deals, but can edit, move stage, and delete only deals assigned to them or created by them. Employees cannot modify colleague deals or reassign deals to others. Managers and Admins maintain full management authority across the organization.
+- Append-Only Audit Immutability: `deal_stage_history` has no UPDATE or DELETE policies in PostgreSQL, guaranteeing that audit entries cannot be overwritten or erased at the database level.
+- Multi-Tenant Hard Scoping: All deal queries filter strictly on `organization_id`, and foreign key constraints enforce tenant matching. Cross-tenant reads and mutations fail with access denial.
+- AI Non-Interference: Deal stage transitions cannot be performed autonomously by AI; every transition requires explicit user identity and manual confirmation parameters.
+- Value Integrity: Unspecified deal values remain null; zero fabricated or estimated numbers are generated.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Sales Pipeline Board (`/app/pipeline`):
+   - Verify 7 columns displayed in exact sequential order: New Contact, Qualified, Quotation Requested, Quotation Sent, Negotiation, Won, Lost.
+   - Verify column headers display accurate deal counts and aggregated pipeline value totals.
+   - Verify summary KPI cards: Total Active Deals, Pipeline Stated Value, Approved Stages (7 Stages).
+   - Switch filter: "All Deals" vs "My Deals"; verify filtering by assigned owner.
+   - Search by deal name in the search input; verify real-time filtering.
+   - On mobile/small screen: Verify responsive Stage Selector tabs allowing quick stage-by-stage review without horizontal cramped overflow.
+   - Click "New Deal": Fill name, select stage, enter expected value and currency, select target close date, submit; verify deal card appears in the corresponding column and total value updates.
+   - On any deal card: Click "Move" button; verify Move Deal Stage dialog opens with current stage preselected, select destination stage, enter note (or lost reason if moving to Lost), confirm; verify card moves immediately and audit log records transition.
+2. Deal Detail View (`/app/deals/[id]`):
+   - Verify header shows deal name, stage badge, expected value & currency (or "Unspecified"), target close date, owner name, and company link.
+   - If deal is Lost: verify recorded lost reason banner is displayed with alert icon.
+   - Click "Change Stage": verify stage transition dialog with audit compliance guarantee notice.
+   - Click "Edit": verify modal to update name, expected value, currency, close date, and description.
+   - Click "Delete": verify modal confirmation before deletion; confirm deletion redirects back to `/app/pipeline`.
+   - Inspect Tabs:
+     - Overview: Displays commercial scope description and linked contacts with job title, email, phone, and relationship label.
+     - Stage History: Displays chronological timeline of all transitions with previous stage, new stage, actor name, timestamp, and notes.
+     - Tasks: Displays tasks linked to this deal with priority and status badges.
+     - Requirements: Displays buyer requirements and export specifications linked to the deal's contacts.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Seven approved stages in exact sequential order: New Contact, Qualified, Quotation Requested, Quotation Sent, Negotiation, Won, Lost.
+- [PASS] Deal list/board with 7-column desktop Kanban and responsive mobile stage list/cards.
+- [PASS] Deal creation and editing with name, stage, company, owner, expected close date, optional value/currency, and description.
+- [PASS] Deal detail view (`/app/deals/[id]`) with header, company link, owner, close date, value, and stage banner.
+- [PASS] Associated contacts list supporting multiple contacts with relationship labels.
+- [PASS] Related buyer requirements and linked tasks displayed on deal detail.
+- [PASS] Stage changes are strictly manual and append actor, timestamp, previous stage, new stage, and optional reason to deal_stage_history.
+- [PASS] AI must never change a stage (guaranteed by explicit human user validation and service architecture).
+- [PASS] Zero fabricated deal values (unspecified values remain null; aggregations sum non-null values only).
+- [PASS] Keyboard-accessible manual stage transition with deliberate user action and confirmation dialog.
+- [PASS] Role rules enforced: Employee edit/move/delete on assigned/owned deals only; manager/admin full management.
+- [PASS] Multi-tenant PostgreSQL RLS policies with cross-tenant denial.
+- [PASS] Stage transition/domain tests, audit-history tests, employee assignment permission tests, and cross-tenant tests passing (16/16 deals tests, 155/155 overall).
+- [PASS] Production build clean: all 38 routes compiled with 0 errors and 0 warnings.
+
+NEXT PHASE READINESS:
+- Phase 9 (Dashboards, Team Management, Notifications & Global Search) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 9.
+```

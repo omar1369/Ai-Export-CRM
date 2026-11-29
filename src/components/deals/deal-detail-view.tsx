@@ -1,0 +1,857 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ChevronLeft,
+  Building,
+  User,
+  Calendar,
+  Clock,
+  ArrowRight,
+  Edit2,
+  Trash2,
+  History,
+  CheckSquare,
+  FileText,
+  AlertCircle,
+  Sparkles,
+  XCircle,
+  FileQuestion,
+  Send,
+  Scale,
+  Users,
+  CheckCircle2,
+  Lock,
+} from "lucide-react";
+import { Role } from "@/lib/auth/authorization";
+import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
+import { DealDetail } from "@/lib/services/deals";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+interface DealDetailViewProps {
+  deal: DealDetail;
+  currentUserId: string;
+  currentUserRole: Role;
+}
+
+const STAGE_CONFIG: Record<
+  DealStage,
+  {
+    icon: React.ElementType;
+    badgeVariant: "default" | "secondary" | "outline" | "danger";
+    colorClass: string;
+  }
+> = {
+  new_contact: { icon: Users, badgeVariant: "secondary", colorClass: "text-slate-600" },
+  qualified: { icon: CheckCircle2, badgeVariant: "default", colorClass: "text-blue-600" },
+  quotation_requested: { icon: FileQuestion, badgeVariant: "outline", colorClass: "text-amber-600" },
+  quotation_sent: { icon: Send, badgeVariant: "outline", colorClass: "text-indigo-600" },
+  negotiation: { icon: Scale, badgeVariant: "outline", colorClass: "text-orange-600" },
+  won: { icon: Sparkles, badgeVariant: "default", colorClass: "text-emerald-600" },
+  lost: { icon: XCircle, badgeVariant: "danger", colorClass: "text-rose-600" },
+};
+
+export function DealDetailView({
+  deal: initialDeal,
+  currentUserId,
+  currentUserRole,
+}: DealDetailViewProps) {
+  const router = useRouter();
+  const [deal, setDeal] = React.useState<DealDetail>(initialDeal);
+
+  // Permission calculation
+  const isManagerOrAdmin = currentUserRole === "admin" || currentUserRole === "manager";
+  const isOwner = deal.ownerUserId === currentUserId;
+  const isCreator = deal.createdBy === currentUserId;
+  const canEdit = isManagerOrAdmin || isOwner || isCreator;
+
+  // Manual Stage Change Modal State
+  const [isStageOpen, setIsStageOpen] = React.useState(false);
+  const [targetStage, setTargetStage] = React.useState<DealStage>(deal.stage);
+  const [stageReason, setStageReason] = React.useState("");
+  const [lostReason, setLostReason] = React.useState("");
+  const [stageError, setStageError] = React.useState<string | null>(null);
+  const [isSubmittingStage, setIsSubmittingStage] = React.useState(false);
+
+  // Edit Metadata Modal State
+  const [isEditOpen, setIsEditOpen] = React.useState(false);
+  const [editName, setEditName] = React.useState(deal.name);
+  const [editValue, setEditValue] = React.useState<string>(
+    deal.expectedValue !== null ? String(deal.expectedValue) : ""
+  );
+  const [editCurrency, setEditCurrency] = React.useState(deal.currencyCode);
+  const [editCloseDate, setEditCloseDate] = React.useState(deal.expectedCloseDate || "");
+  const [editDescription, setEditDescription] = React.useState(deal.description || "");
+  const [editError, setEditError] = React.useState<string | null>(null);
+  const [isSubmittingEdit, setIsSubmittingEdit] = React.useState(false);
+
+  // Delete Modal State
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+
+  // Open Stage Modal
+  const handleOpenStageModal = () => {
+    const currentIndex = DEAL_STAGES.indexOf(deal.stage);
+    const nextStage =
+      currentIndex >= 0 && currentIndex < DEAL_STAGES.length - 1
+        ? DEAL_STAGES[currentIndex + 1]
+        : deal.stage;
+    setTargetStage(nextStage);
+    setStageReason("");
+    setLostReason(deal.lostReason || "");
+    setStageError(null);
+    setIsStageOpen(true);
+  };
+
+  // Submit Manual Stage Change
+  const handleConfirmStageChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (targetStage === deal.stage) {
+      setIsStageOpen(false);
+      return;
+    }
+
+    if (targetStage === "lost" && !lostReason.trim() && !stageReason.trim()) {
+      setStageError("Please provide an explanatory reason why this deal is marked Lost.");
+      return;
+    }
+
+    setIsSubmittingStage(true);
+    setStageError(null);
+
+    try {
+      const res = await fetch(`/api/deals/${deal.id}/stage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          new_stage: targetStage,
+          reason: stageReason.trim() || null,
+          lost_reason: targetStage === "lost" ? lostReason.trim() || stageReason.trim() : null,
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json();
+        throw new Error(errJson.error || "Failed to change stage");
+      }
+
+      const json = await res.json();
+      if (json.data?.deal) {
+        setDeal(json.data.deal);
+      }
+      setIsStageOpen(false);
+      router.refresh();
+    } catch (err: unknown) {
+      setStageError(err instanceof Error ? err.message : "Error changing stage");
+    } finally {
+      setIsSubmittingStage(false);
+    }
+  };
+
+  // Submit Edit Metadata
+  const handleConfirmEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) {
+      setEditError("Deal name is required.");
+      return;
+    }
+
+    setIsSubmittingEdit(true);
+    setEditError(null);
+
+    try {
+      const res = await fetch(`/api/deals/${deal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          expected_value: editValue ? parseFloat(editValue) : null,
+          currency_code: editCurrency.trim().toUpperCase() || "USD",
+          expected_close_date: editCloseDate || null,
+          description: editDescription.trim() || null,
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json();
+        throw new Error(errJson.error || "Failed to update deal");
+      }
+
+      const json = await res.json();
+      if (json.data?.deal) {
+        setDeal(json.data.deal);
+      }
+      setIsEditOpen(false);
+      router.refresh();
+    } catch (err: unknown) {
+      setEditError(err instanceof Error ? err.message : "Error updating deal");
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  };
+
+  // Submit Delete Deal
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const res = await fetch(`/api/deals/${deal.id}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json();
+        throw new Error(errJson.error || "Failed to delete deal");
+      }
+
+      router.push("/app/pipeline");
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : "Error deleting deal");
+      setIsDeleting(false);
+    }
+  };
+
+  // Format currency
+  const formatCurrency = (amount: number | null, currency = "USD") => {
+    if (amount === null || isNaN(amount)) return null;
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const currentCfg = STAGE_CONFIG[deal.stage];
+  const CurrentIcon = currentCfg.icon;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Breadcrumb & Navigation */}
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Link
+          href="/app/pipeline"
+          className="inline-flex items-center gap-1 hover:text-foreground transition-colors font-medium"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Back to Pipeline
+        </Link>
+        <span>/</span>
+        <span className="text-foreground truncate max-w-xs">{deal.name}</span>
+      </div>
+
+      {/* Main Deal Header Card */}
+      <Card className="p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">{deal.name}</h1>
+              <Badge variant={currentCfg.badgeVariant} className="text-xs px-2.5 py-0.5 gap-1.5">
+                <CurrentIcon className="h-3.5 w-3.5" />
+                <span>{deal.stageLabel}</span>
+              </Badge>
+            </div>
+
+            {/* Key Metadata Row */}
+            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              {deal.companyName && (
+                <div className="flex items-center gap-1">
+                  <Building className="h-3.5 w-3.5" />
+                  {deal.externalCompanyId ? (
+                    <Link
+                      href={`/app/companies/${deal.externalCompanyId}`}
+                      className="font-medium text-foreground hover:underline"
+                    >
+                      {deal.companyName}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-foreground">{deal.companyName}</span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-1">
+                <User className="h-3.5 w-3.5" />
+                <span>Owner: </span>
+                <span className="font-medium text-foreground">{deal.ownerName || "Unassigned"}</span>
+              </div>
+
+              {deal.expectedCloseDate && (
+                <div className="flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Target Close: </span>
+                  <span className="font-medium text-foreground">{deal.expectedCloseDate}</span>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />
+                <span>Created: </span>
+                <span className="font-medium text-foreground">
+                  {new Date(deal.createdAt).toLocaleDateString()}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit ? (
+              <>
+                <Button onClick={handleOpenStageModal} className="gap-2">
+                  <ArrowRight className="h-4 w-4" />
+                  Change Stage
+                </Button>
+                <Button variant="outline" onClick={() => setIsEditOpen(true)} className="gap-1.5">
+                  <Edit2 className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsDeleteOpen(true)}
+                  className="gap-1.5 text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            ) : (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-3 py-1.5 rounded-md">
+                <Lock className="h-3.5 w-3.5" />
+                <span>Read-only (assigned to {deal.ownerName || "another member"})</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Commercial Highlights Bar */}
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 border-t pt-4">
+          <div className="rounded-md bg-muted/40 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Expected Deal Value
+            </div>
+            <div className="mt-1 text-lg font-bold text-foreground">
+              {deal.expectedValue !== null ? (
+                formatCurrency(deal.expectedValue, deal.currencyCode)
+              ) : (
+                <span className="text-sm font-normal text-muted-foreground">Unspecified</span>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-md bg-muted/40 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Associated Contacts
+            </div>
+            <div className="mt-1 text-lg font-bold text-foreground">
+              {deal.contacts.length} {deal.contacts.length === 1 ? "Contact" : "Contacts"}
+            </div>
+          </div>
+
+          <div className="rounded-md bg-muted/40 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Deal Outcome Status
+            </div>
+            <div className="mt-1 text-sm font-medium text-foreground">
+              {deal.closedAt ? (
+                deal.stage === "won" ? (
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                    Won on {new Date(deal.closedAt).toLocaleDateString()}
+                  </span>
+                ) : (
+                  <span className="text-rose-700 dark:text-rose-400 font-semibold">
+                    Lost on {new Date(deal.closedAt).toLocaleDateString()}
+                  </span>
+                )
+              ) : (
+                <span className="text-primary font-semibold">Active in Funnel</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Lost Reason Banner if Deal is Lost */}
+        {deal.stage === "lost" && deal.lostReason && (
+          <div className="mt-4 rounded-md border border-rose-300 bg-rose-50/70 p-3.5 dark:border-rose-900 dark:bg-rose-950/30">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 text-rose-600 mt-0.5" />
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                  Recorded Reason for Loss
+                </h4>
+                <p className="mt-1 text-sm text-rose-950 dark:text-rose-200">{deal.lostReason}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* Main Tabbed Details */}
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="history" className="gap-1.5">
+            <History className="h-3.5 w-3.5" />
+            <span>Stage History ({deal.stageHistory.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="tasks" className="gap-1.5">
+            <CheckSquare className="h-3.5 w-3.5" />
+            <span>Tasks ({deal.tasks.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="requirements" className="gap-1.5">
+            <FileText className="h-3.5 w-3.5" />
+            <span>Requirements ({deal.buyerRequirements.length})</span>
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: OVERVIEW */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Commercial Context & Description */}
+            <Card className="p-5 space-y-3">
+              <h3 className="font-semibold text-foreground text-sm uppercase tracking-wide">
+                Commercial Description & Scope
+              </h3>
+              {deal.description ? (
+                <p className="text-sm text-foreground/90 whitespace-pre-line leading-relaxed">
+                  {deal.description}
+                </p>
+              ) : (
+                <div className="text-sm text-muted-foreground italic">
+                  No commercial description added yet.
+                </div>
+              )}
+            </Card>
+
+            {/* Associated Contacts List */}
+            <Card className="p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-foreground text-sm uppercase tracking-wide">
+                  Associated Contacts
+                </h3>
+                <Badge variant="outline">{deal.contacts.length}</Badge>
+              </div>
+
+              {deal.contacts.length === 0 ? (
+                <div className="text-sm text-muted-foreground italic">
+                  No contacts currently linked to this deal.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {deal.contacts.map((c) => (
+                    <div
+                      key={c.contactId}
+                      className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/40 transition-colors"
+                    >
+                      <div className="space-y-0.5">
+                        <Link
+                          href={`/app/contacts/${c.contactId}`}
+                          className="font-medium text-sm text-foreground hover:text-primary transition-colors"
+                        >
+                          {c.fullName}
+                        </Link>
+                        {c.jobTitle && (
+                          <div className="text-xs text-muted-foreground">{c.jobTitle}</div>
+                        )}
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground pt-0.5">
+                          {c.email && <span>{c.email}</span>}
+                          {c.phone && <span>{c.phone}</span>}
+                        </div>
+                      </div>
+                      <Badge variant="secondary" className="capitalize text-[10px]">
+                        {c.relationshipLabel.replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: STAGE HISTORY (APPEND-ONLY AUDIT LOG) */}
+        <TabsContent value="history">
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">Sequential Stage Audit History</h3>
+                <p className="text-xs text-muted-foreground">
+                  Strict append-only record of every stage transition, actor, and rationale.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded">
+                <Lock className="h-3 w-3" />
+                <span>AI Modification Disabled</span>
+              </div>
+            </div>
+
+            {deal.stageHistory.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">
+                No stage history recorded yet.
+              </div>
+            ) : (
+              <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
+                {deal.stageHistory.map((h, idx) => (
+                  <div key={h.id} className="relative flex items-start gap-4">
+                    {/* Timeline Node */}
+                    <div
+                      className={`absolute -left-6 top-1 h-3 w-3 rounded-full border-2 border-background ${
+                        idx === 0 ? "bg-primary" : "bg-muted-foreground"
+                      }`}
+                    />
+
+                    <div className="flex-1 rounded-md border bg-card p-3.5 shadow-sm space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          {h.previousStageLabel ? (
+                            <>
+                              <Badge variant="outline" className="text-xs">
+                                {h.previousStageLabel}
+                              </Badge>
+                              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+                            </>
+                          ) : null}
+                          <Badge variant="default" className="text-xs">
+                            {h.newStageLabel}
+                          </Badge>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(h.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <User className="h-3 w-3" />
+                        <span>Changed by: </span>
+                        <span className="font-medium text-foreground">{h.changerName || "Team Member"}</span>
+                      </div>
+
+                      {h.reason && (
+                        <div className="mt-2 rounded bg-muted/50 p-2 text-xs text-foreground/90 italic">
+                          &ldquo;{h.reason}&rdquo;
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TAB 3: TASKS */}
+        <TabsContent value="tasks">
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">Linked Deal Tasks</h3>
+                <p className="text-xs text-muted-foreground">Action items and deadlines related to this deal.</p>
+              </div>
+              <Link href={`/app/tasks?dealId=${deal.id}`}>
+                <Button size="sm" variant="outline" className="text-xs">
+                  View in Tasks
+                </Button>
+              </Link>
+            </div>
+
+            {deal.tasks.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No tasks currently linked to this deal.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {deal.tasks.map((task) => (
+                  <div
+                    key={task.id}
+                    className="flex items-center justify-between rounded-md border p-3 hover:bg-muted/40 transition-colors"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-sm text-foreground">{task.title}</div>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span>Assigned to: {task.assigneeName || "Unassigned"}</span>
+                        {task.dueAt && <span>Due: {new Date(task.dueAt).toLocaleDateString()}</span>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="capitalize text-[10px]">
+                        {task.priority}
+                      </Badge>
+                      <Badge
+                        variant={task.status === "completed" ? "default" : "secondary"}
+                        className="capitalize text-[10px]"
+                      >
+                        {task.status.replace(/_/g, " ")}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TAB 4: BUYER REQUIREMENTS */}
+        <TabsContent value="requirements">
+          <Card className="p-5 space-y-4">
+            <div className="border-b pb-3">
+              <h3 className="text-base font-semibold text-foreground">Export Specifications & Commercial Requirements</h3>
+              <p className="text-xs text-muted-foreground">
+                Captured buyer requirements linked to this deal&apos;s associated contacts.
+              </p>
+            </div>
+
+            {deal.buyerRequirements.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No buyer requirements captured for the contacts linked to this deal.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {deal.buyerRequirements.map((req) => (
+                  <div key={req.id} className="rounded-md border bg-card p-4 space-y-2 shadow-sm">
+                    <div className="font-semibold text-sm text-foreground">{req.productName}</div>
+                    {req.specifications && (
+                      <div className="text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">Specifications: </span>
+                        {req.specifications}
+                      </div>
+                    )}
+                    {(req.quantityValue !== null || req.targetPriceValue !== null) && (
+                      <div className="flex items-center gap-4 text-xs pt-1 border-t">
+                        {req.quantityValue !== null && (
+                          <div>
+                            <span className="text-muted-foreground">Quantity: </span>
+                            <span className="font-semibold text-foreground">
+                              {req.quantityValue} {req.quantityUnit || ""}
+                            </span>
+                          </div>
+                        )}
+                        {req.targetPriceValue !== null && (
+                          <div>
+                            <span className="text-muted-foreground">Target Price: </span>
+                            <span className="font-semibold text-foreground">
+                              {req.targetPriceValue} {req.targetPriceCurrency || "USD"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {req.commercialRequest && (
+                      <div className="text-xs text-foreground/80 italic pt-1">
+                        &ldquo;{req.commercialRequest}&rdquo;
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* MODAL: MANUAL MOVE STAGE */}
+      <Dialog open={isStageOpen} onOpenChange={setIsStageOpen}>
+        <DialogContent className="max-w-md">
+          <form onSubmit={handleConfirmStageChange}>
+            <DialogHeader>
+              <DialogTitle>Move Deal Stage</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4 py-3">
+              {stageError && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{stageError}</div>
+              )}
+
+              <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                <div className="font-semibold text-foreground">{deal.name}</div>
+                <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>Current:</span>
+                  <Badge variant="outline">{deal.stageLabel}</Badge>
+                </div>
+              </div>
+
+              <FormField label="Destination Stage" required>
+                <select
+                  value={targetStage}
+                  onChange={(e) => setTargetStage(e.target.value as DealStage)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                >
+                  {DEAL_STAGES.map((s) => (
+                    <option key={s} value={s}>
+                      {STAGE_LABELS[s]} {s === deal.stage ? "(Current)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              {targetStage === "lost" ? (
+                <FormField label="Reason for Lost Deal" required>
+                  <textarea
+                    value={lostReason}
+                    onChange={(e) => setLostReason(e.target.value)}
+                    placeholder="e.g. Price gap too wide, payment terms rejected, buyer postponed project..."
+                    className="w-full rounded-md border border-input bg-background p-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    rows={3}
+                    required
+                  />
+                </FormField>
+              ) : (
+                <FormField label="Stage Transition Note / Reason (Optional)">
+                  <textarea
+                    value={stageReason}
+                    onChange={(e) => setStageReason(e.target.value)}
+                    placeholder="e.g. Formal quotation submitted to buyer by email..."
+                    className="w-full rounded-md border border-input bg-background p-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    rows={2}
+                  />
+                </FormField>
+              )}
+
+              <div className="rounded-md bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
+                <p className="font-medium">Audit Compliance Guarantee:</p>
+                <p className="mt-0.5">
+                  This transition will be recorded in the append-only stage audit history with your user ID and timestamp.
+                </p>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsStageOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmittingStage || targetStage === deal.stage}
+                variant={targetStage === "lost" ? "danger" : "default"}
+              >
+                {isSubmittingStage ? "Updating..." : `Move to ${STAGE_LABELS[targetStage]}`}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL: EDIT DEAL METADATA */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="max-w-lg">
+          <form onSubmit={handleConfirmEdit}>
+            <DialogHeader>
+              <DialogTitle>Edit Deal Details</DialogTitle>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              {editError && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{editError}</div>
+              )}
+
+              <FormField label="Deal Name" required>
+                <Input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Deal name..."
+                  required
+                />
+              </FormField>
+
+              <div className="grid grid-cols-2 gap-3">
+                <FormField label="Expected Value">
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    placeholder="e.g. 50000"
+                  />
+                </FormField>
+
+                <FormField label="Currency">
+                  <select
+                    value={editCurrency}
+                    onChange={(e) => setEditCurrency(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  >
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="AED">AED (د.إ)</option>
+                    <option value="SAR">SAR (﷼)</option>
+                  </select>
+                </FormField>
+              </div>
+
+              <FormField label="Target Close Date">
+                <Input
+                  type="date"
+                  value={editCloseDate}
+                  onChange={(e) => setEditCloseDate(e.target.value)}
+                />
+              </FormField>
+
+              <FormField label="Description">
+                <textarea
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  placeholder="Commercial specifics, contract details..."
+                  className="w-full rounded-md border border-input bg-background p-2.5 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                  rows={3}
+                />
+              </FormField>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmittingEdit}>
+                {isSubmittingEdit ? "Saving..." : "Save Changes"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL: DELETE DEAL */}
+      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Deal</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 py-3">
+            {deleteError && (
+              <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{deleteError}</div>
+            )}
+            <p className="text-sm text-foreground">
+              Are you sure you want to delete <span className="font-semibold">{deal.name}</span>?
+            </p>
+            <p className="text-xs text-muted-foreground">
+              This action cannot be undone. All stage history records for this deal will be deleted.
+            </p>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+            >
+              {isDeleting ? "Deleting..." : "Confirm Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
