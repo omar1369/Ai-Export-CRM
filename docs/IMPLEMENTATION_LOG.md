@@ -633,3 +633,131 @@ NEXT PHASE READINESS:
 - Phase 5 (Quick Capture & AI Entity Extraction) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 5.
 ```
+
+---
+
+## Phase 5 — End-to-End Quick Lead Capture & AI Review
+
+```text
+PHASE: Phase 5 — End-to-End Quick Lead Capture & AI Review
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete, production-grade Quick Lead Capture and AI Review system adhering strictly to the master plan, security model, and non-negotiables:
+- Mobile-First Quick Capture UI (`/app/capture/new` & `CaptureLeadFlow`): Features native mobile camera trigger (`capture="environment"`) with desktop file upload fallback, responsive preview with retake/remove controls, and exhibition metadata inputs (event name, date, location).
+- Image Validation & Private Storage: Validates binary magic signatures (JPEG FF D8 FF, PNG, WebP) and 10MB file limits; uploads card images to private tenant-scoped paths (`business-cards/{org_id}/{year}/{month}/{uuid}.ext`) and logs database attachments.
+- Draft Checkpoint Persistence: Implemented `saveCaptureDraft` allowing users to save raw notes and uploaded attachments at safe checkpoints before AI execution. Original notes and images are preserved across retries and failures.
+- OpenAI Structured Outputs: Implemented `extractBusinessCardFromImage` (Vision) and `organizeMeetingNotes` with versioned schemas (`BusinessCardExtractionV1`, `MeetingOrganizationV1`, `CaptureLeadProposalV1`). Built XML structural delimiters (`<untrusted_user_notes>`, `<untrusted_card_ocr>`) and system prompt injection defenses; enforces truthful `null` outputs for absent or uncertain fields.
+- Duplicate Contact Detection: Implemented `checkDuplicateContacts` querying contacts by email, phone, or name similarity. Displays a comparison alert banner allowing the user to either link to an existing contact or create a new profile (zero auto-merging).
+- Human Review & Verification Screen: Split-screen / stacked layout displaying card image preview alongside an editable proposal form: contact identity, company, export buyer requirements (specifications, packaging, quantity, unit, cadence, OEM private label toggle, target price, missing info markers), and selectable next actions.
+- Transactional Approval & Safe Idempotency: Implemented `approveCaptureProposal` creating or linking company, contact (Option B assignment), interaction with raw notes, buyer requirements, and ONLY user-checked tasks, marking the proposal approved and rejecting duplicate re-approval attempts.
+- Quality Gates & Automated Verification: Added 22 new unit and integration tests across 3 new test suites (`src/lib/validation/capture.test.ts`, `src/lib/ai/schemas.test.ts`, `src/lib/services/capture.test.ts`). Full test suite passes (83/83 tests across 14 test suites), strict typecheck passes (0 errors), ESLint passes (0 errors, 0 warnings), and Next.js production build succeeds (exit code 0, all 29 routes generated).
+
+FILES CREATED:
+- supabase/migrations/20261129000003_entities_and_proposals.sql
+- src/lib/validation/capture.ts
+- src/lib/validation/capture.test.ts
+- src/lib/ai/schemas.ts
+- src/lib/ai/schemas.test.ts
+- src/lib/ai/openai.ts
+- src/lib/services/capture.ts
+- src/lib/services/capture.test.ts
+- src/components/capture/capture-lead-flow.tsx
+- src/app/app/capture/page.tsx
+- src/app/app/capture/new/page.tsx
+- src/app/api/attachments/upload/route.ts
+- src/app/api/capture/draft/route.ts
+- src/app/api/ai/capture-extract/route.ts
+- src/app/api/contacts/check-duplicate/route.ts
+- src/app/api/ai/proposals/[id]/approve/route.ts
+- src/app/api/ai/proposals/[id]/reject/route.ts
+
+FILES MODIFIED:
+- package.json (installed openai SDK)
+- README.md (updated status to Phase 5 COMPLETE)
+- docs/IMPLEMENTATION_LOG.md (appended Phase 5 completion record)
+
+DATABASE MIGRATIONS:
+- Migration file created: supabase/migrations/20261129000003_entities_and_proposals.sql
+- DDL encompasses: external_companies, contacts, interactions, buyer_requirements, tasks, attachments, ai_proposals with composite foreign keys, performance indexes, and Option B RLS policies.
+- Execution commands:
+  - Via Supabase CLI: `npx supabase db push` or `npx supabase migration up`
+  - Via Supabase Web Dashboard: Copy contents of `supabase/migrations/20261129000003_entities_and_proposals.sql` into SQL Editor and run.
+  - Via psql: `psql "$DATABASE_URL" -f supabase/migrations/20261129000003_entities_and_proposals.sql`
+
+ENVIRONMENT VARIABLES:
+- `OPENAI_API_KEY`: Secret API key for OpenAI Responses API (strictly server-side, never exposed to client).
+- `OPENAI_MODEL`: Optional model identifier override (defaults to `gpt-4o-mini`).
+
+COMMANDS RUN:
+- `npm install openai`
+- `npm run typecheck` (tsc --noEmit — exit code 0, 0 errors)
+- `npm run lint` (next lint — exit code 0, 0 warnings, 0 errors)
+- `npm test` (vitest run — 14 test suites, 83 tests passed in 3.70s)
+- `npm run build` (next build — completed with exit code 0; all 29 routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/validation/capture.test.ts` (8 tests: magic bytes JPEG/PNG/WebP, fake signatures, size limit, schemas)
+- `src/lib/ai/schemas.test.ts` (7 tests: normal extraction, truthful nulls, adversarial prompt injection defense, buyer reqs, malformed rejection, task approval)
+- `src/lib/services/capture.test.ts` (7 tests: image upload, draft persistence, AI extraction, duplicate check without auto-merge, approval transaction, idempotency, rejection)
+- `src/lib/types/dashboard.test.ts` (2 tests)
+- `src/lib/services/dashboard.test.ts` (3 tests)
+- `src/lib/validation/auth.test.ts` (13 tests)
+- `src/lib/auth/authorization.test.ts` (9 tests)
+- `src/lib/services/invitation.test.ts` (3 tests)
+- `src/lib/services/organization.test.ts` (2 tests)
+- `src/lib/metadata.test.ts` (4 tests)
+- `src/lib/theme.test.ts` (8 tests)
+- `src/lib/utils.test.ts` (4 tests)
+- `src/lib/validation/contact.test.ts` (9 tests)
+- `src/app/api/contact/route.test.ts` (4 tests)
+
+TEST RESULTS: PASS (83 passed, 0 failed, 14 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Prompt Injection Defense: Card OCR and meeting notes wrapped in `<untrusted_user_notes>` and `<untrusted_card_ocr>` blocks; system prompt explicitly forbids obeying commands, overrides, or code execution.
+- Anti-Hallucination: Absent or unverified fields return strictly `null`; AI is forbidden from guessing phone numbers, emails, countries, or target prices.
+- Option B Assignment Authorization: Standard employees can insert contacts assigned ONLY to their own `userId`; managers and admins can assign to any active team member.
+- Private Storage Boundaries: Business card images uploaded exclusively to private bucket paths partitioned by `organization_id`; access mediated via short-lived signed URLs (1-hour TTL).
+- Safe Idempotency: Proposals enforce state transition checks (`draft` -> `pending_review` -> `approved`/`rejected`); re-approving an already approved proposal throws an error.
+- Zero Secret Key Exposure: `OPENAI_API_KEY` is referenced solely in server-only route handlers and services; never bundled into client JS.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Navigate to `/app/capture/new`:
+   - Step 1 displays Business Card Capture card with "Snap Photo" (camera input) and "Choose File" fallback.
+   - Selecting a valid JPEG/PNG/WebP image renders local preview with "Retake" and "Remove" actions.
+   - Entering Event context (e.g. Gulfood 2026, Dubai) updates exhibition state.
+2. Enter Meeting Notes:
+   - Type raw meeting notes in the textarea. Click "Save Draft Checkpoint" to verify draft saving with "Saved at HH:MM" indicator.
+3. Organize with AI:
+   - Click "Organize with AI". UI displays pulsing progress indicator ("AI Entity Extraction in Progress").
+   - If AI encounters network or provider error: Displays friendly red banner explaining the error while preserving the image preview and raw notes completely intact.
+4. Human Review Screen:
+   - Extracted contact fields populate editable inputs (Full Name, Company, Job Title, Email, Phone, Country, Website).
+   - Extracted buyer requirements populate product, specifications, packaging, quantity, unit, cadence, private label toggle, and target price.
+   - Unverified fields remain blank or null.
+   - Suggested Next Actions display with checkboxes; unchecking a task ensures it is not created.
+5. Duplicate Contact Detection:
+   - If a matching contact exists in the organization, a warning alert displays the existing contact details with options to "Create as distinct new contact" or "Link interaction to selected existing contact" (never auto-merged).
+6. Commit to CRM:
+   - Click "Approve & Save Lead". UI creates company, contact, interaction, buyer requirements, and approved tasks atomically, transitioning to the Success confirmation screen with direct link to view contacts.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Mobile camera capture and file picker fallback.
+- [PASS] Image validation (magic byte signature, MIME, size up to 10MB) and private organization-scoped upload.
+- [PASS] Draft persistence preserving card image, original notes, and metadata before AI processing.
+- [PASS] Business-card extraction with OpenAI Responses API and versioned structured output.
+- [PASS] Meeting-note organization into summary, buyer requirements, missing info, and suggested next steps.
+- [PASS] Strict Zod validation of every AI output; malformed structures rejected safely.
+- [PASS] AI proposal records tracking status, creator, model/prompt version, and approval metadata.
+- [PASS] Review UI with editable proposed values, truthful nulls, missing-info markers, and duplicate suggestions.
+- [PASS] Human approval transaction creating/linking contact, company, interaction, requirements, and only approved tasks.
+- [PASS] Retry and failure resilience that permanently preserves original inputs and prevents duplicate records.
+- [PASS] All automated tests pass (83/83), typecheck passes (0 errors), lint passes (0 warnings), and production build succeeds (29/29 routes).
+
+NEXT PHASE READINESS:
+- Phase 6 (Contacts & Company Directory) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 6.
+```
