@@ -60,3 +60,27 @@ export function Alert({
     </div>
   );
 }
+
+export function AlertTitle({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h5
+      className={cn("mb-1 text-sm font-semibold leading-none tracking-tight", className)}
+      {...props}
+    />
+  );
+}
+
+export function AlertDescription({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <div
+      className={cn("text-xs text-text-secondary leading-relaxed", className)}
+      {...props}
+    />
+  );
+}

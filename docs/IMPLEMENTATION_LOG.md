@@ -261,3 +261,122 @@ Zero CRM business logic or database schemas were written. Zero fake data was pre
 ### 12. Next Phase Readiness
 * **Phase 2 (Public Marketing Website)** is ready for implementation upon explicit user approval.
 * **Stop condition reached:** Halting execution and awaiting explicit user signoff.
+
+
+---
+
+## Phase 2 — Public Marketing Website
+
+```text
+PHASE: Phase 2 — Public Marketing Website
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete, production-ready public marketing website within the Next.js App Router using the approved design direction and Phase 1 design system tokens.
+- Home page (/): Articulates value proposition for export trade teams, presents the 60-second exhibition lead capture flow, core MVP modules, enterprise multi-tenancy trust principles, clear MVP scope boundaries, and conversion CTAs.
+- Features page (/features): Rigorously differentiates the 8 MVP modules (Quick capture, contacts, pipeline, follow-ups, email drafting, team permissions, audit logs, Arabic RTL readiness) from 6 post-MVP roadmap capabilities (automated buyer discovery, scrapers, mass email outreach, Gmail/Outlook sync, automated deal stage changes, WhatsApp bots).
+- Pricing page (/pricing): Built with total transparency. Explicitly declares that official pricing amounts, quotas, and billing rules are pending product owner determination. Deploys an honest quote-request layout with Starter, Professional, and Enterprise inquiry options and a pricing governance notice. Zero fabricated prices or synthetic metrics.
+- Contact page (/contact) & API (/api/contact): Interactive client form supporting pre-populated plan selection from query parameters (?plan=...). Enforces server-side validation with Zod, anti-spam honeypot defense, IP-based sliding window rate limiting (max 5 requests / 10 minutes), inquiry tracking references, and guaranteed preservation of entered form values upon submission error.
+- Legal pages (/privacy & /terms): Styled with pre-launch counsel review notice banners. Details factual architectural commitments: PostgreSQL Row Level Security (RLS) tenant isolation, zero foundation model training on customer trade records, immutable preservation of human notes, encryption at rest/transit, and human-in-the-loop verification disclaimers.
+- Auth entry point (/login): Accessible sign-in placeholder card informing users that multi-tenant authentication activates in Phase 3 and directing new organizations to request workspace onboarding.
+- Metadata & SEO: Built constructMetadata helper supporting title templating, OpenGraph, Twitter cards, canonical URLs, and robots directives across all marketing routes.
+- Verification & Quality: 29 unit and integration tests passing (100% pass rate). Strict TypeScript check (0 errors), ESLint (0 errors, 0 warnings), and Next.js production build succeeded with exit code 0, generating all 12 static and dynamic routes.
+
+FILES CREATED:
+- src/lib/metadata.ts
+- src/lib/metadata.test.ts
+- src/lib/validation/contact.ts
+- src/lib/validation/contact.test.ts
+- src/app/api/contact/route.ts
+- src/app/api/contact/route.test.ts
+- src/components/marketing/contact-form.tsx
+- src/app/(marketing)/layout.tsx
+- src/app/(marketing)/page.tsx
+- src/app/(marketing)/features/page.tsx
+- src/app/(marketing)/pricing/page.tsx
+- src/app/(marketing)/contact/page.tsx
+- src/app/(marketing)/privacy/page.tsx
+- src/app/(marketing)/terms/page.tsx
+- src/app/(auth)/login/page.tsx
+
+FILES MODIFIED:
+- package.json (added zod dependency)
+- src/components/ui/alert.tsx (exported AlertTitle and AlertDescription)
+- src/app/page.tsx (removed in favor of src/app/(marketing)/page.tsx)
+
+DATABASE MIGRATIONS:
+- None executed in Phase 2 (Public marketing website phase; database migrations scheduled for Phase 3).
+
+ENVIRONMENT VARIABLES:
+- CONTACT_FORM_DESTINATION: Optional recipient email for contact inquiries. When unset, inquiries are logged in structured server logs without failing the user request.
+
+COMMANDS RUN:
+- npm install zod
+- npm test (vitest run — 5 files, 29 tests passed)
+- npm run typecheck (tsc --noEmit — 0 errors)
+- npm run lint (next lint — 0 errors, 0 warnings)
+- npm run build (next build — completed with exit code 0; 12 static/dynamic routes generated)
+
+TESTS RUN:
+- src/lib/metadata.test.ts (4 tests: default metadata, title appending, canonical URL, noIndex robots directive)
+- src/lib/validation/contact.test.ts (9 tests: valid payload, plan defaults, short name, bad email, empty company, missing country, invalid team enum, short message, honeypot spam rejection)
+- src/app/api/contact/route.test.ts (4 tests: valid submission 200, honeypot silent trap 200, Zod validation 400 with details, IP rate limiting 429)
+- src/lib/theme.test.ts (8 tests: default theme, localStorage persistence, dark class toggling, data-palette attribute updates)
+- src/lib/utils.test.ts (4 tests: merging, conditionals, conflict resolution, empty inputs)
+
+TEST RESULTS: PASS (29 passed, 0 failed, 5 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Spam protection: Honeypot field visually hidden via offscreen positioning and aria-hidden="true"; silences bot submissions without exposing detection logic.
+- Abuse protection: Server-side sliding window rate limiter restricts submissions to 5 per 10-minute window per IP with Retry-After headers.
+- Input validation: Strict server-side Zod schema validation enforces minimum and maximum string lengths, email regex verification, and enum checks on all incoming payloads.
+- Privacy commitments: Zero AI training explicitly codified and disclaimed in Privacy Policy and Terms.
+- Cache hygiene: force-dynamic remains strictly enforced on CRM workspace paths to prevent cross-tenant edge leakage.
+- Secrets hygiene: Verified zero private keys or server credentials are leaked to client bundles.
+
+KNOWN ISSUES:
+- Commercial subscription pricing, exact seat limits, and storage quotas are not yet finalized by the product owner (quote request layout active).
+- Legal policy copy is marked with a formal pre-launch counsel review notice until final corporate text is executed.
+- Product brand name, logo, and theme default remain working placeholders.
+
+MANUAL VERIFICATION STEPS:
+1. Navigate to / (Home):
+   - Hero displays proposition, "Explore MVP Features" and "Request a Quote" CTAs.
+   - 60-Second Workflow section visualizes Exhibition Capture -> AI Structuring -> Verified Save -> One-Click Follow-Up.
+   - Multi-tenant architecture and trust section explains strict PostgreSQL RLS and zero foundation model training.
+   - Scope boundaries clearly identify what is in MVP vs post-MVP.
+2. Navigate to /features:
+   - 8 MVP features clearly badged and detailed.
+   - Post-MVP roadmap capabilities clearly distinguished with "Roadmap (Post-MVP)" badges, disclaiming automated scrapers, auto email sending, and Gmail sync.
+3. Navigate to /pricing:
+   - Displays transparent quote-request layout for Starter, Professional, and Enterprise.
+   - Pricing governance banner disclaims fabricated pricing and explains commercial order form review.
+   - CTAs route to /contact?plan=starter, ?plan=professional, and ?plan=enterprise.
+4. Navigate to /contact:
+   - Pre-selects target plan from query string (?plan=professional).
+   - Validation triggers on invalid inputs and highlights fields with aria-invalid="true".
+   - Entered form values are fully preserved upon failure.
+   - Submitting valid form displays confirmation banner with generated inquiry reference ID.
+5. Navigate to /privacy and /terms:
+   - Notice banner prominently displays counsel review placeholder status.
+   - Explains multi-tenant isolation, data ownership, zero AI training, and human-in-the-loop verification.
+6. Navigate to /login:
+   - Displays clean workspace sign-in card explaining Phase 3 multi-tenant auth and invitation-only provisioning.
+7. Mobile responsiveness:
+   - Resized to 390px viewport: header hamburger opens slide-down navigation menu; forms and cards stack cleanly; touch targets are minimum 44px.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Home page (/) with product proposition, workflow, feature highlights, privacy/trust, product visuals, and CTA.
+- [PASS] Features page (/features) distinguishing MVP from future capabilities.
+- [PASS] Pricing page (/pricing) with transparent quote-request layout and zero fabricated prices or quotas.
+- [PASS] Contact page (/contact) with server-side validation, anti-spam honeypot, rate protection, success/failure states, and preservation of entered values.
+- [PASS] Privacy (/privacy) and Terms (/terms) pages with clearly marked approved-copy placeholders.
+- [PASS] Shared responsive public navigation and footer with no dead links or empty handlers.
+- [PASS] Zero claims of unverified certifications, customers, testimonials, or metrics.
+- [PASS] Zero implications that automated buyer discovery, mass outreach, or Gmail sync are present in MVP.
+- [PASS] Route metadata, SEO basics, and canonical URL structure implemented.
+- [PASS] All automated tests pass (29/29), typecheck passes (0 errors), lint passes (0 warnings), and production build succeeds.
+
+NEXT PHASE READINESS:
+- Phase 3 (Authentication, Multi-Tenant Organization Model, Invite System, and User Management) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 3.
+```
