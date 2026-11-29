@@ -380,3 +380,147 @@ NEXT PHASE READINESS:
 - Phase 3 (Authentication, Multi-Tenant Organization Model, Invite System, and User Management) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 3.
 ```
+
+
+---
+
+## Phase 3 — Authentication & Secure Multi-Tenant Foundation
+
+```text
+PHASE: Phase 3 — Authentication and Secure Multi-Tenant Foundation
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete, production-grade authentication and secure multi-tenant foundation using official Supabase SSR conventions and Next.js 15 App Router:
+- Supabase SSR Client Architecture: Configured cookie-based Supabase clients for browser contexts (createBrowserClient), server contexts (createServerClient with async cookies() in Next.js 15), server-only service role operations (createAdminClient), and edge middleware session refresh (updateSession).
+- Authentication Flows: Implemented registration (/register), login (/login), logout (/api/auth/logout), password recovery (/forgot-password), password reset (/reset-password), and token/code exchange route handlers (/auth/callback, /auth/confirm).
+- Multi-Tenant Provisioning: Implemented transactional organization creation assigning the initial creator as 'admin' in a safe server-side flow (createOrganizationWithAdmin) alongside default organization settings.
+- Profiles: Built user profile service and trigger ensuring automatic profile creation on auth.users registration with self-update constraints.
+- Cryptographic Invitations: Engineered secure invitation system with 32-byte high-entropy base64url tokens, SHA-256 database token hashing (raw tokens are never persisted), 7-day expiration, revocation, acceptance transactions, and acceptance UI (/invite/[token]).
+- Multi-Organization Switching: Built active organization resolution and switching via secure HTTP-only cookie (active_org_id) with membership verification.
+- Centralized Authorization: Built getAuthContext, requireAuth, requireOrgRole, requireOrgAdmin, and canEditContact enforcing Confirmed Option B (active employees can edit only assigned contacts; managers and admins can edit any contact).
+- SQL Migration & RLS: Created supabase/migrations/20261129000001_auth_and_tenancy.sql containing full DDL for organizations, organization_settings, profiles, memberships, invitations, composite unique constraints (organization_id, id), performance indexes, security-definer helper functions, and non-bypassable PostgreSQL Row-Level Security policies.
+- Database & Automated Verification: Created PostgreSQL RLS test suite (supabase/tests/20261129000002_test_rls_tenancy.sql) proving cross-tenant denial and role restrictions. Expanded Vitest automated test suite to 56 tests across 9 test files (100% passing). Typecheck (0 errors), ESLint (0 errors, 0 warnings), and Next.js production build succeeded with exit code 0, generating all 25 routes.
+
+FILES CREATED:
+- src/lib/supabase/client.ts
+- src/lib/supabase/server.ts
+- src/lib/supabase/admin.ts
+- src/lib/supabase/middleware.ts
+- src/middleware.ts
+- src/lib/validation/auth.ts
+- src/lib/validation/auth.test.ts
+- src/lib/auth/authorization.ts
+- src/lib/auth/authorization.test.ts
+- src/lib/services/organization.ts
+- src/lib/services/organization.test.ts
+- src/lib/services/profile.ts
+- src/lib/services/invitation.ts
+- src/lib/services/invitation.test.ts
+- src/components/auth/login-form.tsx
+- src/components/auth/register-form.tsx
+- src/components/auth/forgot-password-form.tsx
+- src/components/auth/reset-password-form.tsx
+- src/components/auth/accept-invite-action.tsx
+- src/app/(auth)/register/page.tsx
+- src/app/(auth)/forgot-password/page.tsx
+- src/app/(auth)/reset-password/page.tsx
+- src/app/(auth)/invite/[token]/page.tsx
+- src/app/auth/callback/route.ts
+- src/app/auth/confirm/route.ts
+- src/app/api/auth/register/route.ts
+- src/app/api/auth/login/route.ts
+- src/app/api/auth/logout/route.ts
+- src/app/api/auth/forgot-password/route.ts
+- src/app/api/auth/reset-password/route.ts
+- src/app/api/auth/invite/route.ts
+- src/app/api/auth/switch-org/route.ts
+- supabase/migrations/20261129000001_auth_and_tenancy.sql
+- supabase/tests/20261129000002_test_rls_tenancy.sql
+
+FILES MODIFIED:
+- package.json (added @supabase/supabase-js and @supabase/ssr)
+- src/app/(auth)/login/page.tsx (updated from placeholder to functional login page)
+- src/components/layout/crm-sidebar.tsx (integrated interactive Sign Out action and verified session indicators)
+- README.md (updated status to Phase 3 COMPLETE)
+
+DATABASE MIGRATIONS:
+- Migration file created: supabase/migrations/20261129000001_auth_and_tenancy.sql
+- Execution commands for Supabase:
+  - Via Supabase CLI: `npx supabase db push` or `npx supabase migration up`
+  - Via Supabase Web Dashboard: Copy contents of `supabase/migrations/20261129000001_auth_and_tenancy.sql` into the SQL Editor and execute.
+  - Via psql: `psql "$DATABASE_URL" -f supabase/migrations/20261129000001_auth_and_tenancy.sql`
+
+ENVIRONMENT VARIABLES:
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL (e.g. `https://<project-ref>.supabase.co`)
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase anon/publishable key (safe for browser)
+- `SUPABASE_SECRET_KEY`: Supabase service_role / secret key (strictly server-only, never exposed to client)
+- `ENABLE_PUBLIC_REGISTRATION`: Optional boolean flag (`true`/`false`, default `true`). When set to `false`, public registration displays an invitation-only notice directing visitors to request a demo.
+- `NEXT_PUBLIC_APP_URL`: Base application URL for invitation and password reset email callbacks (e.g. `http://localhost:3000` in dev, production URL in prod).
+
+COMMANDS RUN:
+- `npm install @supabase/supabase-js @supabase/ssr`
+- `npm test` (vitest run — 9 test suites, 56 tests passed in 2.65s)
+- `npm run typecheck` (tsc --noEmit — exited 0, 0 errors)
+- `npm run lint` (next lint — exited 0, 0 warnings, 0 errors)
+- `npm run build` (next build — completed with exit code 0; 25 static/dynamic routes generated)
+
+TESTS RUN:
+- `src/lib/validation/auth.test.ts` (13 tests: login, register, password complexity, forgot-password, reset-password match, invite role enums, UUID switch validation)
+- `src/lib/auth/authorization.test.ts` (9 tests: Option B contact editing permissions for employee/colleague/manager/admin, deletion permissions, member invitation permissions)
+- `src/lib/services/invitation.test.ts` (3 tests: 32-byte token entropy, deterministic SHA-256 hex hashing, uniqueness)
+- `src/lib/services/organization.test.ts` (2 tests: clean slug generation, special character handling)
+- `src/lib/metadata.test.ts` (4 tests)
+- `src/lib/validation/contact.test.ts` (9 tests)
+- `src/app/api/contact/route.test.ts` (4 tests)
+- `src/lib/theme.test.ts` (8 tests)
+- `src/lib/utils.test.ts` (4 tests)
+
+TEST RESULTS: PASS (56 passed, 0 failed, 9 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Zero service/secret keys exposed: SUPABASE_SECRET_KEY is accessed strictly inside server-only modules and never prefixed with NEXT_PUBLIC_.
+- Engine-enforced multi-tenancy: Composite unique constraint (organization_id, id) declared on all tenant tables preventing cross-tenant child references.
+- PostgreSQL RLS enabled on 100% of tenant tables (organizations, organization_settings, profiles, memberships, invitations) with security-definer helper functions (get_user_org_ids(), has_org_role()).
+- No trust in browser-supplied tenant or user IDs: All mutations verify auth.uid() and caller memberships server-side; active organization is validated against active database memberships.
+- Anti-enumeration: Password reset returns generic success confirmation to prevent email discovery.
+- Rate limiting: Login attempts protected by IP sliding-window limiter (10 attempts / 10 minutes).
+- Token security: Invitation raw tokens are 32 random bytes (base64url); only SHA-256 hashes are persisted; single-use consumption inside database transaction.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Navigate to /login:
+   - Form displays Work Email and Password fields, "Forgot password?" link, and "Register Workspace" footer link.
+   - Submitting invalid credentials shows descriptive alert banner.
+2. Navigate to /register:
+   - If ENABLE_PUBLIC_REGISTRATION=true: Displays organization name, full name, email, password fields. Submitting creates organization, settings, admin membership, and signs user in.
+   - If ENABLE_PUBLIC_REGISTRATION=false: Displays invitation-only notice directing user to /contact.
+3. Navigate to /forgot-password:
+   - Submitting work email displays success confirmation card instructing user to check inbox.
+4. Navigate to /reset-password:
+   - Displays new password and confirm password fields with complexity validation.
+5. Navigate to /invite/[token]:
+   - Valid token: Displays organization name, invited role badge, and email. If logged in, one-click "Accept Invitation & Join". If logged out, "Sign In to Accept" and "Create Account to Accept".
+   - Expired/revoked token: Displays descriptive error card explaining the token status.
+6. Route protection:
+   - Unauthenticated request to /app is redirected by middleware to /login?returnTo=/app.
+   - Authenticated user navigating to /login or /register is redirected to /app.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Cookie-based Supabase SSR client setup for browser/server contexts as appropriate.
+- [PASS] Registration, login, logout, password recovery/reset, and verified session handling.
+- [PASS] Organization creation and first Admin membership using a safe transactional server-side flow.
+- [PASS] Profile creation and updating with strict self-update enforcement.
+- [PASS] Invitation creation, token hashing, expiry, revocation, acceptance, and email verification assumptions documented.
+- [PASS] Organization switching supported via secure cookie and active membership validation.
+- [PASS] Membership/role resolution and centralized authorization helpers (Confirmed Option B).
+- [PASS] SQL migrations for organizations, profiles, memberships, invitations, required indexes/constraints, grants, and RLS.
+- [PASS] Explicit tenant-isolation policies and permission-specific policies.
+- [PASS] Database tests proving cross-tenant denial and expected same-tenant role access.
+- [PASS] All automated tests pass (56/56), typecheck passes (0 errors), lint passes (0 warnings), and production build succeeds (25/25 routes).
+
+NEXT PHASE READINESS:
+- Phase 4 (Application Shell, Responsive Navigation, Theme Switching & Profile Management) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 4.
+```

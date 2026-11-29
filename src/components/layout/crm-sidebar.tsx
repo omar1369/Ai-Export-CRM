@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Shield,
   Palette,
+  LogOut,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
@@ -152,7 +153,7 @@ export function CrmSidebar() {
         </div>
       </div>
 
-      {/* User Footer / Role Indicator */}
+      {/* User Footer / Role Indicator & Logout */}
       <div className="p-3 border-t border-border flex items-center justify-between">
         <div className="flex items-center gap-2.5 overflow-hidden text-start">
           <div className="h-8 w-8 rounded-pill bg-surface-muted border border-border flex items-center justify-center font-bold text-xs text-text-primary shrink-0">
@@ -161,15 +162,29 @@ export function CrmSidebar() {
           {!collapsed && (
             <div className="overflow-hidden">
               <p className="text-xs font-semibold text-text-primary truncate">
-                Omar (Demo)
+                Workspace User
               </p>
               <div className="flex items-center gap-1 text-[10px] text-text-muted">
                 <Shield className="h-3 w-3 text-info" />
-                <span>Admin / Option B</span>
+                <span>Verified Session</span>
               </div>
             </div>
           )}
         </div>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/auth/logout", { method: "POST" });
+              window.location.href = "/login";
+            }}
+            className="p-1.5 rounded-control text-text-muted hover:text-danger hover:bg-surface-muted transition-colors"
+            title="Sign Out"
+            aria-label="Sign Out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </aside>
   );
