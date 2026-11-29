@@ -1,0 +1,35 @@
+section,route,screen,access,primary_action,critical_states,priority
+Marketing,/,Home,Public,Explore features or contact,Static content and responsive states,P0
+Marketing,/features,Features,Public,Contact sales,Static content states,P0
+Marketing,/pricing,Pricing,Public,Contact sales,Unconfirmed pricing content,P0
+Marketing,/contact,Contact,Public,Submit inquiry,Validation loading success error rate limit,P0
+Auth,/login,Login,Public then authenticated,Sign in,Invalid credentials network rate limit expired session,P0
+Auth,/register,Register organization,Public,Create workspace,Validation email verification creation failure,P0
+Auth,/forgot-password,Forgot password,Public,Send reset link,Generic success rate limit network failure,P0
+Auth,/reset-password,Reset password,Recovery session,Set new password,Invalid expired recovery success,P0
+Auth,/invite/[token],Invitation acceptance,Invite token,Accept invitation,Valid expired revoked used invalid,P0
+Legal,/privacy,Privacy policy,Public,Read policy,Content not legally approved placeholder,P1
+Legal,/terms,Terms,Public,Read terms,Content not legally approved placeholder,P1
+Workspace,/app/dashboard,Dashboard,Member; role variant,Quick capture or open task,Loading empty partial errors,P0
+Workspace,/app/capture/new,Quick capture,Member,Approve and save lead,Image upload AI failure duplicate review save failure,P0
+Workspace,/app/contacts,Contacts list,Member read all org contacts,Open contact or capture,Loading empty no results error,P0
+Workspace,/app/contacts/[contactId],Contact profile,Member read; edit restricted,Add interaction or task,Read only missing unauthorized empty sections,P0
+Workspace,/app/companies,Companies list,Member read org companies,Open company,Loading empty filter error,P1
+Workspace,/app/companies/[companyId],Company profile,Member read with edit policy,Open linked contact,Loading missing empty linked records,P1
+Workspace,/app/interactions,Interactions list,Member org scope,Record interaction,Loading empty filters error,P1
+Workspace,/app/interactions/[interactionId],Interaction detail,Member org scope,Open linked contact or task,Loading missing no attachments,P1
+Workspace,/app/follow-ups,Follow-ups,Member scoped,Complete task or review draft,Today upcoming overdue waiting empty,P0
+Workspace,/app/tasks,Tasks list,Member scoped,Create task,Loading empty filters overdue,P0
+Workspace,/app/tasks/[taskId],Task detail,Member authorized,Complete or update task,Loading missing forbidden overdue,P0
+Workspace,/app/email-drafts,Email drafts list,Member authorized,Open draft,Empty loading manual status states,P0
+Workspace,/app/email-drafts/[draftId],Email draft detail,Member authorized,Save/copy draft,Generating error saved manually sent manually replied,P0
+Workspace,/app/pipeline,Sales pipeline,Member read scope; edit assignment rules,Manually move stage,Empty loading no deals keyboard alternative,P0
+Workspace,/app/deals/[dealId],Deal detail,Member authorized,Update permitted deal,Loading missing forbidden stage history empty,P1
+Workspace,/app/team,Team,Role-based,Invite member (admin),Empty pending invite expired permission denied,P1
+Workspace,/app/notifications,Notifications,Authenticated member,Open relevant record,Empty unread read loading error,P1
+Workspace,Global search overlay,Global search,Authenticated member,Open search result,Loading no results error keyboard mobile,P0
+Workspace,/app/settings,Settings overview,Authenticated role-based,Update allowed preference,Permission denied save pending error,P1
+System,/403,Forbidden,Authenticated/public,Return to allowed page,Role denied, P0
+System,/404,Not found,Public/app,Go to dashboard or home,Missing record, P0
+System,/error,Unexpected error,Public/app,Retry safe action,Request error reference, P0
+System,Offline/network state,Network failure,Authenticated app,Retry when online,Offline preserved draft not saved, P0

@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "product": "AI Export CRM",
+    "designDirection": "Global Trade Desk",
+    "status": "initial-design-tokens",
+    "note": "Validate contrast with automated and manual checks before release. Prefer semantic tokens over literal component colors."
+  },
+  "color": {
+    "background": "#F5F3ED",
+    "surface": "#FFFFFF",
+    "surfaceMuted": "#ECEFEF",
+    "surfaceSubtle": "#F7F8F6",
+    "navy": "#142A43",
+    "navySoft": "#203D59",
+    "textPrimary": "#172B3D",
+    "textSecondary": "#667684",
+    "textInverse": "#FFFFFF",
+    "primary": "#168C85",
+    "primaryHover": "#0F716C",
+    "primaryPressed": "#0B625D",
+    "accentAmber": "#D49A4B",
+    "success": "#25846B",
+    "warning": "#A96D19",
+    "danger": "#C64D4D",
+    "info": "#386F9C",
+    "border": "#E1E5E7",
+    "borderStrong": "#C7D0D4",
+    "focusRing": "#168C85"
+  },
+  "typography": {
+    "fontFamily": {
+      "ui": "Inter, system-ui, sans-serif",
+      "arabicFuture": "Noto Sans Arabic, IBM Plex Sans Arabic, sans-serif"
+    },
+    "marketingH1": { "desktop": "clamp(3rem, 5vw, 4rem)", "mobile": "2.25rem", "weight": 650, "lineHeight": 1.08 },
+    "pageTitle": { "desktop": "2rem", "mobile": "1.625rem", "weight": 650, "lineHeight": 1.2 },
+    "sectionTitle": { "desktop": "1.5rem", "mobile": "1.25rem", "weight": 600, "lineHeight": 1.3 },
+    "body": { "size": "0.9375rem", "lineHeight": 1.55, "weight": 400 },
+    "bodySmall": { "size": "0.8125rem", "lineHeight": 1.45, "weight": 400 },
+    "label": { "size": "0.8125rem", "lineHeight": 1.3, "weight": 550 },
+    "minimumEssentialText": "0.75rem",
+    "numericFontFeature": "tabular-nums"
+  },
+  "spacing": {
+    "unit": 4,
+    "scale": { "1": "0.25rem", "2": "0.5rem", "3": "0.75rem", "4": "1rem", "5": "1.25rem", "6": "1.5rem", "8": "2rem", "10": "2.5rem", "12": "3rem", "16": "4rem", "20": "5rem", "24": "6rem" },
+    "marketingSectionDesktop": "5rem to 7rem",
+    "marketingSectionMobile": "3.5rem to 4.5rem",
+    "appContentDesktop": "2rem",
+    "appContentMobile": "1rem"
+  },
+  "radius": { "control": "0.5rem", "button": "0.625rem", "card": "0.875rem", "largePanel": "1.25rem", "pill": "9999px" },
+  "shadow": {
+    "card": "0 1px 3px rgba(20, 42, 67, 0.06)",
+    "popover": "0 12px 32px rgba(20, 42, 67, 0.12)",
+    "modal": "0 20px 60px rgba(20, 42, 67, 0.18)"
+  },
+  "layout": {
+    "marketingMaxWidth": "80rem",
+    "crmSidebarWidth": "15.5rem",
+    "crmSidebarCollapsedWidth": "4.5rem",
+    "crmTopbarHeight": "4.25rem",
+    "mobileNavHeight": "4.25rem",
+    "breakpoints": { "sm": "640px", "md": "768px", "lg": "1024px", "xl": "1280px" }
+  },
+  "motion": {
+    "fast": "120ms",
+    "standard": "180ms",
+    "slow": "220ms",
+    "easing": "cubic-bezier(0.2, 0, 0, 1)",
+    "respectReducedMotion": true,
+    "avoidContinuousAnimation": true
+  },
+  "componentDefaults": {
+    "buttonHeight": "2.5rem",
+    "buttonHeightLarge": "2.875rem",
+    "inputHeight": "2.75rem",
+    "touchTargetMinimum": "2.75rem",
+    "cardPaddingDesktop": "1.25rem",
+    "cardPaddingMobile": "1rem",
+    "tableRowMinHeight": "3.25rem"
+  },
+  "localization": {
+    "launchLocale": "en",
+    "rtlReady": true,
+    "useLogicalProperties": true,
+    "doNotExposeArabicUntilTranslationsAreComplete": true
+  }
+}
