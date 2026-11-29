@@ -238,3 +238,33 @@ export const ApproveProposalInputSchema = z.object({
 });
 
 export type ApproveProposalInput = z.infer<typeof ApproveProposalInputSchema>;
+
+/**
+ * 5. Email Draft Structured Output Schema (Version 1.0.0)
+ * Adheres strictly to docs/AI_WORKFLOWS.md section 3.3.
+ */
+export const EmailDraftV1Schema = z.object({
+  schema_version: z.literal("1.0.0").default("1.0.0"),
+  recipient_name: z.string().describe("Recipient's full name or title."),
+  recipient_email: z.string().email().describe("Recipient's email address."),
+  subject: z.string().describe("Clear, commercial subject line referencing meeting context."),
+  greeting: z.string().describe("Formal greeting appropriate for target culture."),
+  body: z.string().describe("Complete draft body text formatted with standard line breaks."),
+  closing: z.string().describe("Professional closing with sender placeholder."),
+  referenced_crm_records: z
+    .object({
+      contact_id: z.string().uuid().nullable().optional(),
+      interaction_id: z.string().uuid().nullable().optional(),
+      exhibition_name: z.string().nullable().optional(),
+    })
+    .default({}),
+  anti_hallucination_placeholders: z
+    .array(z.string())
+    .default([])
+    .describe(
+      "List of placeholders requiring employee input before sending (e.g., [Specify Lead Time], [Attach Quotation PDF])."
+    ),
+});
+
+export type EmailDraftV1 = z.infer<typeof EmailDraftV1Schema>;
+

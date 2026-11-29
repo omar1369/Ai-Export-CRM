@@ -1,0 +1,76 @@
+import { redirect } from "next/navigation";
+import { getAuthContext } from "@/lib/auth/authorization";
+import { getFollowUpBuckets } from "@/lib/services/tasks";
+import { listEmailDrafts } from "@/lib/services/email-drafts";
+import { FollowUpsView } from "@/components/follow-ups/follow-ups-view";
+import { CalendarCheck2 } from "lucide-react";
+
+export const metadata = {
+  title: "Follow-up Center | AI Export CRM",
+  description: "Grouped follow-up tasks, overdue deadlines, and manual email response tracking",
+};
+
+export default async function FollowUpsPage() {
+  const authContext = await getAuthContext();
+  if (!authContext || !authContext.organization) {
+    redirect("/login");
+  }
+
+  // Fetch follow-up buckets
+  const taskBuckets = await getFollowUpBuckets(
+    authContext.organization.id,
+    authContext.userId,
+    "UTC"
+  );
+
+  // Fetch email drafts awaiting reply
+  const awaitingReplyResult = await listEmailDrafts(authContext.organization.id, {
+    status: "manually_sent",
+    ownerUserId: authContext.userId,
+    limit: 50,
+  });
+
+  // Fetch pending drafts
+  const pendingDraftsResult = await listEmailDrafts(authContext.organization.id, {
+    ownerUserId: authContext.userId,
+    limit: 20,
+  });
+  const pendingDrafts = pendingDraftsResult.drafts.filter(
+    (d) => d.status === "draft" || d.status === "ready"
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <CalendarCheck2 className="h-5 w-5" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-text-primary">
+              Follow-up Center
+            </h1>
+          </div>
+          <p className="text-xs text-text-secondary mt-1">
+            Focus your day on due-today tasks, overdue commitments, and outbound communications awaiting reply.
+          </p>
+        </div>
+      </div>
+
+      <FollowUpsView
+        initialDueToday={taskBuckets.dueToday}
+        initialOverdue={taskBuckets.overdue}
+        initialUpcoming={taskBuckets.upcoming}
+        initialAwaitingReply={awaitingReplyResult.drafts}
+        initialPendingDrafts={pendingDrafts}
+        initialRecentlyCompleted={taskBuckets.recentlyCompleted}
+        counts={{
+          ...taskBuckets.counts,
+          awaitingReply: awaitingReplyResult.total,
+          pendingDrafts: pendingDrafts.length,
+        }}
+        currentUserId={authContext.userId}
+      />
+    </div>
+  );
+}

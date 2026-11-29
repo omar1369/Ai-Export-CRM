@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Mail,
   Phone,
@@ -11,6 +12,7 @@ import {
   Edit2,
   Check,
   Lock,
+  Sparkles,
 } from "lucide-react";
 import { ContactDetail } from "@/lib/services/contacts";
 import { Role } from "@/lib/auth/authorization";
@@ -33,10 +35,12 @@ export function ContactProfileView({
   currentUserId,
   userRole,
 }: ContactProfileViewProps) {
+  const router = useRouter();
   const [contact, setContact] = React.useState<ContactDetail>(initialContact);
   const [activeTab, setActiveTab] = React.useState("overview");
   const [isEditing, setIsEditing] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
+  const [isGeneratingEmail, setIsGeneratingEmail] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
 
   // Edit form state
@@ -54,6 +58,28 @@ export function ContactProfileView({
   const isAssignedToUser = contact.assignedTo === currentUserId;
   const canEdit =
     userRole === "admin" || userRole === "manager" || isAssignedToUser;
+
+  const handleGenerateEmail = async () => {
+    try {
+      setIsGeneratingEmail(true);
+      const res = await fetch("/api/ai/email-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contact_id: contact.id,
+          interaction_id: contact.interactions[0]?.id || null,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        router.push(`/app/email-drafts/${json.data.draft.id}`);
+      }
+    } catch (err) {
+      console.error("Failed to generate email draft:", err);
+    } finally {
+      setIsGeneratingEmail(false);
+    }
+  };
 
   const handleSaveContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -177,7 +203,18 @@ export function ContactProfileView({
           </div>
 
           {/* Action / Permission Controls */}
-          <div className="flex items-center gap-2 self-start md:self-auto">
+          <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isGeneratingEmail}
+              onClick={handleGenerateEmail}
+              className="text-xs font-semibold"
+            >
+              <Sparkles className="h-3.5 w-3.5 mr-1 text-primary" />
+              {isGeneratingEmail ? "Drafting..." : "Draft Follow-up Email"}
+            </Button>
             {canEdit ? (
               <Button
                 type="button"

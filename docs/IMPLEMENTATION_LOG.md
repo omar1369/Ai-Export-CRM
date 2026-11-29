@@ -883,3 +883,135 @@ NEXT PHASE READINESS:
 - Phase 7 (Follow-up drafting & manual email tracking) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 7.
 ```
+
+---
+
+## Phase 7 — Tasks, Follow-Up Center, AI Email Drafts, and Manual Email Tracking
+
+```text
+PHASE: Phase 7 — Tasks, Follow-Up Center, AI Email Drafts, and Manual Email Tracking
+STATUS: COMPLETE
+SUMMARY:
+Implemented the comprehensive follow-up ecosystem for international export sales teams:
+1. Tasks Domain & API: Task CRUD with strict role enforcement (standard employees manage tasks assigned to or created by them; managers/admins manage organization-wide), assignment, due dates, priority ('low', 'medium', 'high', 'urgent'), statuses ('pending', 'in_progress', 'completed', 'cancelled'), auto-timestamping of completion and re-opening, and task filtering.
+2. Timezone & Overdue Calculation: Engineered explicit timezone and calendar day utilities (`src/lib/utils/timezone.ts`) handling international export timezones (UTC, Dubai UTC+4, New York UTC-5, Tokyo UTC+9), midnight date boundaries, leap days, and relative date formatting ("Today", "Tomorrow", "Yesterday", "X days overdue").
+3. Follow-ups Center (`/app/follow-ups`): Grouped dashboard featuring real-time buckets for Due Today, Overdue, Upcoming, Awaiting Response, and Drafts, with direct completion toggles and response recording.
+4. AI Email Drafting & Version Control (`/app/email-drafts`, `/app/email-drafts/[id]`): Server-side OpenAI Responses API integration generating B2B export follow-ups grounded strictly and exclusively in approved CRM facts (contact, exhibition discussion, buyer requirements). Enforced anti-hallucination constraints: zero invented prices, stock availability, shipment lead times, or certifications. Missing commercial terms output explicit bracketed placeholders (e.g. `[Attach Formal Price Quotation PDF]`, `[Specify Lead Time in Weeks]`). Every draft update automatically increments versioning and creates an immutable snapshot in `email_draft_versions`.
+5. Manual Email Tracking & Clear Language: Explicit manual "Mark as Sent" and "Record Reply" actions, recording timestamps and appending to `email_activity_events`. Prominent disclaimers and status badges ("Manually Marked Sent", "Reply Recorded") ensuring zero deceptive claims of automated delivery/open tracking or Gmail/Outlook sync.
+6. Comprehensive Verification: 21 test suites, 139 tests passing, 0 TypeScript errors, 0 ESLint warnings, and clean Next.js production build across 36 routes.
+
+FILES CREATED:
+- `supabase/migrations/20261129000004_email_drafts_and_tracking.sql`
+- `src/lib/utils/timezone.ts`
+- `src/lib/utils/timezone.test.ts`
+- `src/lib/services/tasks.ts`
+- `src/lib/services/tasks.test.ts`
+- `src/lib/services/email-drafts.ts`
+- `src/lib/services/email-drafts.test.ts`
+- `src/lib/ai/email-draft.test.ts`
+- `src/lib/validation/task.ts`
+- `src/lib/validation/email-draft.ts`
+- `src/app/api/tasks/route.ts`
+- `src/app/api/tasks/[id]/route.ts`
+- `src/app/api/follow-ups/route.ts`
+- `src/app/api/email-drafts/route.ts`
+- `src/app/api/email-drafts/[id]/route.ts`
+- `src/app/api/email-drafts/[id]/mark-sent/route.ts`
+- `src/app/api/email-drafts/[id]/record-reply/route.ts`
+- `src/app/api/ai/email-draft/route.ts`
+- `src/components/tasks/tasks-list-view.tsx`
+- `src/app/app/tasks/page.tsx`
+- `src/components/tasks/task-detail-view.tsx`
+- `src/app/app/tasks/[id]/page.tsx`
+- `src/components/follow-ups/follow-ups-view.tsx`
+- `src/app/app/follow-ups/page.tsx`
+- `src/components/email-drafts/email-drafts-list-view.tsx`
+- `src/app/app/email-drafts/page.tsx`
+- `src/components/email-drafts/email-draft-editor-view.tsx`
+- `src/app/app/email-drafts/[id]/page.tsx`
+
+FILES MODIFIED:
+- `src/lib/ai/schemas.ts`: Added EmailDraftV1Schema and EmailDraftV1 type.
+- `src/components/contacts/contact-profile-view.tsx`: Added "Draft Follow-up Email" action button.
+- `README.md`: Updated roadmap status to Phase 7 Complete, Next Phase: Phase 8 (Sales Pipeline & Deals).
+- `docs/IMPLEMENTATION_LOG.md`: Appended Phase 7 completion report.
+
+DATABASE MIGRATIONS:
+- `supabase/migrations/20261129000004_email_drafts_and_tracking.sql`:
+  - `email_drafts`: Full multi-tenant table with contact/deal/interaction FKs, version, placeholders, manual sent/reply timestamps.
+  - `email_draft_versions`: Version history snapshots preserving full body/subject per revision.
+  - `email_activity_events`: Audit trail for creation, editing, manual sending, and manual reply recording.
+  - Full RLS policies for members, owners, and managers/admins.
+
+ENVIRONMENT VARIABLES:
+- `OPENAI_API_KEY`: Server-side API key for structured output drafting.
+- `OPENAI_MODEL`: Model override (defaults to `gpt-4o-mini`).
+
+COMMANDS RUN:
+- `npm run lint` (next lint — exit code 0, 0 warnings, 0 errors)
+- `npm run typecheck` (tsc --noEmit — exit code 0, 0 errors)
+- `npm test` (vitest run — 21 test suites, 139 tests passed in 5.10s)
+- `npm run build` (next build — exit code 0; all 36 static and dynamic routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/utils/timezone.test.ts` (18 tests: IANA resolution, Tokyo/New York midnight boundary shifts, Dubai UTC+4 comparisons, leap day 2028-02-29, overdue calculation, relative date formatting)
+- `src/lib/services/tasks.test.ts` (11 tests: list, create, update self, creator update shared, employee denial colleague task, reassign denial, manager update all, completed timestamping, reopening clearing, delete permissions, follow-up buckets)
+- `src/lib/services/email-drafts.test.ts` (7 tests: grounded generation, version 1 creation, editing incrementing to v2, manual mark-sent transition, manual record-reply transition, colleague edit denial, manager permission, archival)
+- `src/lib/ai/email-draft.test.ts` (6 tests: EmailDraftV1 validation, invalid email rejection, missing subject/body rejection, literal version constraint, anti-hallucination placeholder defaults)
+- All existing 17 test suites (auth, contacts, companies, interactions, capture, AI schemas, dashboard, metadata, theme, utils)
+
+TEST RESULTS: PASS (139 passed, 0 failed, 21 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Task Role Authorization: Standard employees can update and complete tasks assigned to them or created by them. Employees cannot modify colleague tasks or reassign tasks. Managers and Admins maintain full management authority.
+- Email Draft Boundaries: Only draft owners/creators or managers/admins can modify, save new versions, mark as sent, record replies, or archive email drafts.
+- Multi-Tenant Hard Scoping: All task and draft queries filter strictly on `organization_id`.
+- Anti-Hallucination & AI Safety: System prompt strictly forbids AI from inventing pricing, stock, lead time, certifications, or commercial quotations; ungrounded facts require bracketed placeholders.
+- Zero Inbox Integration / No Fake Tracking: Drafts use native mailto links and clipboard copying; manual tracking language is explicitly labeled with zero delivery/open fabrication.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Follow-up Center (`/app/follow-ups`):
+   - Verify summary KPI cards: Overdue, Due Today, Awaiting Reply, Upcoming.
+   - Switch between tabs: Due Today, Overdue, Awaiting Response, Upcoming, Drafts.
+   - Click checkbox on a task: verifies immediate completion and count update.
+   - In Awaiting Response tab: click "Record Reply", enter buyer notes, submit, verify card transitions and closes waiting state.
+2. Tasks Directory (`/app/tasks`):
+   - Desktop: Verify table with Title, Priority, Due Date (red badge if overdue), Related Contact, Assignee, and Done toggle.
+   - Mobile: Verify card layout with tap targets.
+   - Filter by status and priority; verify pagination.
+   - Click "New Task", fill form, submit, verify immediate addition.
+3. Task Detail (`/app/tasks/[id]`):
+   - Verify task metadata, description, and status controls.
+   - Edit task details and verify save.
+   - Test permission: Colleague task displays "Read Only" badge and disables editing.
+4. Email Drafts Directory (`/app/email-drafts`):
+   - Verify listing of drafts with status badges ("Draft Ready", "Manually Sent", "Reply Recorded") and version numbers.
+5. Email Draft Editor (`/app/email-drafts/[id]`):
+   - Verify subject, recipient, body, and detected placeholders callout.
+   - Click "Copy Text": verifies clipboard copy and confirmation toast.
+   - Click "Open in Email App": verifies `mailto:` link generation.
+   - Edit subject/body, click "Save New Version": verifies version increments (v1 -> v2) and creates entry in Version History.
+   - Click "Revert to this version" on historical version: restores past content.
+   - Click "Mark as Sent": confirms manual transmission and transitions status to "Manually Sent".
+   - Click "Record Reply": enters client response notes and transitions status to "Reply Recorded".
+
+ACCEPTANCE CRITERIA:
+- [PASS] Task CRUD within role rules, assignment, due dates/timezones, priority, statuses, overdue calculation.
+- [PASS] Follow-ups page grouping due today, upcoming, overdue, and manually awaiting response.
+- [PASS] Email draft generator using approved CRM facts only (no hallucinated price/stock/lead time/certifications).
+- [PASS] Editable recipient, subject, body with version preservation.
+- [PASS] Copy to clipboard and open in email client (mailto).
+- [PASS] Explicit manual "Mark as sent" action with timestamping and audit events.
+- [PASS] Explicit manual "Record reply" action with notes.
+- [PASS] Clear status language that does not imply delivery/open tracking.
+- [PASS] Gmail/Outlook sync kept out of MVP.
+- [PASS] Timezone edge tests, permission tests, email-state transition tests, AI safety tests passing (139/139).
+- [PASS] Typecheck (0 errors), lint (0 warnings), and build (36/36 routes) verified clean.
+
+NEXT PHASE READINESS:
+- Phase 8 (Deals & Sales Pipeline) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 8.
+```
