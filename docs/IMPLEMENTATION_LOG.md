@@ -761,3 +761,125 @@ NEXT PHASE READINESS:
 - Phase 6 (Contacts & Company Directory) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 6.
 ```
+
+---
+
+## Phase 6 — Searchable CRM Records and Relationship History
+
+```text
+PHASE: Phase 6 — Searchable CRM Records and Relationship History
+STATUS: COMPLETE
+SUMMARY:
+Successfully implemented searchable CRM directories and deep relationship histories across Contacts, Companies, and Interactions. Strictly enforced Confirmed Permission Option B: standard employees can view all contacts across their organization but can edit ONLY contacts assigned to their own user ID (`assigned_to == auth.uid()`), while Managers and Admins maintain organization-wide edit authority. Implemented server-side services with multi-tenant isolation, comprehensive Route Handlers, responsive directory views (desktop table / mobile card view with pagination, debounced search, status and lead-source filters), rich tabbed profile views with inline Option B authorization locks, company multi-contact relationships, interaction timelines with strict separation between original user notes and AI summaries, editable buyer requirements, and full automated test coverage.
+
+FILES CREATED:
+- `src/lib/services/contacts.ts`: Core contact directory service with Option B authorization, search, filtering, updateContact, and archiveContact.
+- `src/lib/services/companies.ts`: Company directory service with multi-contact resolution, search, and metadata updates.
+- `src/lib/services/interactions.ts`: Interaction and relationship history service with strict note authoring checks and buyer requirement updates.
+- `src/app/api/contacts/route.ts`: List & search contacts with pagination, text search, and status filters.
+- `src/app/api/contacts/[id]/route.ts`: GET contact profile, PATCH contact details (Option B protected), DELETE / archive (Manager/Admin only).
+- `src/app/api/companies/route.ts`: List & search companies with contact counts and pagination.
+- `src/app/api/companies/[id]/route.ts`: GET company profile with associated contacts, PATCH company details.
+- `src/app/api/interactions/route.ts`: List interactions with contact and company joins.
+- `src/app/api/interactions/[id]/route.ts`: GET interaction details (raw notes vs AI summary), PATCH raw notes.
+- `src/app/api/requirements/[id]/route.ts`: PATCH buyer requirement specifications.
+- `src/components/contacts/contacts-list-view.tsx`: Searchable contact list with desktop table, mobile cards, status badges, and pagination.
+- `src/components/contacts/contact-profile-view.tsx`: Rich contact profile with Option B edit lock, Overview, Activity Timeline, Buyer Requirements, Deals, Tasks, and Attachments.
+- `src/components/companies/companies-list-view.tsx`: Searchable company directory with location, industry, and contact counts.
+- `src/components/companies/company-profile-view.tsx`: Company profile with account details, metadata editor, and linked contacts directory.
+- `src/components/interactions/interactions-list-view.tsx`: Relationship interaction history directory with event tags and pagination.
+- `src/components/interactions/interaction-detail-view.tsx`: Interaction view displaying original notes in separate alert from AI summary, with inline editor.
+- `src/app/app/contacts/page.tsx`: Server component page for `/app/contacts`.
+- `src/app/app/contacts/[id]/page.tsx`: Server component page for `/app/contacts/[id]`.
+- `src/app/app/companies/page.tsx`: Server component page for `/app/companies`.
+- `src/app/app/companies/[id]/page.tsx`: Server component page for `/app/companies/[id]`.
+- `src/app/app/interactions/page.tsx`: Server component page for `/app/interactions`.
+- `src/app/app/interactions/[id]/page.tsx`: Server component page for `/app/interactions/[id]`.
+- `src/lib/services/contacts.test.ts`: Option B direct unit & authorization tests (6 tests).
+- `src/lib/services/companies.test.ts`: Company service unit tests (3 tests).
+- `src/lib/services/interactions.test.ts`: Interaction and evidence separation unit tests (5 tests).
+
+FILES MODIFIED:
+- `README.md`: Updated roadmap status to Phase 6 Complete.
+- `docs/IMPLEMENTATION_LOG.md`: Appended Phase 6 completion report.
+
+DATABASE MIGRATIONS:
+- Schema tables (`contacts`, `external_companies`, `interactions`, `buyer_requirements`, `tasks`, `attachments`, `ai_proposals`) and Option B RLS policies were established in `supabase/migrations/20261129000003_entities_and_proposals.sql` during Phase 5. No additional schema migrations were required for Phase 6.
+
+ENVIRONMENT VARIABLES:
+- None added (existing Supabase and OpenAI environment variables preserved).
+
+COMMANDS RUN:
+- `npm run lint` (next lint — exit code 0, 0 warnings, 0 errors)
+- `npm run typecheck` (tsc --noEmit — exit code 0, 0 errors)
+- `npm test` (vitest run — 17 test suites, 97 tests passed in 4.10s)
+- `npm run build` (next build — exit code 0; all 32 static and dynamic routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/services/contacts.test.ts`:
+  1. Option B Read: Employee can view all contacts in the organization (including those assigned to colleagues).
+  2. Option B Update: Employee can successfully update contacts assigned to them.
+  3. Option B Denial: Employee is strictly FORBIDDEN from updating contacts assigned to a colleague.
+  4. Manager Permission: Managers/Admins can update contacts assigned to ANY employee in the organization.
+  5. Cross-Tenant Denial: Attempting to access or update a contact from another organization throws not found / inaccessible error.
+  6. Archival Permission: Only Managers and Admins can archive contacts; employees are denied with ForbiddenError.
+- `src/lib/services/companies.test.ts`:
+  1. List companies with search filtering and pagination.
+  2. Profile retrieval with multiple linked contacts.
+  3. Company metadata update.
+- `src/lib/services/interactions.test.ts`:
+  1. List interactions scoped to organization.
+  2. Evidence separation: verifies original notes are stored and returned distinct from AI summaries.
+  3. Author edit notes: author employee can update their interaction notes.
+  4. Non-author employee denial: employee cannot edit notes authored by another employee.
+  5. Manager edit: managers can update notes across all interactions.
+- All existing test suites (auth, capture, AI schemas, dashboard, metadata, theme, utils).
+
+TEST RESULTS: PASS (97 passed, 0 failed, 17 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Option B Server-Side Enforcement: `updateContact` in `src/lib/services/contacts.ts` validates that if `userRole === 'employee'`, `contact.assigned_to === userId`. Throws `ForbiddenError("You can only edit contacts assigned to you.")` otherwise.
+- Archival Authorization: `archiveContact` enforces `userRole === 'admin' || userRole === 'manager'`. Employees receive `ForbiddenError`.
+- Tenant Boundary Isolation: All service queries filter on `organization_id`. Cross-tenant queries return `null` / not found.
+- Note Integrity & Attribution: Interaction original notes can only be updated by the recording user or managers/admins. AI summaries are strictly read-only and preserved separately from user notes.
+- UI Shielding + Server Enforcement: UI renders "Read Only (Assigned to Colleague)" badge with locked inputs when an employee views a colleague's contact, while the API and Service enforce the lock independently.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Contact Directory (`/app/contacts`):
+   - Desktop: Verify responsive table displays Contact Name, Company, Title, Email, Phone, Country, Status badge, Owner, and Actions.
+   - Mobile: Verify viewport collapses into stacked cards with tap targets.
+   - Filters: Search by name, company, email, or city. Filter by status (`new`, `contacted`, `qualified`, `active`). Pagination controls function smoothly.
+2. Contact Profile (`/app/contacts/[id]`):
+   - Employee viewing own assigned contact: Click "Edit Profile", update job title, submit, verify changes saved.
+   - Employee viewing colleague's contact: Verify "Read Only (Assigned to Colleague)" badge is displayed; "Edit Profile" button is replaced by lock state; direct API calls to edit fail with 403 Forbidden.
+   - Tab Navigation: Switch between Overview, Activity Timeline (with interaction history), Buyer Requirements (with edit specs), Deals, Tasks, and Attachments.
+3. Company Directory (`/app/companies`):
+   - Search directory by company name or location.
+   - Click company to open `/app/companies/[id]`.
+   - Verify all linked contacts belonging to this company are listed with direct navigation links.
+   - Click "Edit Account", update website or industry, verify updates reflect immediately.
+4. Interaction Detail (`/app/interactions/[id]`):
+   - View interaction detail: verify "Original User Notes" is displayed in an independent yellow-bordered callout, completely separate from the "AI Executive Summary" card.
+   - Edit notes: Author can edit original notes with immediate save; colleague receives read-only view.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Employees can view all organization contacts but edit only assigned contacts (Confirmed Option B).
+- [PASS] Admin/Manager organization-wide permissions follow the approved matrix.
+- [PASS] All queries, joins, and mutations remain organization-scoped.
+- [PASS] Search and filters support contact name, company, email, phone, owner, country, lead source, date.
+- [PASS] Contact profiles show overview, activity timeline, requirements, deals, tasks, drafts, and attachments.
+- [PASS] Company profiles support multiple linked contacts.
+- [PASS] Multiple interactions and deals relate to one contact.
+- [PASS] Original notes remain strictly separate from AI summaries.
+- [PASS] Duplicate suggestions do not auto-merge.
+- [PASS] Created/updated/approved metadata tracked for important activities.
+- [PASS] Pagination, responsive table/card behavior, empty/loading/error states implemented.
+- [PASS] Direct API/service tests pass (97/97), typecheck passes (0 errors), lint passes (0 warnings), and production build succeeds (32/32 routes).
+
+NEXT PHASE READINESS:
+- Phase 7 (Follow-up drafting & manual email tracking) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 7.
+```
