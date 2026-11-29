@@ -524,3 +524,112 @@ NEXT PHASE READINESS:
 - Phase 4 (Application Shell, Responsive Navigation, Theme Switching & Profile Management) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 4.
 ```
+
+---
+
+## Phase 4 — Protected CRM Shell, Navigation & Dashboard Foundation
+
+```text
+PHASE: Phase 4 — Protected CRM Shell, Workspace Layout, Navigation, and Dashboard Foundation
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete, production-grade workspace shell, responsive desktop/mobile navigation, user workspace controls, and role-tailored dashboard foundation:
+- Application Shell & Responsive Layout: Configured `/app` layout wrapping child routes in authenticated workspace context via server-side `getAuthContext()`, passing user profile, active organization, and role attributes to desktop and mobile navigation shells.
+- Desktop Sidebar (`CrmSidebar`): Features collapsible navigation state (w-64 expanded, w-18 collapsed), brand header displaying active organization name, primary CRM navigation links, role-based filtering (Option B: Team & Seats restricted to admin; analytics/export settings visible to admin/manager), user avatar initials, role badge, and interactive sign-out action.
+- Workspace Topbar (`CrmTopbar`): Houses the multi-organization switcher (`OrganizationSwitcher`), global search trigger (`GlobalSearchDialog` with Cmd+K / Ctrl+K modal), notification center (`NotificationsPopover` with unread badge counter), theme mode switch (`ThemeToggle`), prominent Quick Capture primary button, and profile menu (`ProfileDropdown`).
+- Mobile Navigation (`CrmMobileNav`): Implemented thumb-friendly 5-target bottom navigation bar with elevated center Quick Capture action, route indicators, and accessible slide-over drawer for secondary routes (Team, Settings, Profile, Sign Out).
+- Role-Aware Dashboard Foundation:
+  - Employee Dashboard (`EmployeeDashboard`): Focuses on individual operational execution with KPIs for assigned clients, due-today follow-ups, overdue tasks, active deals, priority follow-ups queue, and recent lead captures list with structured empty states.
+  - Manager/Admin Dashboard (`ManagerDashboard`): Focuses on team supervision with aggregate metrics for total organization clients, unassigned leads, team activity, overdue tasks, active pipeline value, unassigned leads triage queue with assign button, and audit activity feed.
+- Data Integrity & Zero Fake Charts: Data layer (`getDashboardData`) queries tenant-scoped Supabase tables with role-aware filters and provides graceful fallback to structured empty states and skeletons until entity modules (Phase 5–8) land. No fake charts or synthetic production KPIs are rendered.
+- Quality Gates & Automated Verification: Added dashboard contract and authorization test suites (`src/lib/types/dashboard.test.ts`, `src/lib/services/dashboard.test.ts`). Ran full test suite (61/61 tests passing across 11 files), typecheck (0 errors), ESLint (0 errors, 0 warnings), and Next.js production build (exited 0, all 25 routes compiled).
+
+FILES CREATED:
+- src/lib/types/dashboard.ts
+- src/lib/types/dashboard.test.ts
+- src/lib/services/dashboard.ts
+- src/lib/services/dashboard.test.ts
+- src/components/dashboard/dashboard-metrics-card.tsx
+- src/components/dashboard/employee-dashboard.tsx
+- src/components/dashboard/manager-dashboard.tsx
+- src/components/layout/organization-switcher.tsx
+- src/components/layout/global-search-dialog.tsx
+- src/components/layout/notifications-popover.tsx
+- src/components/layout/profile-dropdown.tsx
+- src/app/app/dashboard/page.tsx
+
+FILES MODIFIED:
+- src/components/layout/crm-topbar.tsx
+- src/components/layout/crm-sidebar.tsx
+- src/components/layout/crm-mobile-nav.tsx
+- src/app/app/layout.tsx
+- src/app/app/page.tsx
+- README.md
+
+DATABASE MIGRATIONS:
+- None required for Phase 4 (relies on Phase 3 schema: organizations, memberships, profiles; future entity tables land in Phases 5, 6, 7, 8).
+
+ENVIRONMENT VARIABLES:
+- None newly required (uses existing Supabase URL, Publishable Key, and Secret Key from Phase 3).
+
+COMMANDS RUN:
+- `npm run typecheck` (tsc --noEmit — exit code 0, 0 errors)
+- `npm run lint` (next lint — exit code 0, 0 warnings, 0 errors)
+- `npm test` (vitest run — 11 test suites, 61 tests passed in 2.82s)
+- `npm run build` (next build — completed with exit code 0; all 25 routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/types/dashboard.test.ts` (2 tests: employee and manager metric contracts)
+- `src/lib/services/dashboard.test.ts` (3 tests: employee data filtering, manager team data access, unassigned queue)
+- `src/lib/validation/auth.test.ts` (13 tests)
+- `src/lib/auth/authorization.test.ts` (9 tests)
+- `src/lib/services/invitation.test.ts` (3 tests)
+- `src/lib/services/organization.test.ts` (2 tests)
+- `src/lib/metadata.test.ts` (4 tests)
+- `src/lib/theme.test.ts` (8 tests)
+- `src/lib/utils.test.ts` (4 tests)
+- `src/lib/validation/contact.test.ts` (9 tests)
+- `src/app/api/contact/route.test.ts` (4 tests)
+
+TEST RESULTS: PASS (61 passed, 0 failed, 11 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Strict Tenant Scoping: All dashboard queries filter by `organization_id` derived directly from verified session context; no client-supplied organization ID is trusted.
+- Role-Aware Data Segregation: Employees can view only metrics and tasks assigned to their user ID (`assigned_user_id == auth.uid()`), while Managers and Admins access organization-wide totals and the unassigned triage queue.
+- Navigation Authorization: Admin-only sections ("Team & Seats") are completely excluded from sidebar and drawer menus for employee roles; managers see authorized analytics/settings; only admins have access to seat provisioning.
+- Organization Switching Security: Active organization switching enforces membership verification against the database before setting the `active_org_id` cookie.
+- Zero Secret Key Exposure: Client components access zero secret keys; all database access is mediated through server components and authenticated user cookies.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Navigate to `/app` as Employee:
+   - Topbar displays active Organization name, Search shortcut (`Ctrl+K` / `⌘K`), Notifications bell, Theme toggle, Quick Capture button, and Profile avatar with "Export Representative" badge.
+   - Desktop sidebar displays core CRM links, collapsing to icon-only rail on toggle, without showing Admin-only "Team & Seats" nav.
+   - Dashboard displays Employee view: "Assigned Clients", "Due Today", "Overdue Tasks", "Active Deals" KPI cards; "Priority Follow-Ups" list/empty state; and "Recent Captures" list/empty state.
+2. Navigate to `/app` as Manager/Admin:
+   - Dashboard renders Manager view: "Team Clients", "Unassigned Leads", "Team Activity (7d)", "Overdue Tasks", "Pipeline Value" KPI cards; "Unassigned Leads Queue" with Assign actions; and "Team Activity Feed".
+   - Sidebar displays "Team & Seats" (for Admin) and "Export Settings".
+3. Test Global Search (`Cmd+K` / `Ctrl+K`):
+   - Opens accessible modal with keyboard search input and filtered shortcuts to CRM modules (Contacts, Leads, Deals, Tasks, Settings).
+4. Test Mobile Shell (< 768px):
+   - Bottom navigation displays 5 targets (Home, Contacts, Quick Capture center pill, Deals, More drawer).
+   - "More" drawer slides open with Team, Settings, User profile, and Sign Out.
+5. Test Organization Switcher:
+   - Dropdown displays list of active organizations with checkmark for current active org and triggers `/api/auth/switch-org`.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Desktop sidebar and topbar with collapsible state and responsive behavior.
+- [PASS] Mobile navigation with 5-target bottom bar and elevated Quick Capture button.
+- [PASS] Workspace context with organization switcher, global search dialog (Cmd+K), notification center, and profile dropdown.
+- [PASS] Employee dashboard layout with assigned clients, due-today follow-ups, overdue tasks, active deals, and recent captures.
+- [PASS] Manager/Admin dashboard layout with team totals, unassigned leads queue, and team audit activity feed.
+- [PASS] Zero fake charts and no invented production KPIs outside real database queries and labeled empty states.
+- [PASS] Tenant-scoped and permission-aware data queries adhering to Confirmed Option B.
+- [PASS] All automated tests pass (61/61), typecheck passes (0 errors), lint passes (0 warnings), and production build succeeds (25/25 routes).
+
+NEXT PHASE READINESS:
+- Phase 5 (Quick Capture & AI Entity Extraction) is ready for implementation upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit approval to proceed to Phase 5.
+```

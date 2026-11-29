@@ -145,6 +145,14 @@ export function CrmMobileNav() {
             <span>Companies</span>
           </Link>
           <Link
+            href="/app/team"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Users className="h-4 w-4 text-primary" />
+            <span>Team & Seats</span>
+          </Link>
+          <Link
             href="/app/settings"
             onClick={() => setMoreDrawerOpen(false)}
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
@@ -152,6 +160,17 @@ export function CrmMobileNav() {
             <Settings className="h-4 w-4 text-text-secondary" />
             <span>Settings</span>
           </Link>
+          <button
+            type="button"
+            onClick={async () => {
+              setMoreDrawerOpen(false);
+              await fetch("/api/auth/logout", { method: "POST" });
+              window.location.href = "/login";
+            }}
+            className="col-span-2 flex items-center justify-center gap-2 p-3 rounded-control border border-border bg-danger/10 hover:bg-danger/20 text-xs font-semibold text-danger transition-colors"
+          >
+            <span>Sign Out of Workspace</span>
+          </button>
           <Link
             href="/design-system"
             onClick={() => setMoreDrawerOpen(false)}

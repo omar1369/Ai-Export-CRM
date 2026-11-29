@@ -23,6 +23,7 @@ import {
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Role } from "@/lib/auth/authorization";
 
 export interface NavItem {
   title: string;
@@ -34,41 +35,81 @@ export interface NavItem {
 
 const mainNavItems: NavItem[] = [
   { title: "Dashboard", href: "/app", icon: LayoutDashboard },
-  { title: "Quick Capture", href: "/app/capture/new", icon: Camera, badge: "AI" },
+  { title: "Quick Capture", href: "/app/capture/new", icon: Camera, badge: "60s" },
   { title: "Contacts", href: "/app/contacts", icon: Users },
   { title: "Companies", href: "/app/companies", icon: Building2 },
-  { title: "Follow-ups", href: "/app/follow-ups", icon: CalendarCheck2 },
+  { title: "Interactions", href: "/app/interactions", icon: CalendarCheck2 },
+  { title: "Follow-ups", href: "/app/follow-ups", icon: CheckSquare },
   { title: "Tasks", href: "/app/tasks", icon: CheckSquare },
   { title: "Email Drafts", href: "/app/email-drafts", icon: Mail },
   { title: "Pipeline", href: "/app/pipeline", icon: Kanban },
 ];
 
 const adminNavItems: NavItem[] = [
-  { title: "Team", href: "/app/team", icon: UsersRound, adminOnly: true },
+  { title: "Team & Seats", href: "/app/team", icon: UsersRound, adminOnly: true },
   { title: "Settings", href: "/app/settings", icon: Settings },
   { title: "Design System", href: "/design-system", icon: Palette },
 ];
 
-export function CrmSidebar() {
+interface CrmSidebarProps {
+  role?: Role;
+  userFullName?: string;
+  organizationName?: string;
+}
+
+export function CrmSidebar({
+  role = "employee",
+  userFullName = "Workspace User",
+  organizationName = "Export Workspace",
+}: CrmSidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = React.useState(false);
+
+  const initials = userFullName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase() || "U";
+
+  const roleLabel =
+    role === "admin"
+      ? "Administrator"
+      : role === "manager"
+      ? "Trade Manager"
+      : "Export Representative";
+
+  const filteredAdminItems = adminNavItems.filter((item) => {
+    if (item.adminOnly) {
+      return role === "admin";
+    }
+    return role === "admin" || role === "manager";
+  });
 
   return (
     <aside
       className={cn(
-        "hidden md:flex flex-col border-e border-border bg-surface duration-standard transition-all select-none relative z-20 shrink-0",
-        collapsed ? "w-16" : "w-64"
+        "hidden md:flex flex-col border-e border-border bg-surface transition-all duration-medium z-30 select-none",
+        collapsed ? "w-18" : "w-64"
       )}
     >
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between px-4 border-b border-border">
-        <Link href="/app" className="flex items-center overflow-hidden">
-          <BrandPlaceholder collapsed={collapsed} />
-        </Link>
+        {!collapsed && (
+          <Link href="/app" className="flex flex-col gap-0.5 overflow-hidden">
+            <BrandPlaceholder />
+            <span className="text-[10px] text-text-muted truncate font-medium">
+              {organizationName}
+            </span>
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1 rounded-button text-text-muted hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-ring"
+          className={cn(
+            "p-1.5 rounded-control text-text-muted hover:text-text-primary hover:bg-surface-muted transition-colors",
+            collapsed && "mx-auto"
+          )}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
@@ -91,6 +132,7 @@ export function CrmSidebar() {
           {mainNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
+            const isCapture = item.href === "/app/capture/new";
 
             return (
               <Link
@@ -100,17 +142,31 @@ export function CrmSidebar() {
                   "flex items-center gap-3 px-2.5 py-2 rounded-control text-xs font-medium transition-colors duration-fast",
                   isActive
                     ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                    : isCapture
+                    ? "text-primary font-semibold hover:bg-primary/10"
                     : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
                   collapsed && "justify-center px-0"
                 )}
                 title={collapsed ? item.title : undefined}
               >
-                <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary-foreground" : "text-text-secondary")} />
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    isActive
+                      ? "text-primary-foreground"
+                      : isCapture
+                      ? "text-primary"
+                      : "text-text-secondary"
+                  )}
+                />
                 {!collapsed && (
                   <span className="flex-1 text-start truncate">{item.title}</span>
                 )}
                 {!collapsed && item.badge && (
-                  <Badge variant={isActive ? "secondary" : "info"} className="text-[10px] py-0 px-1.5 h-4">
+                  <Badge
+                    variant={isActive ? "secondary" : "info"}
+                    className="text-[10px] py-0 px-1.5 h-4"
+                  >
                     {item.badge}
                   </Badge>
                 )}
@@ -119,54 +175,61 @@ export function CrmSidebar() {
           })}
         </div>
 
-        {/* Administration Section */}
-        <div className="space-y-1 pt-2 border-t border-border">
-          {!collapsed && (
-            <span className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-text-muted text-start block mb-1">
-              Workspace Admin
-            </span>
-          )}
-          {adminNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
+        {/* Administration Section (Managers / Admins only) */}
+        {filteredAdminItems.length > 0 && (
+          <div className="space-y-1 pt-2 border-t border-border">
+            {!collapsed && (
+              <span className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-text-muted text-start block mb-1">
+                Workspace Governance
+              </span>
+            )}
+            {filteredAdminItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-2.5 py-2 rounded-control text-xs font-medium transition-colors duration-fast",
-                  isActive
-                    ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                    : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
-                  collapsed && "justify-center px-0"
-                )}
-                title={collapsed ? item.title : undefined}
-              >
-                <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary-foreground" : "text-text-secondary")} />
-                {!collapsed && (
-                  <span className="flex-1 text-start truncate">{item.title}</span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 px-2.5 py-2 rounded-control text-xs font-medium transition-colors duration-fast",
+                    isActive
+                      ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                      : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
+                    collapsed && "justify-center px-0"
+                  )}
+                  title={collapsed ? item.title : undefined}
+                >
+                  <Icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-primary-foreground" : "text-text-secondary"
+                    )}
+                  />
+                  {!collapsed && (
+                    <span className="flex-1 text-start truncate">{item.title}</span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* User Footer / Role Indicator & Logout */}
       <div className="p-3 border-t border-border flex items-center justify-between">
         <div className="flex items-center gap-2.5 overflow-hidden text-start">
-          <div className="h-8 w-8 rounded-pill bg-surface-muted border border-border flex items-center justify-center font-bold text-xs text-text-primary shrink-0">
-            OP
+          <div className="h-8 w-8 rounded-pill bg-primary/10 border border-border text-primary font-bold text-xs flex items-center justify-center shrink-0">
+            {initials}
           </div>
           {!collapsed && (
             <div className="overflow-hidden">
               <p className="text-xs font-semibold text-text-primary truncate">
-                Workspace User
+                {userFullName}
               </p>
-              <div className="flex items-center gap-1 text-[10px] text-text-muted">
-                <Shield className="h-3 w-3 text-info" />
-                <span>Verified Session</span>
+              <div className="flex items-center gap-1 text-[10px] text-text-muted truncate">
+                <Shield className="h-3 w-3 text-primary shrink-0" />
+                <span className="truncate">{roleLabel}</span>
               </div>
             </div>
           )}
