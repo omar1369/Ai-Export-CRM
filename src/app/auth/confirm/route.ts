@@ -17,7 +17,9 @@ export async function GET(request: NextRequest) {
     });
 
     if (!error) {
-      return NextResponse.redirect(new URL(next, request.url));
+      const isRelative = next.startsWith("/") && !next.startsWith("//");
+      const targetUrl = isRelative ? new URL(next, request.url) : new URL("/app", request.url);
+      return NextResponse.redirect(targetUrl);
     }
   }
 

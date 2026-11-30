@@ -37,13 +37,14 @@ export function FormField({
         </label>
       )}
       {React.isValidElement(children)
-        ? React.cloneElement(children as React.ReactElement<{ id?: string; "aria-describedby"?: string }>, {
+        ? React.cloneElement(children as React.ReactElement<{ id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean }>, {
             id: fieldId,
             "aria-describedby": error
               ? errorId
               : description
               ? descriptionId
               : undefined,
+            "aria-invalid": Boolean(error),
           })
         : children}
       {description && !error && (

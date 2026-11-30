@@ -96,6 +96,7 @@ export const MeetingOrganizationV1Schema = z.object({
       .describe("Packaging format (e.g., 500g pillow pack, 25kg bulk sack)."),
     quantity_value: z
       .number()
+      .nonnegative("Quantity value cannot be negative")
       .nullable()
       .default(null)
       .describe("Numerical quantity required."),
@@ -117,6 +118,7 @@ export const MeetingOrganizationV1Schema = z.object({
       ),
     target_price_value: z
       .number()
+      .nonnegative("Target price cannot be negative")
       .nullable()
       .default(null)
       .describe("Target price stated by buyer. Must remain null if not mentioned."),

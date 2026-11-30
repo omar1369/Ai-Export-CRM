@@ -13,7 +13,8 @@ import { AlertCircle, ArrowRight, Loader2, Lock } from "lucide-react";
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnTo = searchParams.get("returnTo") || "/app";
+  const rawReturnTo = searchParams.get("returnTo") || "/app";
+  const returnTo = rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "/app";
   const urlError = searchParams.get("error");
 
   const [email, setEmail] = React.useState("");

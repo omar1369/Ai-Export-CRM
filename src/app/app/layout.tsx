@@ -24,6 +24,14 @@ export default async function CrmLayout({
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-canvas">
+      {/* Accessible Skip to Content Link for Keyboard Navigation */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Sidebar (Collapsible) */}
       <CrmSidebar
         role={authContext.role}
@@ -44,7 +52,7 @@ export default async function CrmLayout({
         />
 
         {/* Scrollable Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6 focus:outline-none">
           <div className="container max-w-7xl mx-auto">{children}</div>
         </main>
 
