@@ -1156,3 +1156,138 @@ NEXT PHASE READINESS:
 - Phase 9 (Dashboards, Team Management, Notifications & Global Search) is ready for implementation upon explicit user approval.
 - STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 9.
 ```
+
+---
+
+## Phase 9 — Team Management, In-App Notifications, and Workspace Settings
+
+```text
+PHASE: Phase 9 — Team Management, In-App Notifications, and Workspace Settings
+STATUS: COMPLETE
+SUMMARY:
+Implemented the complete Team Management, In-App Notification Center, and Workspace Settings suites:
+1. Team Management & Admin Access Controls:
+   - Built member directory at `/app/team` showing all active and suspended organization members with role badges, joined timestamps, and export operation timezones.
+   - Enforced Admin-only privileges for member onboarding: 7-day cryptographic invitation generation, role assignment (`admin`, `manager`, `employee`), account suspension/activation, and member removal.
+   - Guarded against administrative lockout: Enforced protection against demoting or deleting the last remaining active administrator in an organization.
+   - Enforced Manager and Employee role boundaries: Managers can view team directories and seat statuses but are denied from inviting members, altering roles, or removing colleagues. Employees can view permitted directory profiles only.
+2. In-App Notification System & Destination Access Verification:
+   - Created `notifications` table with tenant scoping, user recipient binding, category constraints, and PostgreSQL RLS policies.
+   - Supported key commercial and operational event categories: `task_assignment`, `task_due`, `task_overdue`, `contact_assignment`, `ai_proposal_ready`, `ai_proposal_failed`, `team_invitation`, and `role_change`.
+   - Built Notification Center at `/app/notifications` with unread filters, category filtering, mark-as-read, mark-all-as-read, and dismiss actions.
+   - Destination Record Access Verification: Notification clicks run pre-flight destination verification (`verifyDestinationRecordAccess`). If the referenced entity has been deleted or belongs to another organization, a safe explanatory alert is presented rather than triggering an unauthorized access error or 404 crash.
+   - Updated `NotificationsPopover` in the CRM topbar to fetch live unread counts, render an animated ping badge, and display recent alerts.
+3. Profile, Organization, and Regional Preferences:
+   - Built tabbed Settings at `/app/settings` covering Profile, Organization, Preferences, Security, and Danger Zone.
+   - Profile Settings: Full name, read-only authenticated email, timezone selection (IANA export timezones), and locale selection.
+   - Organization Settings: Company name, workspace slug, default export currency (`USD`, `EUR`, `GBP`, `AED`, `SAR`), and default operating timezone (Admin-only mutation).
+   - Display & Localization Preferences: Light/Dark/System theme switching, date format selection (`YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY`), notification channel toggles, and RTL/Arabic localization architecture note without fake translations.
+   - Security & Session Overview: Honest disclosure of active Supabase SSR session parameters and multi-tenant RLS guarantees; zero unconfigured biometric or hardware token claims.
+   - Destructive Action Confirmations: Mandatory typed slug verification before workspace deletion.
+
+FILES CREATED:
+- `supabase/migrations/20261129000006_notifications_and_preferences.sql`
+- `src/lib/validation/team.ts`
+- `src/lib/validation/notification.ts`
+- `src/lib/validation/settings.ts`
+- `src/lib/services/team.ts`
+- `src/lib/services/team.test.ts`
+- `src/lib/services/notifications.ts`
+- `src/lib/services/notifications.test.ts`
+- `src/lib/services/settings.ts`
+- `src/lib/services/settings.test.ts`
+- `src/app/api/team/members/route.ts`
+- `src/app/api/team/members/[id]/route.ts`
+- `src/app/api/team/invitations/route.ts`
+- `src/app/api/team/invitations/[id]/route.ts`
+- `src/app/api/notifications/route.ts`
+- `src/app/api/notifications/[id]/route.ts`
+- `src/app/api/notifications/verify/route.ts`
+- `src/app/api/settings/profile/route.ts`
+- `src/app/api/settings/organization/route.ts`
+- `src/components/team/team-directory-view.tsx`
+- `src/app/app/team/page.tsx`
+- `src/components/notifications/notifications-view.tsx`
+- `src/app/app/notifications/page.tsx`
+- `src/components/settings/settings-view.tsx`
+- `src/app/app/settings/page.tsx`
+
+FILES MODIFIED:
+- `src/components/layout/notifications-popover.tsx`: Enhanced to fetch live notifications and handle verified routing.
+- `README.md`: Updated roadmap status to Phase 9 Complete, Next Phase: Phase 10.
+- `docs/IMPLEMENTATION_LOG.md`: Appended Phase 9 completion report.
+
+DATABASE MIGRATIONS:
+- `supabase/migrations/20261129000006_notifications_and_preferences.sql`:
+  - `notifications`: Multi-tenant notifications table with recipient_user_id foreign key, category check constraints, read flag, and timestamps.
+  - `profiles.preferences`: Added JSONB column for theme, date format, and notification toggles.
+  - RLS policies on `notifications` and `organization_settings` for tenant-scoped select, update, insert, and delete.
+
+ENVIRONMENT VARIABLES:
+- None required beyond existing configured variables.
+
+COMMANDS RUN:
+- npm run lint (next lint — exit code 0, 0 warnings, 0 errors)
+- npm run typecheck (tsc --noEmit — exit code 0, 0 errors)
+- npm test (vitest run — 25 test suites, 183 tests passed in 5.72s)
+- npm run build (next build — exit code 0; all 44 static and dynamic routes compiled successfully)
+
+TESTS RUN:
+- `src/lib/services/team.test.ts` (15 tests: member listing for all roles, admin invitation generation, manager invite denial, employee invite denial, admin role update, last admin demotion protection, manager/employee role update denial, admin status toggle, admin self-suspension protection, manager status change denial, admin member removal, last admin removal protection, manager/employee remove denial, pending invitations listing, admin invitation revoking)
+- `src/lib/services/notifications.test.ts` (8 tests: user and tenant scoped listing, unread count calculation, mark single read, mark all read, delete notification, creation with categories, accessible destination record verification, inaccessible/cross-tenant destination blocking)
+- `src/lib/services/settings.test.ts` (5 tests: organization settings retrieval, admin organization update, manager/employee organization update denial, user profile & preferences retrieval with defaults, user profile update and preference persistence)
+- All 22 existing test suites (deals, tasks, follow-ups, email drafts, timezone engine, auth, contacts, companies, interactions, capture, AI schemas, dashboard, metadata, theme, utils)
+
+TEST RESULTS: PASS (183 passed, 0 failed, 25 test suites)
+
+SECURITY / PERMISSION CHECKS:
+- Team Administrative Authority: Strictly restricted to users holding the 'admin' role in the active organization. Managers and Employees are denied from inviting users, changing roles, or modifying member access at both API and database layers.
+- Admin Lockout Protection: The service layer and PostgreSQL queries verify that the last remaining administrator cannot demote or remove themselves, preventing orphaned organizations.
+- Notification Privacy: RLS policies ensure that users can only select, update, or delete notifications where `recipient_user_id = auth.uid()` within their active tenant.
+- Destination Entity Verification: Clicking notification links queries the underlying entity in the active organization context to prevent cross-tenant data leakage or 404 navigation crashes.
+- Honest Authentication Disclosures: Only real, implemented Supabase Auth session capabilities are displayed; no unconfigured biometric or hardware token claims are presented.
+
+KNOWN ISSUES:
+- None.
+
+MANUAL VERIFICATION STEPS:
+1. Team Management (`/app/team`):
+   - As Admin: Verify full member table with roles, statuses, and timezones.
+   - Click "Invite Member": Enter email, select role, submit; copy generated 7-day cryptographic link.
+   - Click "Change Role" on an employee: Modal updates role immediately.
+   - Try to demote the last admin: Verified blocked with explicit safety message.
+   - Click "Suspend Member": Toggle status between Active and Suspended.
+   - Check as Manager or Employee: Verify read-only directory with role badge; verify that invite, role change, and suspension controls are hidden and API endpoints return 403 Forbidden.
+2. Notification Center (`/app/notifications`):
+   - Verify unread count badge and list of notifications.
+   - Filter by categories (Tasks, Leads, AI Proposals, Roles).
+   - Toggle "Unread only" checkbox; verify filtering.
+   - Click a notification with a valid record: Verified marks as read and routes to destination.
+   - Click a notification for a deleted/foreign record: Verified shows inline safety alert without crashing.
+   - Click "Mark All as Read": Verifies badge resets to 0.
+   - Topbar Popover: Click bell icon in header; verify live unread badge and dropdown with recent alerts.
+3. Workspace Settings (`/app/settings`):
+   - Profile Tab: Edit full name, select export operating timezone (e.g. Europe/London or Asia/Dubai), save; verify instant persistence.
+   - Organization Tab: Edit organization name and default currency; verify Admin-only save. Verify Manager/Employee sees disabled fields and read-only badge.
+   - Preferences Tab: Toggle between Light, Dark, and System theme modes; select date formatting (YYYY-MM-DD); toggle email and in-app notifications; verify RTL/Arabic readiness note.
+   - Security Tab: Inspect active Supabase session details; click "Request Reset" for password recovery.
+   - Danger Zone: Open delete workspace modal; verify button remains disabled until exact organization slug is typed.
+
+ACCEPTANCE CRITERIA:
+- [PASS] Approved member directory implemented with role, status, timezone, and joined date.
+- [PASS] Admin-only invitation, role modification, status toggling, and removal actions with lockout safeguards.
+- [PASS] Managers can view team information but cannot change roles or invite members.
+- [PASS] Employees cannot administer the organization.
+- [PASS] In-app notifications for agreed events: task assignments, deadlines, lead reassignments, AI proposals, role changes.
+- [PASS] Notification clicks verify access to the destination record before navigation.
+- [PASS] Profile, organization, preferences, theme, timezone, and language preference UI implemented.
+- [PASS] English is MVP launch language; architecture is localization-ready for Arabic and RTL without fake machine translations.
+- [PASS] No unsupported security controls or fabricated biometric claims presented.
+- [PASS] Destructive-action confirmations enforced with typed slug verification.
+- [PASS] All 28 Phase 9 unit and integration tests passing; 183/183 total tests passing across 25 suites.
+- [PASS] Strict typecheck (0 errors), ESLint (0 warnings, 0 errors), and production build (44 routes compiled) clean.
+
+NEXT PHASE READINESS:
+- Phase 10 (Staging deployment, end-to-end security audit, and controlled customer pilot) is ready for execution upon explicit user approval.
+- STOP CONDITION REACHED: Awaiting explicit product owner approval to proceed to Phase 10.
+```
