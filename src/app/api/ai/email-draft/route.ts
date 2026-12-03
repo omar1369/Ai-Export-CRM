@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
         contactId: parsed.data.contact_id,
         interactionId: parsed.data.interaction_id,
         dealId: parsed.data.deal_id,
+        channel: parsed.data.channel,
         tone: parsed.data.tone,
         customInstructions: parsed.data.custom_instructions,
       }

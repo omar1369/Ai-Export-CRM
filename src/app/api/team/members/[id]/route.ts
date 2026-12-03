@@ -3,11 +3,13 @@ import { getAuthContext, ForbiddenError } from "@/lib/auth/authorization";
 import {
   updateMemberRole,
   updateMemberStatus,
+  updateMemberPermissions,
   removeTeamMember,
 } from "@/lib/services/team";
 import {
   UpdateMemberRoleSchema,
   UpdateMemberStatusSchema,
+  UpdateMemberPermissionsSchema,
 } from "@/lib/validation/team";
 
 export async function PATCH(
@@ -65,8 +67,26 @@ export async function PATCH(
       return NextResponse.json({ data: { member: updated } });
     }
 
+    if (body.permissions) {
+      const parsed = UpdateMemberPermissionsSchema.safeParse(body.permissions);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: "Validation failed", details: parsed.error.format() },
+          { status: 422 }
+        );
+      }
+
+      const updated = await updateMemberPermissions(
+        authContext.organization.id,
+        authContext.role,
+        membershipId,
+        parsed.data
+      );
+      return NextResponse.json({ data: { member: updated } });
+    }
+
     return NextResponse.json(
-      { error: "No valid role or status update provided" },
+      { error: "No valid role, permissions, or status update provided" },
       { status: 400 }
     );
   } catch (err: unknown) {

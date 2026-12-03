@@ -9,12 +9,14 @@ import {
   Save,
   Send,
   MessageSquare,
+  MessageCircle,
   AlertTriangle,
   Check,
   ChevronLeft,
   Sparkles,
+  BookOpen,
 } from "lucide-react";
-import { EmailDraftDetail, EmailDraftStatus } from "@/lib/services/email-drafts";
+import { DraftChannel, EmailDraftDetail, EmailDraftStatus } from "@/lib/services/email-drafts";
 import { Role } from "@/lib/auth/authorization";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -38,10 +40,17 @@ export function EmailDraftEditorView({
   const [draft, setDraft] = React.useState<EmailDraftDetail>(initialDraft);
 
   // Editable fields
+  const [activeChannel, setActiveChannel] = React.useState<DraftChannel>(draft.channel || "email");
   const [subject, setSubject] = React.useState(draft.subject);
   const [body, setBody] = React.useState(draft.body);
   const [recipientEmail, setRecipientEmail] = React.useState(draft.recipientEmail);
   const [recipientName, setRecipientName] = React.useState(draft.recipientName || "");
+  const [recipientPhone, setRecipientPhone] = React.useState(draft.recipientPhone || "");
+  const [whatsappBody, setWhatsappBody] = React.useState(
+    draft.whatsappBody ||
+      `Hello ${draft.recipientName || "there"},\n\nFollowing up regarding our recent discussion:\n\n${draft.body}`
+  );
+  const [isCopyingWhatsApp, setIsCopyingWhatsApp] = React.useState(false);
 
   // Status and feedback
   const [isSaving, setIsSaving] = React.useState(false);
@@ -60,20 +69,54 @@ export function EmailDraftEditorView({
 
   // Detect unresolved bracketed placeholders like [Attach Quotation PDF]
   const detectedPlaceholders = React.useMemo(() => {
-    const matches = body.match(/\[[^\]]+\]/g);
+    const sourceText = activeChannel === "whatsapp" ? whatsappBody : body;
+    const matches = sourceText.match(/\[[^\]]+\]/g);
     return matches ? Array.from(new Set(matches)) : [];
-  }, [body]);
+  }, [activeChannel, body, whatsappBody]);
 
   const handleCopyClipboard = async () => {
     try {
-      const fullText = `Subject: ${subject}\nTo: ${recipientEmail}\n\n${body}`;
+      const fullText =
+        activeChannel === "whatsapp"
+          ? whatsappBody
+          : `Subject: ${subject}\nTo: ${recipientEmail}\n\n${body}`;
       await navigator.clipboard.writeText(fullText);
-      setIsCopying(true);
-      setFeedbackMsg({ type: "success", text: "Email subject and body copied to clipboard!" });
-      setTimeout(() => setIsCopying(false), 2500);
+      if (activeChannel === "whatsapp") {
+        setIsCopyingWhatsApp(true);
+        await fetch(`/api/email-drafts/${draft.id}/whatsapp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "whatsapp_copied" }),
+        }).catch(() => null);
+        setFeedbackMsg({
+          type: "success",
+          text: "Approved WhatsApp message copied to clipboard and logged!",
+        });
+        setTimeout(() => setIsCopyingWhatsApp(false), 2500);
+      } else {
+        setIsCopying(true);
+        setFeedbackMsg({ type: "success", text: "Email subject and body copied to clipboard!" });
+        setTimeout(() => setIsCopying(false), 2500);
+      }
     } catch {
       setFeedbackMsg({ type: "danger", text: "Failed to copy to clipboard." });
     }
+  };
+
+  const handleOpenWhatsApp = async () => {
+    const digits = recipientPhone.replace(/[^\d]/g, "");
+    const encodedText = encodeURIComponent(whatsappBody);
+    const waUrl = digits
+      ? `https://wa.me/${digits}?text=${encodedText}`
+      : `https://wa.me/?text=${encodedText}`;
+
+    await fetch(`/api/email-drafts/${draft.id}/whatsapp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "whatsapp_opened" }),
+    }).catch(() => null);
+
+    window.open(waUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleOpenEmailClient = () => {
@@ -93,10 +136,13 @@ export function EmailDraftEditorView({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          channel: activeChannel,
           subject: subject.trim(),
           body: body,
-          recipient_email: recipientEmail.trim(),
+          whatsapp_body: whatsappBody,
+          recipient_email: recipientEmail.trim() || null,
           recipient_name: recipientName.trim() || null,
+          recipient_phone: recipientPhone.trim() || null,
         }),
       });
 
@@ -220,7 +266,7 @@ export function EmailDraftEditorView({
             onClick={handleCopyClipboard}
             className="text-xs"
           >
-            {isCopying ? (
+            {isCopying || isCopyingWhatsApp ? (
               <>
                 <Check className="h-3.5 w-3.5 mr-1 text-success" />
                 Copied!
@@ -228,21 +274,34 @@ export function EmailDraftEditorView({
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5 mr-1" />
-                Copy Text
+                {activeChannel === "whatsapp" ? "Approve & Copy Text" : "Copy Text"}
               </>
             )}
           </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleOpenEmailClient}
-            className="text-xs"
-          >
-            <ExternalLink className="h-3.5 w-3.5 mr-1" />
-            Open in Email App
-          </Button>
+          {activeChannel === "whatsapp" ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleOpenWhatsApp}
+              className="text-xs"
+            >
+              <MessageCircle className="h-3.5 w-3.5 mr-1 text-success" />
+              Open in WhatsApp (wa.me)
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleOpenEmailClient}
+              className="text-xs"
+            >
+              <ExternalLink className="h-3.5 w-3.5 mr-1" />
+              Open in Email App
+            </Button>
+          )}
 
           {canEdit && (
             <Button
@@ -399,9 +458,13 @@ export function EmailDraftEditorView({
         {/* Main Editor (2 columns on lg) */}
         <div className="lg:col-span-2 space-y-4">
           <Card className="p-5 space-y-4 border-border">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-primary" />
+                {activeChannel === "whatsapp" ? (
+                  <MessageCircle className="h-4 w-4 text-success" />
+                ) : (
+                  <Mail className="h-4 w-4 text-primary" />
+                )}
                 <span className="font-bold text-xs uppercase tracking-wider text-text-primary">
                   Draft Editor
                 </span>
@@ -411,57 +474,138 @@ export function EmailDraftEditorView({
               </div>
 
               <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-control border border-border bg-surface-muted/40 p-0.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveChannel("email")}
+                    className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors flex items-center gap-1 ${
+                      activeChannel === "email"
+                        ? "bg-surface text-text-primary shadow-sm"
+                        : "text-text-secondary hover:text-text-primary"
+                    }`}
+                  >
+                    <Mail className="h-3 w-3" />
+                    Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveChannel("whatsapp")}
+                    className={`px-2.5 py-1 rounded-[6px] font-medium transition-colors flex items-center gap-1 ${
+                      activeChannel === "whatsapp"
+                        ? "bg-surface text-text-primary shadow-sm"
+                        : "text-text-secondary hover:text-text-primary"
+                    }`}
+                  >
+                    <MessageCircle className="h-3 w-3 text-success" />
+                    WhatsApp
+                  </button>
+                </div>
                 <DraftStatusBadge status={draft.status} />
               </div>
             </div>
 
-            {/* Recipient Details */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="block text-text-secondary mb-1 font-medium">To (Name)</label>
-                <Input
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="Recipient Name"
-                  className="text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-text-secondary mb-1 font-medium">To (Email Address)</label>
-                <Input
-                  type="email"
-                  value={recipientEmail}
-                  onChange={(e) => setRecipientEmail(e.target.value)}
-                  disabled={!canEdit}
-                  placeholder="name@company.com"
-                  className="text-xs"
-                />
-              </div>
-            </div>
+            {activeChannel === "email" ? (
+              <>
+                {/* Recipient Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block text-text-secondary mb-1 font-medium">To (Name)</label>
+                    <Input
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      disabled={!canEdit}
+                      placeholder="Recipient Name"
+                      className="text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-text-secondary mb-1 font-medium">To (Email Address)</label>
+                    <Input
+                      type="email"
+                      value={recipientEmail}
+                      onChange={(e) => setRecipientEmail(e.target.value)}
+                      disabled={!canEdit}
+                      placeholder="name@company.com"
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
 
-            {/* Subject */}
-            <div className="text-xs">
-              <label className="block text-text-secondary mb-1 font-medium">Subject Line</label>
-              <Input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                disabled={!canEdit}
-                className="text-xs font-medium"
-              />
-            </div>
+                {/* Subject */}
+                <div className="text-xs">
+                  <label className="block text-text-secondary mb-1 font-medium">Subject Line</label>
+                  <Input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    disabled={!canEdit}
+                    className="text-xs font-medium"
+                  />
+                </div>
 
-            {/* Body */}
-            <div className="text-xs">
-              <label className="block text-text-secondary mb-1 font-medium">Email Body</label>
-              <Textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                disabled={!canEdit}
-                rows={16}
-                className="text-xs font-mono leading-relaxed p-3"
-              />
-            </div>
+                {/* Body */}
+                <div className="text-xs">
+                  <label className="block text-text-secondary mb-1 font-medium">Email Body</label>
+                  <Textarea
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    disabled={!canEdit}
+                    rows={16}
+                    className="text-xs font-mono leading-relaxed p-3"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <Alert variant="info">
+                  <p className="text-[11px]">
+                    <strong>Manual WhatsApp Workflow:</strong> Review placeholders, click{" "}
+                    <strong>Approve & Copy Text</strong> or <strong>Open in WhatsApp (wa.me)</strong>. Dex AI never reads your personal WhatsApp chats or auto-sends messages.
+                  </p>
+                </Alert>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="block text-text-secondary mb-1 font-medium">Recipient Name</label>
+                    <Input
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      disabled={!canEdit}
+                      placeholder="Recipient Name"
+                      className="text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-text-secondary mb-1 font-medium">
+                      WhatsApp Phone Number (International Format)
+                    </label>
+                    <Input
+                      type="tel"
+                      value={recipientPhone}
+                      onChange={(e) => setRecipientPhone(e.target.value)}
+                      disabled={!canEdit}
+                      placeholder="+971 50 123 4567"
+                      className="text-xs font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="text-xs">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-text-secondary font-medium">WhatsApp Message Text</label>
+                    <span className="text-[10px] text-text-muted tabular-nums">
+                      {whatsappBody.length} chars
+                    </span>
+                  </div>
+                  <Textarea
+                    value={whatsappBody}
+                    onChange={(e) => setWhatsappBody(e.target.value)}
+                    disabled={!canEdit}
+                    rows={14}
+                    className="text-xs font-mono leading-relaxed p-3"
+                  />
+                </div>
+              </>
+            )}
 
             {canEdit && (
               <div className="flex justify-between items-center pt-2">
@@ -542,6 +686,39 @@ export function EmailDraftEditorView({
                   </span>
                 </div>
               )}
+
+              {/* Approved Knowledge Citations */}
+              <div className="pt-2 border-t border-border/70">
+                <span className="text-text-muted text-[10px] uppercase font-medium flex items-center gap-1 mb-1.5">
+                  <BookOpen className="h-3 w-3 text-primary" />
+                  Approved Knowledge Cited ({draft.referencedKnowledgeItems?.length || 0})
+                </span>
+                {draft.referencedKnowledgeItems && draft.referencedKnowledgeItems.length > 0 ? (
+                  <div className="space-y-1">
+                    {draft.referencedKnowledgeItems.map((k) => (
+                      <Link
+                        key={`${k.id}-${k.version}`}
+                        href="/app/knowledge"
+                        className="block rounded border border-border/70 bg-surface-subtle px-2 py-1.5 hover:border-primary/40 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-semibold text-[11px] text-text-primary truncate">
+                            {k.title}
+                          </span>
+                          <Badge variant="outline" className="text-[9px] font-mono shrink-0">
+                            v{k.version}
+                          </Badge>
+                        </div>
+                        <span className="text-[10px] text-text-muted">{k.category}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-text-muted italic">
+                    Grounded in CRM meeting facts only (no published buyer-safe knowledge linked).
+                  </p>
+                )}
+              </div>
             </div>
           </Card>
 

@@ -17,12 +17,13 @@ import {
 } from "lucide-react";
 import { TaskItem, TaskStatus } from "@/lib/services/tasks";
 import { EmailDraftItem } from "@/lib/services/email-drafts";
+import { Role } from "@/lib/auth/authorization";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { formatTaskDueDate } from "@/lib/utils/timezone";
+import { formatTaskDueDate, formatSlaWindowLabel } from "@/lib/utils/timezone";
 
 interface FollowUpsViewProps {
   initialDueToday: TaskItem[];
@@ -40,6 +41,8 @@ interface FollowUpsViewProps {
     recentlyCompleted: number;
   };
   currentUserId: string;
+  currentUserRole?: Role;
+  defaultFollowupHours?: number;
 }
 
 export function FollowUpsView({
@@ -49,6 +52,8 @@ export function FollowUpsView({
   initialAwaitingReply,
   initialPendingDrafts,
   counts: initialCounts,
+  currentUserRole = "employee",
+  defaultFollowupHours = 24,
 }: FollowUpsViewProps) {
   const [dueToday, setDueToday] = React.useState<TaskItem[]>(initialDueToday);
   const [overdue, setOverdue] = React.useState<TaskItem[]>(initialOverdue);
@@ -113,6 +118,28 @@ export function FollowUpsView({
 
   return (
     <div className="space-y-6">
+      {/* Configurable Post-Meeting SLA Banner */}
+      <Card className="p-3.5 border-primary/25 bg-primary/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 text-text-primary">
+          <Clock className="h-4 w-4 text-primary shrink-0" />
+          <span>
+            <strong>Post-Meeting Follow-Up SLA Rule:</strong> Target response window is{" "}
+            <Badge variant="info" className="mx-1 font-mono text-[10px]">
+              {formatSlaWindowLabel(defaultFollowupHours)}
+            </Badge>{" "}
+            after buyer capture or meeting.
+          </span>
+        </div>
+        {currentUserRole === "admin" && (
+          <Link
+            href="/app/settings"
+            className="text-[11px] font-semibold text-primary hover:underline shrink-0"
+          >
+            Configure SLA in Settings &rarr;
+          </Link>
+        )}
+      </Card>
+
       {/* Quick Stats Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="p-3 border-danger/30 bg-danger/5 space-y-1">

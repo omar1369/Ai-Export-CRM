@@ -14,7 +14,7 @@ import {
   Lock,
   Mail,
 } from "lucide-react";
-import { Role } from "@/lib/auth/authorization";
+import { Role, getRoleDisplayLabel } from "@/lib/auth/permissions";
 import { TeamMemberItem, PendingInvitationItem } from "@/lib/services/team";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +58,15 @@ export function TeamDirectoryView({
   const [targetRole, setTargetRole] = React.useState<Role>("employee");
   const [roleError, setRoleError] = React.useState<string | null>(null);
   const [isSubmittingRole, setIsSubmittingRole] = React.useState(false);
+
+  // Modal: Granular Permissions
+  const [permModalMember, setPermModalMember] = React.useState<TeamMemberItem | null>(null);
+  const [permConfirmPayments, setPermConfirmPayments] = React.useState(false);
+  const [permViewCosts, setPermViewCosts] = React.useState(false);
+  const [permApproveQuotes, setPermApproveQuotes] = React.useState(false);
+  const [permMaxDiscount, setPermMaxDiscount] = React.useState("0");
+  const [permError, setPermError] = React.useState<string | null>(null);
+  const [isSubmittingPerm, setIsSubmittingPerm] = React.useState(false);
 
   // Modal: Change Status (Suspend / Activate)
   const [statusModalMember, setStatusModalMember] = React.useState<TeamMemberItem | null>(null);
@@ -265,9 +274,48 @@ export function TeamDirectoryView({
     }
   };
 
+  // Handle Confirm Granular Permissions Update
+  const handleConfirmPermissionsChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!permModalMember) return;
+
+    setIsSubmittingPerm(true);
+    setPermError(null);
+
+    const parsedDiscount = Math.min(100, Math.max(0, Number(permMaxDiscount) || 0));
+
+    try {
+      const res = await fetch(`/api/team/members/${permModalMember.membershipId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          permissions: {
+            can_confirm_payments: permConfirmPayments,
+            can_view_internal_costs: permViewCosts,
+            can_approve_quotations: permApproveQuotes,
+            max_discount_pct: parsedDiscount,
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json();
+        throw new Error(errJson.error || "Failed to update permissions");
+      }
+
+      setPermModalMember(null);
+      await refreshMembers();
+    } catch (err: unknown) {
+      setPermError(err instanceof Error ? err.message : "Error updating permissions");
+    } finally {
+      setIsSubmittingPerm(false);
+    }
+  };
+
   const getRoleBadgeVariant = (role: Role) => {
     if (role === "admin") return "default";
     if (role === "manager") return "secondary";
+    if (role === "finance") return "info";
     return "outline";
   };
 
@@ -356,6 +404,7 @@ export function TeamDirectoryView({
                   <tr>
                     <th className="py-3 px-4">Member</th>
                     <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Permissions</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Timezone</th>
                     <th className="py-3 px-4">Joined</th>
@@ -365,7 +414,7 @@ export function TeamDirectoryView({
                 <tbody className="divide-y divide-border">
                   {filteredMembers.length === 0 ? (
                     <tr>
-                      <td colSpan={isAdmin ? 6 : 5} className="py-8 text-center text-muted-foreground">
+                      <td colSpan={isAdmin ? 7 : 6} className="py-8 text-center text-muted-foreground">
                         No team members found matching your search.
                       </td>
                     </tr>
@@ -395,9 +444,35 @@ export function TeamDirectoryView({
 
                           {/* Role */}
                           <td className="py-3.5 px-4">
-                            <Badge variant={getRoleBadgeVariant(member.role)} className="capitalize text-[11px]">
-                              {member.role}
+                            <Badge variant={getRoleBadgeVariant(member.role)} className="text-[11px]">
+                              {getRoleDisplayLabel(member.role)}
                             </Badge>
+                          </td>
+
+                          {/* Granular Permissions */}
+                          <td className="py-3.5 px-4">
+                            <div className="flex flex-wrap gap-1">
+                              {member.permissions.canConfirmPayments && (
+                                <Badge variant="success" className="text-[10px] px-1.5 py-0">
+                                  Payments
+                                </Badge>
+                              )}
+                              {member.permissions.canViewInternalCosts && (
+                                <Badge variant="warning" className="text-[10px] px-1.5 py-0">
+                                  Costs
+                                </Badge>
+                              )}
+                              {member.permissions.canApproveQuotations && (
+                                <Badge variant="info" className="text-[10px] px-1.5 py-0">
+                                  Quotes {member.permissions.maxDiscountPct}%
+                                </Badge>
+                              )}
+                              {!member.permissions.canConfirmPayments &&
+                                !member.permissions.canViewInternalCosts &&
+                                !member.permissions.canApproveQuotations && (
+                                  <span className="text-[11px] text-muted-foreground">Standard CRM</span>
+                                )}
+                            </div>
                           </td>
 
                           {/* Status */}
@@ -443,6 +518,25 @@ export function TeamDirectoryView({
                                 >
                                   Change Role
                                 </Button>
+
+                                {member.role !== "admin" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7 text-[11px] px-2.5"
+                                    onClick={() => {
+                                      setPermModalMember(member);
+                                      setPermConfirmPayments(member.permissions.canConfirmPayments);
+                                      setPermViewCosts(member.permissions.canViewInternalCosts);
+                                      setPermApproveQuotes(member.permissions.canApproveQuotations);
+                                      setPermMaxDiscount(String(member.permissions.maxDiscountPct));
+                                      setPermError(null);
+                                    }}
+                                    title="Configure Granular Permissions"
+                                  >
+                                    Permissions
+                                  </Button>
+                                )}
 
                                 {!isSelf && (
                                   <>
@@ -608,7 +702,8 @@ export function TeamDirectoryView({
                       className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                     >
                       <option value="employee">Employee (View all contacts; edit assigned only)</option>
-                      <option value="manager">Manager (Manage all leads, tasks & deals; view team)</option>
+                      <option value="manager">Manager (Manage all leads, tasks & deals; approve knowledge)</option>
+                      <option value="finance">Finance Specialist (Confirm payments & view internal margins)</option>
                       <option value="admin">Administrator (Full team & workspace settings authority)</option>
                     </select>
                   </FormField>
@@ -666,6 +761,7 @@ export function TeamDirectoryView({
                   >
                     <option value="employee">Employee</option>
                     <option value="manager">Manager</option>
+                    <option value="finance">Finance Specialist</option>
                     <option value="admin">Administrator</option>
                   </select>
                 </FormField>
@@ -681,6 +777,100 @@ export function TeamDirectoryView({
                 </Button>
                 <Button type="submit" disabled={isSubmittingRole || targetRole === roleModalMember.role}>
                   {isSubmittingRole ? "Saving..." : "Update Role"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL: GRANULAR PERMISSIONS */}
+      <Dialog open={Boolean(permModalMember)} onOpenChange={(open) => !open && setPermModalMember(null)}>
+        <DialogContent className="max-w-md">
+          {permModalMember && (
+            <form onSubmit={handleConfirmPermissionsChange}>
+              <DialogHeader>
+                <DialogTitle>Granular Operational Permissions</DialogTitle>
+              </DialogHeader>
+
+              <div className="space-y-4 py-3">
+                {permError && (
+                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{permError}</div>
+                )}
+
+                <div className="rounded-md border bg-muted/40 p-3 text-xs">
+                  <div className="font-semibold text-foreground">{permModalMember.fullName}</div>
+                  <div className="text-muted-foreground mt-0.5">
+                    Role: {getRoleDisplayLabel(permModalMember.role)}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="flex items-start justify-between gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
+                    <div>
+                      <div className="text-xs font-semibold text-foreground">Confirm Funds Received</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Authorize marking buyer payments as Finance Confirmed (separate from Sales rep reports).
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={permConfirmPayments}
+                      onChange={(e) => setPermConfirmPayments(e.target.checked)}
+                      className="h-4 w-4 mt-0.5 rounded border-input text-primary"
+                    />
+                  </label>
+
+                  <label className="flex items-start justify-between gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
+                    <div>
+                      <div className="text-xs font-semibold text-foreground">View Internal Costs & Margins</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Reveal internal COGS, markup %, and gross margin % drawers on quotations.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={permViewCosts}
+                      onChange={(e) => setPermViewCosts(e.target.checked)}
+                      className="h-4 w-4 mt-0.5 rounded border-input text-primary"
+                    />
+                  </label>
+
+                  <label className="flex items-start justify-between gap-3 rounded-md border p-3 cursor-pointer hover:bg-muted/30">
+                    <div>
+                      <div className="text-xs font-semibold text-foreground">Approve Quotations</div>
+                      <div className="text-[11px] text-muted-foreground">
+                        Authorize approving buyer quotations before formal PDF release.
+                      </div>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={permApproveQuotes}
+                      onChange={(e) => setPermApproveQuotes(e.target.checked)}
+                      className="h-4 w-4 mt-0.5 rounded border-input text-primary"
+                    />
+                  </label>
+
+                  <FormField label="Max Self-Approval Discount Cap (%)">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={permMaxDiscount}
+                      onChange={(e) => setPermMaxDiscount(e.target.value)}
+                      className="text-xs tabular-nums"
+                    />
+                  </FormField>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setPermModalMember(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmittingPerm}>
+                  {isSubmittingPerm ? "Saving..." : "Save Permissions"}
                 </Button>
               </DialogFooter>
             </form>

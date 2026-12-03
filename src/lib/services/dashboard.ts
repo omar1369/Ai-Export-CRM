@@ -33,7 +33,7 @@ export async function getDashboardData({
     return await getEmployeeDashboardData({ supabase, organizationId, userId, timeZone });
   }
 
-  return await getManagerDashboardData({ supabase, organizationId });
+  return await getManagerDashboardData({ supabase, organizationId, role });
 }
 
 interface SupabaseClientContext {
@@ -199,10 +199,12 @@ async function getEmployeeDashboardData({
 async function getManagerDashboardData({
   supabase,
   organizationId,
+  role,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: any;
   organizationId: string;
+  role: Role;
 }): Promise<ManagerDashboardData> {
   let teamTotalContactsCount = 0;
   let unassignedLeadsCount = 0;
@@ -326,7 +328,7 @@ async function getManagerDashboardData({
   }
 
   return {
-    role: "manager",
+    role: role === "finance" ? "finance" : "manager",
     teamTotalContactsCount,
     unassignedLeadsCount,
     teamOverdueTasksCount,

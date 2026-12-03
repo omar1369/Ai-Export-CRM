@@ -1,11 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Role, ForbiddenError } from "@/lib/auth/authorization";
+import {
+  Role,
+  ForbiddenError,
+  MemberPermissions,
+  getDefaultPermissionsForRole,
+} from "@/lib/auth/authorization";
 import {
   createInvitation,
   revokeInvitation,
 } from "@/lib/services/invitation";
-import { InviteMemberInput } from "@/lib/validation/team";
+import { InviteMemberInput, UpdateMemberPermissionsInput } from "@/lib/validation/team";
 
 export interface TeamMemberItem {
   membershipId: string;
@@ -16,6 +21,7 @@ export interface TeamMemberItem {
   timezone: string;
   role: Role;
   status: "active" | "suspended";
+  permissions: MemberPermissions;
   joinedAt: string;
 }
 
@@ -44,6 +50,10 @@ export async function listTeamMembers(orgId: string): Promise<TeamMemberItem[]> 
       user_id,
       role,
       status,
+      can_confirm_payments,
+      can_view_internal_costs,
+      can_approve_quotations,
+      max_discount_pct,
       joined_at,
       profiles (
         id,
@@ -65,6 +75,10 @@ export async function listTeamMembers(orgId: string): Promise<TeamMemberItem[]> 
     user_id: string;
     role: string;
     status: string;
+    can_confirm_payments?: boolean | null;
+    can_view_internal_costs?: boolean | null;
+    can_approve_quotations?: boolean | null;
+    max_discount_pct?: number | string | null;
     joined_at: string;
     profiles?: {
       id?: string;
@@ -74,17 +88,47 @@ export async function listTeamMembers(orgId: string): Promise<TeamMemberItem[]> 
     } | null;
   }>;
 
-  return raw.map((m) => ({
-    membershipId: String(m.id),
-    userId: String(m.user_id),
-    fullName: m.profiles?.full_name || "Team Member",
-    email: null, // Private email kept separated from client profile view
-    avatarPath: m.profiles?.avatar_path || null,
-    timezone: m.profiles?.timezone || "UTC",
-    role: m.role as Role,
-    status: (m.status as "active" | "suspended") || "active",
-    joinedAt: String(m.joined_at),
-  }));
+  return raw.map((m) => {
+    const resolvedRole = m.role as Role;
+    const defaults = getDefaultPermissionsForRole(resolvedRole);
+    return {
+      membershipId: String(m.id),
+      userId: String(m.user_id),
+      fullName: m.profiles?.full_name || "Team Member",
+      email: null, // Private email kept separated from client profile view
+      avatarPath: m.profiles?.avatar_path || null,
+      timezone: m.profiles?.timezone || "UTC",
+      role: resolvedRole,
+      status: (m.status as "active" | "suspended") || "active",
+      permissions: {
+        canConfirmPayments:
+          resolvedRole === "admin"
+            ? true
+            : typeof m.can_confirm_payments === "boolean"
+            ? m.can_confirm_payments
+            : defaults.canConfirmPayments,
+        canViewInternalCosts:
+          resolvedRole === "admin"
+            ? true
+            : typeof m.can_view_internal_costs === "boolean"
+            ? m.can_view_internal_costs
+            : defaults.canViewInternalCosts,
+        canApproveQuotations:
+          resolvedRole === "admin"
+            ? true
+            : typeof m.can_approve_quotations === "boolean"
+            ? m.can_approve_quotations
+            : defaults.canApproveQuotations,
+        maxDiscountPct:
+          resolvedRole === "admin"
+            ? 100
+            : m.max_discount_pct !== undefined && m.max_discount_pct !== null
+            ? Number(m.max_discount_pct)
+            : defaults.maxDiscountPct,
+      },
+      joinedAt: String(m.joined_at),
+    };
+  });
 }
 
 /**
@@ -216,11 +260,16 @@ export async function updateMemberRole(
     }
   }
 
-  // 3. Update role
+  // 3. Update role & align default granular permissions for the new role
+  const defaults = getDefaultPermissionsForRole(newRole);
   const { error: updateError } = await adminClient
     .from("memberships")
     .update({
       role: newRole,
+      can_confirm_payments: defaults.canConfirmPayments,
+      can_view_internal_costs: defaults.canViewInternalCosts,
+      can_approve_quotations: defaults.canApproveQuotations,
+      max_discount_pct: defaults.maxDiscountPct,
       updated_at: new Date().toISOString(),
     })
     .eq("organization_id", orgId)
@@ -231,6 +280,61 @@ export async function updateMemberRole(
   }
 
   // 4. Return refreshed member
+  const members = await listTeamMembers(orgId);
+  const updated = members.find((m) => m.membershipId === targetMembershipId);
+  if (!updated) {
+    throw new Error("Failed to retrieve updated member");
+  }
+  return updated;
+}
+
+/**
+ * Updates granular operational permissions on a team member.
+ * STRICT RULE: Admin only!
+ */
+export async function updateMemberPermissions(
+  orgId: string,
+  callerRole: Role,
+  targetMembershipId: string,
+  permissions: UpdateMemberPermissionsInput
+): Promise<TeamMemberItem> {
+  if (callerRole !== "admin") {
+    throw new ForbiddenError("Only administrators can configure granular member permissions.");
+  }
+
+  const adminClient = createAdminClient();
+
+  const { data: target, error: targetError } = await adminClient
+    .from("memberships")
+    .select("id, organization_id, role")
+    .eq("organization_id", orgId)
+    .eq("id", targetMembershipId)
+    .single();
+
+  if (targetError || !target) {
+    throw new Error("Membership record not found.");
+  }
+
+  if (target.role === "admin") {
+    throw new ForbiddenError("Administrators always hold full workspace permissions.");
+  }
+
+  const { error: updateError } = await adminClient
+    .from("memberships")
+    .update({
+      can_confirm_payments: permissions.can_confirm_payments,
+      can_view_internal_costs: permissions.can_view_internal_costs,
+      can_approve_quotations: permissions.can_approve_quotations,
+      max_discount_pct: permissions.max_discount_pct,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("organization_id", orgId)
+    .eq("id", targetMembershipId);
+
+  if (updateError) {
+    throw new Error(`Failed to update member permissions: ${updateError.message}`);
+  }
+
   const members = await listTeamMembers(orgId);
   const updated = members.find((m) => m.membershipId === targetMembershipId);
   if (!updated) {

@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Role } from "@/lib/auth/authorization";
+import { Role, getDefaultPermissionsForRole } from "@/lib/auth/authorization";
 
 export interface CreateInvitationParams {
   organizationId: string;
@@ -210,7 +210,8 @@ export async function acceptInvitation({
     throw new Error("Invitation could not be accepted. It may have already been consumed.");
   }
 
-  // 3. Create or activate membership
+  // 3. Create or activate membership with role default permissions
+  const defaults = getDefaultPermissionsForRole(role);
   const { error: memberError } = await adminClient.from("memberships").upsert(
     {
       organization_id,
@@ -218,6 +219,10 @@ export async function acceptInvitation({
       role,
       status: "active",
       joined_at: new Date().toISOString(),
+      can_confirm_payments: defaults.canConfirmPayments,
+      can_view_internal_costs: defaults.canViewInternalCosts,
+      can_approve_quotations: defaults.canApproveQuotations,
+      max_discount_pct: defaults.maxDiscountPct,
     },
     { onConflict: "organization_id,user_id" }
   );

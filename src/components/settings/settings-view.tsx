@@ -83,6 +83,23 @@ export function SettingsView({
   const [defaultCurrency, setDefaultCurrency] = React.useState(initialOrgSettings.defaultCurrency);
   const [defaultTimezone, setDefaultTimezone] = React.useState(initialOrgSettings.defaultTimezone);
   const [businessType, setBusinessType] = React.useState(initialOrgSettings.businessType || "");
+  const [defaultFollowupHours, setDefaultFollowupHours] = React.useState(
+    String(initialOrgSettings.defaultFollowupHours ?? 24)
+  );
+  const [defaultMaxDiscountPct, setDefaultMaxDiscountPct] = React.useState(
+    String(initialOrgSettings.defaultMaxDiscountPct ?? 10)
+  );
+  const [defaultIncoterm, setDefaultIncoterm] = React.useState(
+    initialOrgSettings.defaultIncoterm || "FOB"
+  );
+  const [sellerLegalName, setSellerLegalName] = React.useState(
+    initialOrgSettings.sellerLegalName || ""
+  );
+  const [sellerTaxId, setSellerTaxId] = React.useState(initialOrgSettings.sellerTaxId || "");
+  const [sellerAddress, setSellerAddress] = React.useState(initialOrgSettings.sellerAddress || "");
+  const [sellerBankDetails, setSellerBankDetails] = React.useState(
+    initialOrgSettings.sellerBankDetails || ""
+  );
   const [orgSuccessMsg, setOrgSuccessMsg] = React.useState<string | null>(null);
   const [orgError, setOrgError] = React.useState<string | null>(null);
   const [isSavingOrg, setIsSavingOrg] = React.useState(false);
@@ -147,6 +164,13 @@ export function SettingsView({
           default_currency: defaultCurrency.trim().toUpperCase(),
           default_timezone: defaultTimezone.trim(),
           business_type: businessType.trim() || null,
+          default_followup_hours: Math.min(720, Math.max(1, Number(defaultFollowupHours) || 24)),
+          default_max_discount_pct: Math.min(100, Math.max(0, Number(defaultMaxDiscountPct) || 0)),
+          default_incoterm: defaultIncoterm.trim().toUpperCase() || "FOB",
+          seller_legal_name: sellerLegalName.trim() || null,
+          seller_tax_id: sellerTaxId.trim() || null,
+          seller_address: sellerAddress.trim() || null,
+          seller_bank_details: sellerBankDetails.trim() || null,
         }),
       });
 
@@ -178,7 +202,7 @@ export function SettingsView({
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+        <TabsList className="flex flex-wrap w-full max-w-3xl h-auto gap-1">
           <TabsTrigger value="profile" className="gap-1.5">
             <User className="h-3.5 w-3.5" />
             <span>Profile</span>
@@ -370,9 +394,104 @@ export function SettingsView({
                   value={businessType}
                   onChange={(e) => setBusinessType(e.target.value)}
                   disabled={!isAdmin}
-                  placeholder="e.g. Agri-Food, Olive Oil, Textile Manufacturer"
+                  placeholder="e.g. Agri-Food, Pasta & Semolina, Olive Oil, Packaging"
                 />
               </FormField>
+
+              <div className="pt-3 border-t space-y-4">
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
+                    Operational SLA & Commercial Governance
+                  </h4>
+                  <p className="text-[11px] text-text-muted mt-0.5">
+                    Configure follow-up deadlines and quotation approval thresholds for this workspace.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <FormField label="Post-Meeting Follow-Up SLA (Hours)" required>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={720}
+                      value={defaultFollowupHours}
+                      onChange={(e) => setDefaultFollowupHours(e.target.value)}
+                      disabled={!isAdmin}
+                      className="tabular-nums"
+                    />
+                  </FormField>
+
+                  <FormField label="Org Quotation Max Discount (%)" required>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.5"
+                      value={defaultMaxDiscountPct}
+                      onChange={(e) => setDefaultMaxDiscountPct(e.target.value)}
+                      disabled={!isAdmin}
+                      className="tabular-nums"
+                    />
+                  </FormField>
+
+                  <FormField label="Default Incoterm 2020" required>
+                    <select
+                      value={defaultIncoterm}
+                      onChange={(e) => setDefaultIncoterm(e.target.value)}
+                      disabled={!isAdmin}
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:bg-muted disabled:cursor-not-allowed"
+                    >
+                      <option value="EXW">EXW (Ex Works)</option>
+                      <option value="FOB">FOB (Free On Board)</option>
+                      <option value="CFR">CFR (Cost and Freight)</option>
+                      <option value="CIF">CIF (Cost, Insurance & Freight)</option>
+                      <option value="CPT">CPT (Carriage Paid To)</option>
+                      <option value="CIP">CIP (Carriage & Insurance Paid To)</option>
+                      <option value="DDP">DDP (Delivered Duty Paid)</option>
+                    </select>
+                  </FormField>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField label="Seller Legal Entity Name (For Quotations)">
+                    <Input
+                      value={sellerLegalName}
+                      onChange={(e) => setSellerLegalName(e.target.value)}
+                      disabled={!isAdmin}
+                      placeholder="Registered company name for formal quotes"
+                    />
+                  </FormField>
+
+                  <FormField label="Tax / Export Registration ID">
+                    <Input
+                      value={sellerTaxId}
+                      onChange={(e) => setSellerTaxId(e.target.value)}
+                      disabled={!isAdmin}
+                      placeholder="VAT / Exporter Reg. Number"
+                    />
+                  </FormField>
+                </div>
+
+                <FormField label="Seller Registered Address">
+                  <Input
+                    value={sellerAddress}
+                    onChange={(e) => setSellerAddress(e.target.value)}
+                    disabled={!isAdmin}
+                    placeholder="Factory / Headquarters address shown on quotations"
+                  />
+                </FormField>
+
+                <FormField label="Approved Bank Remittance Summary (Quotations)">
+                  <textarea
+                    rows={3}
+                    value={sellerBankDetails}
+                    onChange={(e) => setSellerBankDetails(e.target.value)}
+                    disabled={!isAdmin}
+                    placeholder="Bank Name, SWIFT/BIC, IBAN / Account Number (optional)"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs shadow-sm focus:outline-none focus:ring-1 focus:ring-ring disabled:bg-muted disabled:cursor-not-allowed"
+                  />
+                </FormField>
+              </div>
 
               {isAdmin ? (
                 <div className="flex justify-end pt-2 border-t">

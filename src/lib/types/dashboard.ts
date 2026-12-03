@@ -47,7 +47,7 @@ export interface EmployeeDashboardData {
 }
 
 export interface ManagerDashboardData {
-  role: "manager" | "admin";
+  role: "manager" | "admin" | "finance";
   teamTotalContactsCount: number;
   unassignedLeadsCount: number;
   teamOverdueTasksCount: number;

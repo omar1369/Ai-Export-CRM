@@ -54,9 +54,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Full name is required" }, { status: 400 });
     }
 
-    // Option B: Employee can assign only to self
+    // Option B: Employees and Finance users assign newly created contacts to themselves
     let assignedTo = body.assigned_to;
-    if (authContext.role === "employee") {
+    if (authContext.role === "employee" || authContext.role === "finance") {
       assignedTo = authContext.userId;
     }
 

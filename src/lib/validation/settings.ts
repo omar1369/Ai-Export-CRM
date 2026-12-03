@@ -24,6 +24,22 @@ export const UpdateOrganizationSettingsSchema = z.object({
   default_currency: z.string().length(3, "Currency code must be 3 characters").default("USD"),
   default_timezone: z.string().min(1, "Default timezone is required").max(50).default("UTC"),
   business_type: z.string().max(100).nullable().optional(),
+  default_followup_hours: z.coerce
+    .number()
+    .int()
+    .min(1, "SLA window must be at least 1 hour")
+    .max(720, "SLA window cannot exceed 720 hours")
+    .default(24),
+  default_max_discount_pct: z.coerce
+    .number()
+    .min(0, "Discount limit cannot be negative")
+    .max(100, "Discount limit cannot exceed 100%")
+    .default(10),
+  default_incoterm: z.string().min(2).max(20).default("FOB"),
+  seller_legal_name: z.string().max(200).nullable().optional(),
+  seller_tax_id: z.string().max(100).nullable().optional(),
+  seller_address: z.string().max(500).nullable().optional(),
+  seller_bank_details: z.string().max(1000).nullable().optional(),
 });
 
-export type UpdateOrganizationSettingsInput = z.infer<typeof UpdateOrganizationSettingsSchema>;
+export type UpdateOrganizationSettingsInput = z.input<typeof UpdateOrganizationSettingsSchema>;

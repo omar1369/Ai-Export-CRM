@@ -18,11 +18,12 @@ import {
   ChevronRight,
   Shield,
   LogOut,
+  BookOpen,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Role } from "@/lib/auth/authorization";
+import { Role, getRoleDisplayLabel } from "@/lib/auth/permissions";
 
 export interface NavItem {
   title: string;
@@ -41,6 +42,7 @@ const mainNavItems: NavItem[] = [
   { title: "Follow-ups", href: "/app/follow-ups", icon: CheckSquare },
   { title: "Tasks", href: "/app/tasks", icon: CheckSquare },
   { title: "Email Drafts", href: "/app/email-drafts", icon: Mail },
+  { title: "Knowledge", href: "/app/knowledge", icon: BookOpen },
   { title: "Pipeline", href: "/app/pipeline", icon: Kanban },
 ];
 
@@ -70,12 +72,7 @@ export function CrmSidebar({
     .substring(0, 2)
     .toUpperCase() || "U";
 
-  const roleLabel =
-    role === "admin"
-      ? "Administrator"
-      : role === "manager"
-      ? "Trade Manager"
-      : "Export Representative";
+  const roleLabel = getRoleDisplayLabel(role);
 
   const filteredAdminItems = adminNavItems.filter((item) => {
     if (item.adminOnly) {

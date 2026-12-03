@@ -13,6 +13,7 @@ import {
   Check,
   Lock,
   Sparkles,
+  MessageCircle,
 } from "lucide-react";
 import { ContactDetail } from "@/lib/services/contacts";
 import { Role } from "@/lib/auth/authorization";
@@ -59,7 +60,7 @@ export function ContactProfileView({
   const canEdit =
     userRole === "admin" || userRole === "manager" || isAssignedToUser;
 
-  const handleGenerateEmail = async () => {
+  const handleGenerateDraft = async (channel: "email" | "whatsapp" = "email") => {
     try {
       setIsGeneratingEmail(true);
       const res = await fetch("/api/ai/email-draft", {
@@ -68,6 +69,7 @@ export function ContactProfileView({
         body: JSON.stringify({
           contact_id: contact.id,
           interaction_id: contact.interactions[0]?.id || null,
+          channel,
         }),
       });
       if (res.ok) {
@@ -75,7 +77,7 @@ export function ContactProfileView({
         router.push(`/app/email-drafts/${json.data.draft.id}`);
       }
     } catch (err) {
-      console.error("Failed to generate email draft:", err);
+      console.error("Failed to generate follow-up draft:", err);
     } finally {
       setIsGeneratingEmail(false);
     }
@@ -209,11 +211,22 @@ export function ContactProfileView({
               variant="secondary"
               size="sm"
               disabled={isGeneratingEmail}
-              onClick={handleGenerateEmail}
+              onClick={() => handleGenerateDraft("email")}
               className="text-xs font-semibold"
             >
               <Sparkles className="h-3.5 w-3.5 mr-1 text-primary" />
               {isGeneratingEmail ? "Drafting..." : "Draft Follow-up Email"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isGeneratingEmail}
+              onClick={() => handleGenerateDraft("whatsapp")}
+              className="text-xs font-semibold"
+            >
+              <MessageCircle className="h-3.5 w-3.5 mr-1 text-success" />
+              WhatsApp Draft
             </Button>
             {canEdit ? (
               <Button

@@ -1,14 +1,18 @@
 import { redirect } from "next/navigation";
+import { constructMetadata } from "@/lib/metadata";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getFollowUpBuckets } from "@/lib/services/tasks";
 import { listEmailDrafts } from "@/lib/services/email-drafts";
+import { getOrganizationSettings } from "@/lib/services/settings";
 import { FollowUpsView } from "@/components/follow-ups/follow-ups-view";
 import { CalendarCheck2 } from "lucide-react";
 
-export const metadata = {
-  title: "Follow-up Center | AI Export CRM",
-  description: "Grouped follow-up tasks, overdue deadlines, and manual email response tracking",
-};
+export const metadata = constructMetadata({
+  title: "Follow-up Center",
+  description: "Grouped follow-up tasks, SLA targets, overdue deadlines, and manual response tracking.",
+  path: "/app/follow-ups",
+  noIndex: true,
+});
 
 export default async function FollowUpsPage() {
   const authContext = await getAuthContext();
@@ -16,14 +20,17 @@ export default async function FollowUpsPage() {
     redirect("/login");
   }
 
+  const timeZone = authContext.profile.timezone || "UTC";
+  const orgSettings = await getOrganizationSettings(authContext.organization.id);
+
   // Fetch follow-up buckets
   const taskBuckets = await getFollowUpBuckets(
     authContext.organization.id,
     authContext.userId,
-    "UTC"
+    timeZone
   );
 
-  // Fetch email drafts awaiting reply
+  // Fetch email/WhatsApp drafts awaiting reply
   const awaitingReplyResult = await listEmailDrafts(authContext.organization.id, {
     status: "manually_sent",
     ownerUserId: authContext.userId,
@@ -70,6 +77,8 @@ export default async function FollowUpsPage() {
           pendingDrafts: pendingDrafts.length,
         }}
         currentUserId={authContext.userId}
+        currentUserRole={authContext.role}
+        defaultFollowupHours={orgSettings.defaultFollowupHours}
       />
     </div>
   );

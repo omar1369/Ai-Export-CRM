@@ -2,7 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { constructMetadata } from "@/lib/metadata";
 import { getInvitationByToken } from "@/lib/services/invitation";
-import { getAuthContext } from "@/lib/auth/authorization";
+import { getAuthContext, getRoleDisplayLabel } from "@/lib/auth/authorization";
 import { AcceptInviteAction } from "@/components/auth/accept-invite-action";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
@@ -86,12 +86,7 @@ export default async function InviteAcceptancePage({ params }: InvitePageProps) 
     year: "numeric",
   });
 
-  const roleLabel =
-    role === "admin"
-      ? "Administrator"
-      : role === "manager"
-      ? "Trade Manager"
-      : "Export Representative";
+  const roleLabel = getRoleDisplayLabel(role);
 
   return (
     <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-canvas">

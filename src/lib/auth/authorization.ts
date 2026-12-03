@@ -1,7 +1,31 @@
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import {
+  Role,
+  MemberPermissions,
+  getDefaultPermissionsForRole,
+  getRoleDisplayLabel,
+  canEditContact,
+  canDeleteContact,
+  canManageMembers,
+  canConfirmPayments,
+  canViewInternalCosts,
+  canApproveQuotations,
+  canPublishKnowledge,
+} from "./permissions";
 
-export type Role = "admin" | "manager" | "employee";
+export type { Role, MemberPermissions };
+export {
+  getDefaultPermissionsForRole,
+  getRoleDisplayLabel,
+  canEditContact,
+  canDeleteContact,
+  canManageMembers,
+  canConfirmPayments,
+  canViewInternalCosts,
+  canApproveQuotations,
+  canPublishKnowledge,
+};
 
 export interface UserProfile {
   id: string;
@@ -16,6 +40,7 @@ export interface OrganizationContext {
   name: string;
   slug: string;
   role: Role;
+  permissions: MemberPermissions;
 }
 
 export interface AuthContext {
@@ -24,6 +49,7 @@ export interface AuthContext {
   profile: UserProfile;
   organization: OrganizationContext;
   role: Role;
+  permissions: MemberPermissions;
 }
 
 export class UnauthorizedError extends Error {
@@ -90,6 +116,10 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       `
       role,
       status,
+      can_confirm_payments,
+      can_view_internal_costs,
+      can_approve_quotations,
+      max_discount_pct,
       organizations (
         id,
         name,
@@ -111,6 +141,10 @@ export async function getAuthContext(): Promise<AuthContext | null> {
   interface MembershipRow {
     role: string;
     status: string;
+    can_confirm_payments?: boolean | null;
+    can_view_internal_costs?: boolean | null;
+    can_approve_quotations?: boolean | null;
+    max_discount_pct?: number | string | null;
     organizations: { id: string; name: string; slug: string } | null;
   }
 
@@ -128,6 +162,35 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     return null;
   }
 
+  const resolvedRole = activeMembership.role as Role;
+  const defaults = getDefaultPermissionsForRole(resolvedRole);
+  const permissions: MemberPermissions = {
+    canConfirmPayments:
+      resolvedRole === "admin"
+        ? true
+        : typeof activeMembership.can_confirm_payments === "boolean"
+        ? activeMembership.can_confirm_payments
+        : defaults.canConfirmPayments,
+    canViewInternalCosts:
+      resolvedRole === "admin"
+        ? true
+        : typeof activeMembership.can_view_internal_costs === "boolean"
+        ? activeMembership.can_view_internal_costs
+        : defaults.canViewInternalCosts,
+    canApproveQuotations:
+      resolvedRole === "admin"
+        ? true
+        : typeof activeMembership.can_approve_quotations === "boolean"
+        ? activeMembership.can_approve_quotations
+        : defaults.canApproveQuotations,
+    maxDiscountPct:
+      resolvedRole === "admin"
+        ? 100
+        : activeMembership.max_discount_pct !== undefined && activeMembership.max_discount_pct !== null
+        ? Number(activeMembership.max_discount_pct)
+        : defaults.maxDiscountPct,
+  };
+
   return {
     userId: user.id,
     email: user.email || "",
@@ -136,9 +199,11 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       id: activeMembership.organizations.id,
       name: activeMembership.organizations.name,
       slug: activeMembership.organizations.slug,
-      role: activeMembership.role as Role,
+      role: resolvedRole,
+      permissions,
     },
-    role: activeMembership.role as Role,
+    role: resolvedRole,
+    permissions,
   };
 }
 
@@ -173,42 +238,4 @@ export async function requireOrgRole(allowedRoles: Role[]): Promise<AuthContext>
  */
 export async function requireOrgAdmin(): Promise<AuthContext> {
   return requireOrgRole(["admin"]);
-}
-
-/**
- * Confirmed Option B Contact Permission Check:
- * - Active employees can read all contacts in their organization.
- * - Active employees can edit ONLY contacts assigned to them.
- * - Managers and Admins can edit any contact in their organization.
- */
-export function canEditContact({
-  assignedToUserId,
-  callerUserId,
-  callerRole,
-}: {
-  assignedToUserId?: string | null;
-  callerUserId: string;
-  callerRole: Role;
-}): boolean {
-  if (callerRole === "admin" || callerRole === "manager") {
-    return true;
-  }
-  // Employee role
-  return assignedToUserId === callerUserId;
-}
-
-/**
- * Contact Deletion / Archival Permission Check:
- * - Only Admins and Managers can delete/archive contacts.
- */
-export function canDeleteContact(callerRole: Role): boolean {
-  return callerRole === "admin" || callerRole === "manager";
-}
-
-/**
- * Member Invitation / Management Permission Check:
- * - Only Admins can invite or manage members.
- */
-export function canManageMembers(callerRole: Role): boolean {
-  return callerRole === "admin";
 }

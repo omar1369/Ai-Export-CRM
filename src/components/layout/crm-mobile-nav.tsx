@@ -14,7 +14,7 @@ import {
   Mail,
   Building2,
   Settings,
-  Palette,
+  BookOpen,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -160,6 +160,14 @@ export function CrmMobileNav() {
             <Settings className="h-4 w-4 text-text-secondary" />
             <span>Settings</span>
           </Link>
+          <Link
+            href="/app/knowledge"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <BookOpen className="h-4 w-4 text-primary" />
+            <span>Knowledge Library</span>
+          </Link>
           <button
             type="button"
             onClick={async () => {
@@ -171,14 +179,6 @@ export function CrmMobileNav() {
           >
             <span>Sign Out of Workspace</span>
           </button>
-          <Link
-            href="/design-system"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Palette className="h-4 w-4 text-accent" />
-            <span>Design System</span>
-          </Link>
         </div>
       </Drawer>
     </>

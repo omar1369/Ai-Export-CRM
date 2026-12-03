@@ -1639,3 +1639,27 @@ Executed Track A of the approved **Dex AI** unified plan:
 - `npm run build`: PASS (`next build`, 44 static/dynamic routes compiled cleanly)
 - Live Next.js Production Server Probe (`npx next start -p 3012`): `/`, `/features`, `/pricing`, `/privacy`, `/terms`, `/contact`, `/login`, `/register`, `/api/platform/content?key=pricing` all returned HTTP `200`, rendered `"Dex AI"`, with zero `>Draft<` badges.
 - Live Supabase Connectivity Probe: `organizations`, `contacts`, `deals`, `inbound_inquiries`, `platform_site_content` reachable; **`business-cards` Storage bucket not found yet** (requires running `supabase/migrations/20261203000007_track_a_live_ops.sql` in Supabase SQL Editor).
+  *(Subsequent user execution of `supabase/SETUP_FULL_DATABASE.sql` resolved Track A schema and `business-cards` bucket setup live.)*
+
+---
+
+## Milestone M0 — Approved Company Knowledge Library, Finance Role & Granular RBAC, WhatsApp Draft & SLA Rules
+
+**PHASE:** Milestone M0  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M0 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M0 across database schema, server authorization, AI grounding, and CRM UI:
+1. **Finance Role & Granular RBAC (`memberships` & `organization_settings`):** Added `'finance'` role across PostgreSQL constraints, validation schemas, team invites/role changes, and authorization helpers (`src/lib/auth/permissions.ts`, `src/lib/auth/authorization.ts`), alongside per-member permission toggles (`can_confirm_payments`, `can_view_internal_costs`, `can_approve_quotations`, `max_discount_pct`) editable by Admins on `/app/team`.
+2. **Approved Company Knowledge Library (`/app/knowledge`):** Created `knowledge_items` and `knowledge_versions` tables with tenant RLS, implemented versioned CRUD and Manager/Admin approval/retirement workflows (`src/lib/services/knowledge.ts`, `/api/knowledge/*`, `/app/knowledge`), added expiry/review alert badges, and wired `getApprovedKnowledgeForAi` into `generateEmailDraft` while strictly blocking `internal_only`, `draft`, `retired`, and expired records.
+3. **Configurable Follow-Up SLA & WhatsApp Draft Channel:** Added `default_followup_hours` (default `24h`), `default_max_discount_pct`, `default_incoterm`, and seller trade header fields to `organization_settings` and `/app/settings`; surfaced active SLA targets in `/app/follow-ups` and `/app/capture/new`; and added **WhatsApp Message Draft** tabs (`Approve & Copy Text`, `Open in WhatsApp wa.me`, Knowledge citation display, and manual action audit logging via `/api/email-drafts/[id]/whatsapp`) inside `/app/email-drafts/[id]`.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`34` test files, `249` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`45/45` static/dynamic routes compiled cleanly)
+
+### 3. Next Action Before Milestone M1
+- Run [20261203000008_m0_knowledge_rbac_whatsapp.sql](supabase/migrations/20261203000008_m0_knowledge_rbac_whatsapp.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M1** (`CSV Customer Import & Multi-Line Buyer Briefs`).

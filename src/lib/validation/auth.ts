@@ -89,8 +89,8 @@ export const inviteMemberSchema = z.object({
     .toLowerCase()
     .email("Please enter a valid work email address")
     .max(150, "Email must not exceed 150 characters"),
-  role: z.enum(["admin", "manager", "employee"], {
-    message: "Role must be 'admin', 'manager', or 'employee'",
+  role: z.enum(["admin", "manager", "employee", "finance"], {
+    message: "Role must be 'admin', 'manager', 'employee', or 'finance'",
   }),
 });
 

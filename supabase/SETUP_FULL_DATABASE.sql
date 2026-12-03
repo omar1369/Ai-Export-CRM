@@ -1,10 +1,7 @@
 ﻿-- ============================================================================
--- Dex AI — Complete Consolidated Track A Database Setup Script
--- Safe to run in Supabase SQL Editor (creates all tables, functions, storage bucket, and RLS)
+-- Dex AI — Combined Full Database Setup Script (Migrations 01 through 08)
 -- ============================================================================
 
-
--- >>> SOURCE: supabase/migrations/20261129000001_auth_and_tenancy.sql <<<
 -- ============================================================================
 -- Migration: 20261129000001_auth_and_tenancy.sql
 -- Description: Core Authentication, Multi-Tenant Model, Invitations & RLS
@@ -289,14 +286,12 @@ ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
 -- ----------------------------------------------------------------------------
 
 -- SELECT: Active members can view their own organizations
-DROP POLICY IF EXISTS org_select_policy ON public.organizations;
 CREATE POLICY org_select_policy ON public.organizations
 FOR SELECT
 TO authenticated
 USING (id IN (SELECT public.get_user_org_ids()));
 
 -- UPDATE: Only Organization Admins can update organization details
-DROP POLICY IF EXISTS org_update_policy ON public.organizations;
 CREATE POLICY org_update_policy ON public.organizations
 FOR UPDATE
 TO authenticated
@@ -310,14 +305,12 @@ WITH CHECK (public.has_org_role(id, ARRAY['admin']));
 -- ----------------------------------------------------------------------------
 
 -- SELECT: Active members can view settings of their organization
-DROP POLICY IF EXISTS org_settings_select_policy ON public.organization_settings;
 CREATE POLICY org_settings_select_policy ON public.organization_settings
 FOR SELECT
 TO authenticated
 USING (organization_id IN (SELECT public.get_user_org_ids()));
 
 -- UPDATE: Only Admins can modify organization settings
-DROP POLICY IF EXISTS org_settings_update_policy ON public.organization_settings;
 CREATE POLICY org_settings_update_policy ON public.organization_settings
 FOR UPDATE
 TO authenticated
@@ -329,7 +322,6 @@ WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
 -- ----------------------------------------------------------------------------
 
 -- SELECT: A user can view their own profile OR profiles of colleagues in shared active orgs
-DROP POLICY IF EXISTS profiles_select_policy ON public.profiles;
 CREATE POLICY profiles_select_policy ON public.profiles
 FOR SELECT
 TO authenticated
@@ -344,14 +336,12 @@ USING (
 );
 
 -- INSERT: User can insert own profile
-DROP POLICY IF EXISTS profiles_insert_policy ON public.profiles;
 CREATE POLICY profiles_insert_policy ON public.profiles
 FOR INSERT
 TO authenticated
 WITH CHECK (id = auth.uid());
 
 -- UPDATE: User can update ONLY their own profile
-DROP POLICY IF EXISTS profiles_update_policy ON public.profiles;
 CREATE POLICY profiles_update_policy ON public.profiles
 FOR UPDATE
 TO authenticated
@@ -363,21 +353,18 @@ WITH CHECK (id = auth.uid());
 -- ----------------------------------------------------------------------------
 
 -- SELECT: Active members can view team memberships in their organizations
-DROP POLICY IF EXISTS memberships_select_policy ON public.memberships;
 CREATE POLICY memberships_select_policy ON public.memberships
 FOR SELECT
 TO authenticated
 USING (organization_id IN (SELECT public.get_user_org_ids()));
 
 -- INSERT: Only Admins can add members directly
-DROP POLICY IF EXISTS memberships_insert_policy ON public.memberships;
 CREATE POLICY memberships_insert_policy ON public.memberships
 FOR INSERT
 TO authenticated
 WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
 
 -- UPDATE: Only Admins can update membership roles or status
-DROP POLICY IF EXISTS memberships_update_policy ON public.memberships;
 CREATE POLICY memberships_update_policy ON public.memberships
 FOR UPDATE
 TO authenticated
@@ -385,7 +372,6 @@ USING (public.has_org_role(organization_id, ARRAY['admin']))
 WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
 
 -- DELETE: Only Admins can delete a membership
-DROP POLICY IF EXISTS memberships_delete_policy ON public.memberships;
 CREATE POLICY memberships_delete_policy ON public.memberships
 FOR DELETE
 TO authenticated
@@ -396,14 +382,12 @@ USING (public.has_org_role(organization_id, ARRAY['admin']));
 -- ----------------------------------------------------------------------------
 
 -- SELECT: Only Organization Admins can view invitation records for their organization
-DROP POLICY IF EXISTS invitations_select_policy ON public.invitations;
 CREATE POLICY invitations_select_policy ON public.invitations
 FOR SELECT
 TO authenticated
 USING (public.has_org_role(organization_id, ARRAY['admin']));
 
 -- INSERT: Only Organization Admins can issue invitations
-DROP POLICY IF EXISTS invitations_insert_policy ON public.invitations;
 CREATE POLICY invitations_insert_policy ON public.invitations
 FOR INSERT
 TO authenticated
@@ -413,7 +397,6 @@ WITH CHECK (
 );
 
 -- UPDATE: Only Organization Admins can revoke/modify invitations
-DROP POLICY IF EXISTS invitations_update_policy ON public.invitations;
 CREATE POLICY invitations_update_policy ON public.invitations
 FOR UPDATE
 TO authenticated
@@ -421,7 +404,6 @@ USING (public.has_org_role(organization_id, ARRAY['admin']))
 WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
 
 -- DELETE: Only Organization Admins can delete invitations
-DROP POLICY IF EXISTS invitations_delete_policy ON public.invitations;
 CREATE POLICY invitations_delete_policy ON public.invitations
 FOR DELETE
 TO authenticated
@@ -440,7 +422,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authentic
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
 
 
--- >>> SOURCE: supabase/migrations/20261129000003_entities_and_proposals.sql <<<
 -- ============================================================================
 -- Migration: 20261129000003_entities_and_proposals.sql
 -- Description: Core CRM Entities (Companies, Contacts, Interactions, Requirements, Tasks),
@@ -643,16 +624,16 @@ ALTER TABLE ai_proposals ENABLE ROW LEVEL SECURITY;
 -- ----------------------------------------------------------------------------
 -- RLS: external_companies
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view external companies in own org" ON external_companies;
-CREATE POLICY "Members view external companies in own org" ON external_companies FOR SELECT
+CREATE POLICY "Members view external companies in own org"
+    ON external_companies FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members create external companies in own org" ON external_companies;
-CREATE POLICY "Members create external companies in own org" ON external_companies FOR INSERT
+CREATE POLICY "Members create external companies in own org"
+    ON external_companies FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members update external companies in own org" ON external_companies;
-CREATE POLICY "Members update external companies in own org" ON external_companies FOR UPDATE
+CREATE POLICY "Members update external companies in own org"
+    ON external_companies FOR UPDATE
     USING (organization_id IN (SELECT get_user_org_ids()))
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
@@ -660,13 +641,13 @@ CREATE POLICY "Members update external companies in own org" ON external_compani
 -- RLS: contacts (Option B Enforcement)
 -- ----------------------------------------------------------------------------
 -- Any active member can READ all contacts in their organization
-DROP POLICY IF EXISTS "Option B: Members read all contacts in own org" ON contacts;
-CREATE POLICY "Option B: Members read all contacts in own org" ON contacts FOR SELECT
+CREATE POLICY "Option B: Members read all contacts in own org"
+    ON contacts FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
 -- Employees can INSERT contacts assigned to self; Managers/Admins can assign any
-DROP POLICY IF EXISTS "Option B: Insert contacts policy" ON contacts;
-CREATE POLICY "Option B: Insert contacts policy" ON contacts FOR INSERT
+CREATE POLICY "Option B: Insert contacts policy"
+    ON contacts FOR INSERT
     WITH CHECK (
         organization_id IN (SELECT get_user_org_ids()) AND (
             has_org_role(organization_id, 'manager') OR
@@ -677,8 +658,8 @@ CREATE POLICY "Option B: Insert contacts policy" ON contacts FOR INSERT
     );
 
 -- Employees can UPDATE ONLY contacts assigned to them; Managers/Admins can update all
-DROP POLICY IF EXISTS "Option B: Update contacts policy" ON contacts;
-CREATE POLICY "Option B: Update contacts policy" ON contacts FOR UPDATE
+CREATE POLICY "Option B: Update contacts policy"
+    ON contacts FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             has_org_role(organization_id, 'manager') OR
@@ -691,8 +672,8 @@ CREATE POLICY "Option B: Update contacts policy" ON contacts FOR UPDATE
     );
 
 -- Only Managers and Admins can delete / archive contacts
-DROP POLICY IF EXISTS "Option B: Managers/Admins delete contacts" ON contacts;
-CREATE POLICY "Option B: Managers/Admins delete contacts" ON contacts FOR DELETE
+CREATE POLICY "Option B: Managers/Admins delete contacts"
+    ON contacts FOR DELETE
     USING (
         has_org_role(organization_id, 'manager') OR
         has_org_role(organization_id, 'admin')
@@ -701,16 +682,16 @@ CREATE POLICY "Option B: Managers/Admins delete contacts" ON contacts FOR DELETE
 -- ----------------------------------------------------------------------------
 -- RLS: interactions
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view interactions in own org" ON interactions;
-CREATE POLICY "Members view interactions in own org" ON interactions FOR SELECT
+CREATE POLICY "Members view interactions in own org"
+    ON interactions FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert interactions in own org" ON interactions;
-CREATE POLICY "Members insert interactions in own org" ON interactions FOR INSERT
+CREATE POLICY "Members insert interactions in own org"
+    ON interactions FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Creator or Manager/Admin update interactions" ON interactions;
-CREATE POLICY "Creator or Manager/Admin update interactions" ON interactions FOR UPDATE
+CREATE POLICY "Creator or Manager/Admin update interactions"
+    ON interactions FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             created_by = auth.uid() OR
@@ -722,31 +703,31 @@ CREATE POLICY "Creator or Manager/Admin update interactions" ON interactions FOR
 -- ----------------------------------------------------------------------------
 -- RLS: buyer_requirements
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view buyer requirements in own org" ON buyer_requirements;
-CREATE POLICY "Members view buyer requirements in own org" ON buyer_requirements FOR SELECT
+CREATE POLICY "Members view buyer requirements in own org"
+    ON buyer_requirements FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert buyer requirements in own org" ON buyer_requirements;
-CREATE POLICY "Members insert buyer requirements in own org" ON buyer_requirements FOR INSERT
+CREATE POLICY "Members insert buyer requirements in own org"
+    ON buyer_requirements FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members update buyer requirements in own org" ON buyer_requirements;
-CREATE POLICY "Members update buyer requirements in own org" ON buyer_requirements FOR UPDATE
+CREATE POLICY "Members update buyer requirements in own org"
+    ON buyer_requirements FOR UPDATE
     USING (organization_id IN (SELECT get_user_org_ids()));
 
 -- ----------------------------------------------------------------------------
 -- RLS: tasks
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view tasks in own org" ON tasks;
-CREATE POLICY "Members view tasks in own org" ON tasks FOR SELECT
+CREATE POLICY "Members view tasks in own org"
+    ON tasks FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert tasks in own org" ON tasks;
-CREATE POLICY "Members insert tasks in own org" ON tasks FOR INSERT
+CREATE POLICY "Members insert tasks in own org"
+    ON tasks FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Assignee or Manager/Admin update tasks" ON tasks;
-CREATE POLICY "Assignee or Manager/Admin update tasks" ON tasks FOR UPDATE
+CREATE POLICY "Assignee or Manager/Admin update tasks"
+    ON tasks FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             assigned_to = auth.uid() OR
@@ -759,12 +740,12 @@ CREATE POLICY "Assignee or Manager/Admin update tasks" ON tasks FOR UPDATE
 -- ----------------------------------------------------------------------------
 -- RLS: attachments
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view attachments in own org" ON attachments;
-CREATE POLICY "Members view attachments in own org" ON attachments FOR SELECT
+CREATE POLICY "Members view attachments in own org"
+    ON attachments FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert attachments in own org" ON attachments;
-CREATE POLICY "Members insert attachments in own org" ON attachments FOR INSERT
+CREATE POLICY "Members insert attachments in own org"
+    ON attachments FOR INSERT
     WITH CHECK (
         organization_id IN (SELECT get_user_org_ids()) AND
         uploaded_by = auth.uid()
@@ -773,19 +754,19 @@ CREATE POLICY "Members insert attachments in own org" ON attachments FOR INSERT
 -- ----------------------------------------------------------------------------
 -- RLS: ai_proposals
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view AI proposals in own org" ON ai_proposals;
-CREATE POLICY "Members view AI proposals in own org" ON ai_proposals FOR SELECT
+CREATE POLICY "Members view AI proposals in own org"
+    ON ai_proposals FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert AI proposals in own org" ON ai_proposals;
-CREATE POLICY "Members insert AI proposals in own org" ON ai_proposals FOR INSERT
+CREATE POLICY "Members insert AI proposals in own org"
+    ON ai_proposals FOR INSERT
     WITH CHECK (
         organization_id IN (SELECT get_user_org_ids()) AND
         created_by = auth.uid()
     );
 
-DROP POLICY IF EXISTS "Creator or Manager/Admin update AI proposals" ON ai_proposals;
-CREATE POLICY "Creator or Manager/Admin update AI proposals" ON ai_proposals FOR UPDATE
+CREATE POLICY "Creator or Manager/Admin update AI proposals"
+    ON ai_proposals FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             created_by = auth.uid() OR
@@ -795,7 +776,6 @@ CREATE POLICY "Creator or Manager/Admin update AI proposals" ON ai_proposals FOR
     );
 
 
--- >>> SOURCE: supabase/migrations/20261129000004_email_drafts_and_tracking.sql <<<
 -- ============================================================================
 -- Migration: 20261129000004_email_drafts_and_tracking.sql
 -- Description: Email drafts, version history, and manual email activity events
@@ -876,16 +856,16 @@ ALTER TABLE email_draft_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE email_activity_events ENABLE ROW LEVEL SECURITY;
 
 -- email_drafts
-DROP POLICY IF EXISTS "Members view email drafts in own org" ON email_drafts;
-CREATE POLICY "Members view email drafts in own org" ON email_drafts FOR SELECT
+CREATE POLICY "Members view email drafts in own org"
+    ON email_drafts FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert email drafts in own org" ON email_drafts;
-CREATE POLICY "Members insert email drafts in own org" ON email_drafts FOR INSERT
+CREATE POLICY "Members insert email drafts in own org"
+    ON email_drafts FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Owner or Manager/Admin update email drafts" ON email_drafts;
-CREATE POLICY "Owner or Manager/Admin update email drafts" ON email_drafts FOR UPDATE
+CREATE POLICY "Owner or Manager/Admin update email drafts"
+    ON email_drafts FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             owner_user_id = auth.uid() OR
@@ -895,8 +875,8 @@ CREATE POLICY "Owner or Manager/Admin update email drafts" ON email_drafts FOR U
         )
     );
 
-DROP POLICY IF EXISTS "Owner or Manager/Admin delete email drafts" ON email_drafts;
-CREATE POLICY "Owner or Manager/Admin delete email drafts" ON email_drafts FOR DELETE
+CREATE POLICY "Owner or Manager/Admin delete email drafts"
+    ON email_drafts FOR DELETE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             owner_user_id = auth.uid() OR
@@ -907,25 +887,24 @@ CREATE POLICY "Owner or Manager/Admin delete email drafts" ON email_drafts FOR D
     );
 
 -- email_draft_versions
-DROP POLICY IF EXISTS "Members view email draft versions in own org" ON email_draft_versions;
-CREATE POLICY "Members view email draft versions in own org" ON email_draft_versions FOR SELECT
+CREATE POLICY "Members view email draft versions in own org"
+    ON email_draft_versions FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert email draft versions in own org" ON email_draft_versions;
-CREATE POLICY "Members insert email draft versions in own org" ON email_draft_versions FOR INSERT
+CREATE POLICY "Members insert email draft versions in own org"
+    ON email_draft_versions FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
 -- email_activity_events
-DROP POLICY IF EXISTS "Members view email activity events in own org" ON email_activity_events;
-CREATE POLICY "Members view email activity events in own org" ON email_activity_events FOR SELECT
+CREATE POLICY "Members view email activity events in own org"
+    ON email_activity_events FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert email activity events in own org" ON email_activity_events;
-CREATE POLICY "Members insert email activity events in own org" ON email_activity_events FOR INSERT
+CREATE POLICY "Members insert email activity events in own org"
+    ON email_activity_events FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
 
--- >>> SOURCE: supabase/migrations/20261129000005_deals_and_pipeline.sql <<<
 -- ============================================================================
 -- Migration: 20261129000005_deals_and_pipeline.sql
 -- Description: Deal Management, Deal Contacts, and Append-Only Stage History
@@ -1010,16 +989,16 @@ ALTER TABLE deal_stage_history ENABLE ROW LEVEL SECURITY;
 -- ----------------------------------------------------------------------------
 -- RLS: deals
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view deals in own org" ON deals;
-CREATE POLICY "Members view deals in own org" ON deals FOR SELECT
+CREATE POLICY "Members view deals in own org"
+    ON deals FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert deals in own org" ON deals;
-CREATE POLICY "Members insert deals in own org" ON deals FOR INSERT
+CREATE POLICY "Members insert deals in own org"
+    ON deals FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Owner or Manager/Admin update deals" ON deals;
-CREATE POLICY "Owner or Manager/Admin update deals" ON deals FOR UPDATE
+CREATE POLICY "Owner or Manager/Admin update deals"
+    ON deals FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             owner_user_id = auth.uid() OR
@@ -1029,8 +1008,8 @@ CREATE POLICY "Owner or Manager/Admin update deals" ON deals FOR UPDATE
         )
     );
 
-DROP POLICY IF EXISTS "Owner or Manager/Admin delete deals" ON deals;
-CREATE POLICY "Owner or Manager/Admin delete deals" ON deals FOR DELETE
+CREATE POLICY "Owner or Manager/Admin delete deals"
+    ON deals FOR DELETE
     USING (
         organization_id IN (SELECT get_user_org_ids()) AND (
             owner_user_id = auth.uid() OR
@@ -1043,27 +1022,27 @@ CREATE POLICY "Owner or Manager/Admin delete deals" ON deals FOR DELETE
 -- ----------------------------------------------------------------------------
 -- RLS: deal_contacts
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view deal_contacts in own org" ON deal_contacts;
-CREATE POLICY "Members view deal_contacts in own org" ON deal_contacts FOR SELECT
+CREATE POLICY "Members view deal_contacts in own org"
+    ON deal_contacts FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert deal_contacts in own org" ON deal_contacts;
-CREATE POLICY "Members insert deal_contacts in own org" ON deal_contacts FOR INSERT
+CREATE POLICY "Members insert deal_contacts in own org"
+    ON deal_contacts FOR INSERT
     WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members delete deal_contacts in own org" ON deal_contacts;
-CREATE POLICY "Members delete deal_contacts in own org" ON deal_contacts FOR DELETE
+CREATE POLICY "Members delete deal_contacts in own org"
+    ON deal_contacts FOR DELETE
     USING (organization_id IN (SELECT get_user_org_ids()));
 
 -- ----------------------------------------------------------------------------
 -- RLS: deal_stage_history (Strictly Append-Only)
 -- ----------------------------------------------------------------------------
-DROP POLICY IF EXISTS "Members view deal_stage_history in own org" ON deal_stage_history;
-CREATE POLICY "Members view deal_stage_history in own org" ON deal_stage_history FOR SELECT
+CREATE POLICY "Members view deal_stage_history in own org"
+    ON deal_stage_history FOR SELECT
     USING (organization_id IN (SELECT get_user_org_ids()));
 
-DROP POLICY IF EXISTS "Members insert deal_stage_history in own org" ON deal_stage_history;
-CREATE POLICY "Members insert deal_stage_history in own org" ON deal_stage_history FOR INSERT
+CREATE POLICY "Members insert deal_stage_history in own org"
+    ON deal_stage_history FOR INSERT
     WITH CHECK (
         organization_id IN (SELECT get_user_org_ids()) AND
         changed_by = auth.uid()
@@ -1073,7 +1052,6 @@ CREATE POLICY "Members insert deal_stage_history in own org" ON deal_stage_histo
 -- In PostgreSQL, default denies any mutation to audit rows.
 
 
--- >>> SOURCE: supabase/migrations/20261129000006_notifications_and_preferences.sql <<<
 -- ============================================================================
 -- Migration: 20261129000006_notifications_and_preferences.sql
 -- Description: In-App Notifications, Profile Preferences, and Organization Settings
@@ -1117,28 +1095,28 @@ ADD COLUMN IF NOT EXISTS preferences JSONB NOT NULL DEFAULT '{"theme":"system","
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 -- Notifications Policies
-DROP POLICY IF EXISTS "Users view own notifications within their organization" ON public.notifications;
-CREATE POLICY "Users view own notifications within their organization" ON public.notifications FOR SELECT
+CREATE POLICY "Users view own notifications within their organization"
+    ON public.notifications FOR SELECT
     USING (
         organization_id IN (SELECT get_user_org_ids()) 
         AND recipient_user_id = auth.uid()
     );
 
-DROP POLICY IF EXISTS "Members insert notifications in own org" ON public.notifications;
-CREATE POLICY "Members insert notifications in own org" ON public.notifications FOR INSERT
+CREATE POLICY "Members insert notifications in own org"
+    ON public.notifications FOR INSERT
     WITH CHECK (
         organization_id IN (SELECT get_user_org_ids())
     );
 
-DROP POLICY IF EXISTS "Users update own notifications" ON public.notifications;
-CREATE POLICY "Users update own notifications" ON public.notifications FOR UPDATE
+CREATE POLICY "Users update own notifications"
+    ON public.notifications FOR UPDATE
     USING (
         organization_id IN (SELECT get_user_org_ids()) 
         AND recipient_user_id = auth.uid()
     );
 
-DROP POLICY IF EXISTS "Users delete own notifications" ON public.notifications;
-CREATE POLICY "Users delete own notifications" ON public.notifications FOR DELETE
+CREATE POLICY "Users delete own notifications"
+    ON public.notifications FOR DELETE
     USING (
         organization_id IN (SELECT get_user_org_ids()) 
         AND recipient_user_id = auth.uid()
@@ -1172,7 +1150,6 @@ BEGIN
 END $$;
 
 
--- >>> SOURCE: supabase/migrations/20261203000007_track_a_live_ops.sql <<<
 -- ============================================================================
 -- Migration: 20261203000007_track_a_live_ops.sql
 -- Description: Track A Live Operations:
@@ -1212,8 +1189,8 @@ CREATE TABLE IF NOT EXISTS public.platform_site_content (
 ALTER TABLE public.platform_site_content ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public can read published site content" ON public.platform_site_content;
-DROP POLICY IF EXISTS "Public can read published site content" ON public.platform_site_content;
-CREATE POLICY "Public can read published site content" ON public.platform_site_content FOR SELECT
+CREATE POLICY "Public can read published site content"
+    ON public.platform_site_content FOR SELECT
     USING (true);
 -- Mutations allowed ONLY via server route /api/platform/content after PLATFORM_ADMIN_EMAILS check.
 
@@ -1232,8 +1209,8 @@ ON CONFLICT (id) DO UPDATE SET
     allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
 
 DROP POLICY IF EXISTS "Tenant members read own org card images" ON storage.objects;
-DROP POLICY IF EXISTS "Tenant members read own org card images" ON storage.objects;
-CREATE POLICY "Tenant members read own org card images" ON storage.objects FOR SELECT
+CREATE POLICY "Tenant members read own org card images"
+    ON storage.objects FOR SELECT
     TO authenticated
     USING (
         bucket_id = 'business-cards' AND
@@ -1241,8 +1218,8 @@ CREATE POLICY "Tenant members read own org card images" ON storage.objects FOR S
     );
 
 DROP POLICY IF EXISTS "Tenant members upload own org card images" ON storage.objects;
-DROP POLICY IF EXISTS "Tenant members upload own org card images" ON storage.objects;
-CREATE POLICY "Tenant members upload own org card images" ON storage.objects FOR INSERT
+CREATE POLICY "Tenant members upload own org card images"
+    ON storage.objects FOR INSERT
     TO authenticated
     WITH CHECK (
         bucket_id = 'business-cards' AND
@@ -1250,8 +1227,8 @@ CREATE POLICY "Tenant members upload own org card images" ON storage.objects FOR
     );
 
 DROP POLICY IF EXISTS "Managers and admins delete own org card images" ON storage.objects;
-DROP POLICY IF EXISTS "Managers and admins delete own org card images" ON storage.objects;
-CREATE POLICY "Managers and admins delete own org card images" ON storage.objects FOR DELETE
+CREATE POLICY "Managers and admins delete own org card images"
+    ON storage.objects FOR DELETE
     TO authenticated
     USING (
         bucket_id = 'business-cards' AND
@@ -1264,4 +1241,352 @@ CREATE POLICY "Managers and admins delete own org card images" ON storage.object
         )
     );
 
+
+-- ============================================================================
+-- Migration: 20261203000008_m0_knowledge_rbac_whatsapp.sql
+-- Description: Milestone M0 â€” Approved Company Knowledge Library, Finance Role
+--              & Granular RBAC Permissions, Configurable Post-Meeting SLA, and
+--              WhatsApp Draft Channel & Knowledge Citation Tracking
+-- ============================================================================
+
+-- ============================================================================
+-- 1. EXTEND MEMBERSHIPS & INVITATIONS FOR FINANCE ROLE + GRANULAR PERMISSIONS
+-- ============================================================================
+
+-- Safely replace existing role CHECK constraint on memberships
+DO $$
+DECLARE
+    con_name TEXT;
+BEGIN
+    SELECT c.conname INTO con_name
+    FROM pg_constraint c
+    WHERE c.conrelid = 'public.memberships'::regclass
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) ILIKE '%role%';
+
+    IF con_name IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE public.memberships DROP CONSTRAINT %I', con_name);
+    END IF;
+END $$;
+
+ALTER TABLE public.memberships
+    ADD CONSTRAINT memberships_role_check
+    CHECK (role IN ('admin', 'manager', 'employee', 'finance'));
+
+-- Granular permission flags on memberships
+ALTER TABLE public.memberships
+    ADD COLUMN IF NOT EXISTS can_confirm_payments BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS can_view_internal_costs BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS can_approve_quotations BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS max_discount_pct NUMERIC(5, 2) NOT NULL DEFAULT 0
+        CHECK (max_discount_pct >= 0 AND max_discount_pct <= 100);
+
+-- Backfill existing admins with full granular authorities
+UPDATE public.memberships
+SET
+    can_confirm_payments = TRUE,
+    can_view_internal_costs = TRUE,
+    can_approve_quotations = TRUE,
+    max_discount_pct = 100
+WHERE role = 'admin';
+
+-- Backfill existing managers with quotation approval authority if unset
+UPDATE public.memberships
+SET
+    can_approve_quotations = TRUE,
+    max_discount_pct = GREATEST(max_discount_pct, 25)
+WHERE role = 'manager' AND can_approve_quotations = FALSE;
+
+-- Safely replace existing role CHECK constraint on invitations
+DO $$
+DECLARE
+    con_name TEXT;
+BEGIN
+    SELECT c.conname INTO con_name
+    FROM pg_constraint c
+    WHERE c.conrelid = 'public.invitations'::regclass
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) ILIKE '%role%';
+
+    IF con_name IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE public.invitations DROP CONSTRAINT %I', con_name);
+    END IF;
+END $$;
+
+ALTER TABLE public.invitations
+    ADD CONSTRAINT invitations_role_check
+    CHECK (role IN ('admin', 'manager', 'employee', 'finance'));
+
+-- Update onboarding RPC so workspace creators receive full granular flags
+CREATE OR REPLACE FUNCTION public.create_organization_with_admin(
+    org_name TEXT,
+    org_slug TEXT,
+    creator_user_id UUID,
+    user_full_name TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    new_org_id UUID;
+    clean_slug TEXT;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = creator_user_id) THEN
+        RAISE EXCEPTION 'User % does not exist in authentication store', creator_user_id;
+    END IF;
+
+    INSERT INTO public.profiles (id, full_name)
+    VALUES (creator_user_id, COALESCE(user_full_name, 'Workspace Admin'))
+    ON CONFLICT (id) DO UPDATE SET
+        full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name);
+
+    clean_slug := lower(trim(regexp_replace(org_slug, '[^a-zA-Z0-9-]', '-', 'g')));
+
+    INSERT INTO public.organizations (name, slug)
+    VALUES (trim(org_name), clean_slug)
+    RETURNING id INTO new_org_id;
+
+    INSERT INTO public.organization_settings (
+        organization_id,
+        default_currency,
+        default_timezone,
+        default_followup_hours,
+        default_max_discount_pct,
+        default_incoterm
+    )
+    VALUES (new_org_id, 'USD', 'UTC', 24, 10, 'FOB');
+
+    INSERT INTO public.memberships (
+        organization_id,
+        user_id,
+        role,
+        status,
+        can_confirm_payments,
+        can_view_internal_costs,
+        can_approve_quotations,
+        max_discount_pct
+    )
+    VALUES (new_org_id, creator_user_id, 'admin', 'active', TRUE, TRUE, TRUE, 100);
+
+    RETURN jsonb_build_object(
+        'organization_id', new_org_id,
+        'organization_name', org_name,
+        'slug', clean_slug,
+        'role', 'admin'
+    );
+END;
+$$;
+
+-- ============================================================================
+-- 2. EXTEND ORGANIZATION SETTINGS (CONFIGURABLE SLA & COMMERCIAL GOVERNANCE)
+-- ============================================================================
+
+ALTER TABLE public.organization_settings
+    ADD COLUMN IF NOT EXISTS default_followup_hours INT NOT NULL DEFAULT 24
+        CHECK (default_followup_hours >= 1 AND default_followup_hours <= 720),
+    ADD COLUMN IF NOT EXISTS default_max_discount_pct NUMERIC(5, 2) NOT NULL DEFAULT 10
+        CHECK (default_max_discount_pct >= 0 AND default_max_discount_pct <= 100),
+    ADD COLUMN IF NOT EXISTS seller_legal_name TEXT,
+    ADD COLUMN IF NOT EXISTS seller_tax_id TEXT,
+    ADD COLUMN IF NOT EXISTS seller_address TEXT,
+    ADD COLUMN IF NOT EXISTS seller_bank_details TEXT,
+    ADD COLUMN IF NOT EXISTS default_incoterm TEXT NOT NULL DEFAULT 'FOB';
+
+-- ============================================================================
+-- 3. APPROVED COMPANY KNOWLEDGE LIBRARY (TENANT-ISOLATED + VERSIONED)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.knowledge_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+    title TEXT NOT NULL CHECK (char_length(trim(title)) >= 2),
+    category TEXT NOT NULL CHECK (category IN (
+        'product_spec',
+        'buyer_material',
+        'internal_guidance',
+        'certificate',
+        'comm_template',
+        'planned_launch'
+    )),
+    visibility TEXT NOT NULL DEFAULT 'buyer_safe' CHECK (visibility IN ('buyer_safe', 'internal_only')),
+    approval_status TEXT NOT NULL DEFAULT 'draft' CHECK (approval_status IN ('draft', 'approved', 'retired')),
+    current_version INT NOT NULL DEFAULT 1 CHECK (current_version >= 1),
+    sku_code TEXT,
+    content TEXT NOT NULL CHECK (char_length(trim(content)) >= 1),
+    owner_user_id UUID NOT NULL REFERENCES public.profiles(id),
+    approved_by UUID REFERENCES public.profiles(id),
+    approved_at TIMESTAMPTZ,
+    review_due_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+    created_by UUID NOT NULL REFERENCES public.profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_knowledge_items_org_lookup
+    ON public.knowledge_items (organization_id, approval_status, visibility, category);
+
+CREATE INDEX IF NOT EXISTS idx_knowledge_items_expiry
+    ON public.knowledge_items (organization_id, expires_at)
+    WHERE approval_status = 'approved';
+
+CREATE TABLE IF NOT EXISTS public.knowledge_versions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+    knowledge_item_id UUID NOT NULL,
+    version_number INT NOT NULL CHECK (version_number >= 1),
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    visibility TEXT NOT NULL CHECK (visibility IN ('buyer_safe', 'internal_only')),
+    change_notes TEXT,
+    created_by UUID NOT NULL REFERENCES public.profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    UNIQUE (organization_id, knowledge_item_id, version_number),
+    CONSTRAINT fk_knowledge_versions_item FOREIGN KEY (organization_id, knowledge_item_id)
+        REFERENCES public.knowledge_items (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_knowledge_versions_item
+    ON public.knowledge_versions (organization_id, knowledge_item_id, version_number DESC);
+
+-- RLS Policies for Knowledge Library
+ALTER TABLE public.knowledge_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.knowledge_versions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Members view org knowledge items" ON public.knowledge_items;
+CREATE POLICY "Members view org knowledge items"
+    ON public.knowledge_items FOR SELECT
+    TO authenticated
+    USING (organization_id IN (SELECT public.get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members create draft or managers publish knowledge" ON public.knowledge_items;
+CREATE POLICY "Members create draft or managers publish knowledge"
+    ON public.knowledge_items FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        organization_id IN (SELECT public.get_user_org_ids())
+        AND created_by = auth.uid()
+        AND (
+            approval_status = 'draft'
+            OR public.has_org_role(organization_id, ARRAY['admin', 'manager'])
+        )
+    );
+
+DROP POLICY IF EXISTS "Owners update own drafts or managers/admins update knowledge" ON public.knowledge_items;
+CREATE POLICY "Owners update own drafts or managers/admins update knowledge"
+    ON public.knowledge_items FOR UPDATE
+    TO authenticated
+    USING (
+        organization_id IN (SELECT public.get_user_org_ids())
+        AND (
+            public.has_org_role(organization_id, ARRAY['admin', 'manager'])
+            OR (
+                (owner_user_id = auth.uid() OR created_by = auth.uid())
+                AND approval_status = 'draft'
+            )
+        )
+    )
+    WITH CHECK (
+        organization_id IN (SELECT public.get_user_org_ids())
+        AND (
+            public.has_org_role(organization_id, ARRAY['admin', 'manager'])
+            OR approval_status = 'draft'
+        )
+    );
+
+DROP POLICY IF EXISTS "Managers and admins delete knowledge items" ON public.knowledge_items;
+CREATE POLICY "Managers and admins delete knowledge items"
+    ON public.knowledge_items FOR DELETE
+    TO authenticated
+    USING (
+        organization_id IN (SELECT public.get_user_org_ids())
+        AND public.has_org_role(organization_id, ARRAY['admin', 'manager'])
+    );
+
+DROP POLICY IF EXISTS "Members view org knowledge versions" ON public.knowledge_versions;
+CREATE POLICY "Members view org knowledge versions"
+    ON public.knowledge_versions FOR SELECT
+    TO authenticated
+    USING (organization_id IN (SELECT public.get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert org knowledge versions" ON public.knowledge_versions;
+CREATE POLICY "Members insert org knowledge versions"
+    ON public.knowledge_versions FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        organization_id IN (SELECT public.get_user_org_ids())
+        AND created_by = auth.uid()
+    );
+
+-- ============================================================================
+-- 4. WHATSAPP DRAFT CHANNEL & KNOWLEDGE CITATIONS ON EMAIL DRAFTS
+-- ============================================================================
+
+-- Allow recipient_email to be null for phone/WhatsApp-only contacts while keeping length check when present
+ALTER TABLE public.email_drafts ALTER COLUMN recipient_email DROP NOT NULL;
+
+DO $$
+DECLARE
+    con_name TEXT;
+BEGIN
+    SELECT c.conname INTO con_name
+    FROM pg_constraint c
+    WHERE c.conrelid = 'public.email_drafts'::regclass
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) ILIKE '%recipient_email%';
+
+    IF con_name IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE public.email_drafts DROP CONSTRAINT %I', con_name);
+    END IF;
+END $$;
+
+ALTER TABLE public.email_drafts
+    ADD CONSTRAINT email_drafts_recipient_email_check
+    CHECK (recipient_email IS NULL OR char_length(trim(recipient_email)) >= 3);
+
+ALTER TABLE public.email_drafts
+    ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'email'
+        CHECK (channel IN ('email', 'whatsapp')),
+    ADD COLUMN IF NOT EXISTS recipient_phone TEXT,
+    ADD COLUMN IF NOT EXISTS whatsapp_body TEXT,
+    ADD COLUMN IF NOT EXISTS referenced_knowledge_items JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Extend activity events enum to allow WhatsApp copy/open audit logging
+DO $$
+DECLARE
+    con_name TEXT;
+BEGIN
+    SELECT c.conname INTO con_name
+    FROM pg_constraint c
+    WHERE c.conrelid = 'public.email_activity_events'::regclass
+      AND c.contype = 'c'
+      AND pg_get_constraintdef(c.oid) ILIKE '%event_type%';
+
+    IF con_name IS NOT NULL THEN
+        EXECUTE format('ALTER TABLE public.email_activity_events DROP CONSTRAINT %I', con_name);
+    END IF;
+END $$;
+
+ALTER TABLE public.email_activity_events
+    ADD CONSTRAINT email_activity_events_event_type_check
+    CHECK (event_type IN (
+        'created',
+        'edited',
+        'regenerated',
+        'manually_marked_sent',
+        'manually_recorded_reply',
+        'archived',
+        'whatsapp_copied',
+        'whatsapp_opened'
+    ));
+
+-- Ensure authenticated role can access newly created tables
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.knowledge_items TO authenticated;
+GRANT SELECT, INSERT ON public.knowledge_versions TO authenticated;
+GRANT ALL ON public.knowledge_items TO service_role;
+GRANT ALL ON public.knowledge_versions TO service_role;
 

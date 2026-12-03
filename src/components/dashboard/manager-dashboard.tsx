@@ -45,7 +45,11 @@ export function ManagerDashboard({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="outline" className="text-[11px]">
-              {data.role === "admin" ? "Workspace Administrator" : "Trade Manager"}
+              {data.role === "admin"
+                ? "Workspace Administrator"
+                : data.role === "finance"
+                ? "Finance Specialist"
+                : "Trade Manager"}
             </Badge>
             <span className="text-xs text-text-muted">{organizationName}</span>
           </div>

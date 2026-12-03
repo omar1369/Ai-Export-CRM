@@ -5,6 +5,7 @@ import {
   markEmailDraftSent,
   recordEmailDraftReply,
   archiveEmailDraft,
+  recordWhatsAppDraftAction,
 } from "./email-drafts";
 import { ForbiddenError } from "@/lib/auth/authorization";
 
@@ -292,5 +293,36 @@ describe("Email Drafts Service & Manual Tracking State Transitions", () => {
       (e) => e.email_draft_id === draft.id && e.event_type === "archived"
     );
     expect(archiveEvent).toBeDefined();
+  });
+
+  it("supports WhatsApp channel generation, editing, and manual copy/open audit tracking (M0)", async () => {
+    const draft = await generateEmailDraft(orgId, emp1, {
+      contactId: "c-1",
+      channel: "whatsapp",
+    });
+
+    expect(draft.channel).toBe("whatsapp");
+    expect(draft.whatsappBody).toBeTruthy();
+
+    const edited = await saveEmailDraft(orgId, emp1, "employee", draft.id, {
+      channel: "whatsapp",
+      recipientPhone: "+971 50 555 1212",
+      whatsappBody: "Hello Marcus, please confirm port: [Specify Destination Port].",
+    });
+
+    expect(edited.recipientPhone).toBe("+971 50 555 1212");
+    expect(edited.whatsappBody).toContain("[Specify Destination Port]");
+
+    await recordWhatsAppDraftAction(
+      orgId,
+      emp1,
+      "employee",
+      draft.id,
+      "whatsapp_copied"
+    );
+    const waEvent = db.email_activity_events.find(
+      (e) => e.email_draft_id === draft.id && e.event_type === "whatsapp_copied"
+    );
+    expect(waEvent).toBeDefined();
   });
 });

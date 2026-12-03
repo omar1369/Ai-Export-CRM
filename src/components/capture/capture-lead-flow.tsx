@@ -42,7 +42,12 @@ interface DuplicateMatch {
   matchReason: string;
 }
 
-export function CaptureLeadFlow() {
+export function CaptureLeadFlow({
+  defaultFollowupHours = 24,
+}: {
+  defaultFollowupHours?: number;
+} = {}) {
+  const defaultSlaDays = Math.max(1, Math.round(defaultFollowupHours / 24));
   // Step navigation: 'capture' -> 'analyzing' -> 'review' -> 'success'
   const [step, setStep] = React.useState<"capture" | "analyzing" | "review" | "success">("capture");
 
@@ -292,7 +297,10 @@ export function CaptureLeadFlow() {
               id: `task-${idx}`,
               title: t.title,
               description: t.description || "",
-              dueDays: t.suggested_due_date_offset_days || 3,
+              dueDays:
+                t.suggested_due_date_offset_days && t.suggested_due_date_offset_days > 0
+                  ? Math.min(t.suggested_due_date_offset_days, defaultSlaDays)
+                  : defaultSlaDays,
               priority: t.priority || "medium",
               selected: true, // Selected by default for user review
             }))

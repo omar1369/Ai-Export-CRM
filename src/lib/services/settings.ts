@@ -14,6 +14,13 @@ export interface OrganizationSettingsRecord {
   businessType: string | null;
   defaultCurrency: string;
   defaultTimezone: string;
+  defaultFollowupHours: number;
+  defaultMaxDiscountPct: number;
+  defaultIncoterm: string;
+  sellerLegalName: string | null;
+  sellerTaxId: string | null;
+  sellerAddress: string | null;
+  sellerBankDetails: string | null;
   featureFlags: Record<string, unknown>;
   updatedAt: string;
 }
@@ -57,7 +64,9 @@ export async function getOrganizationSettings(orgId: string): Promise<Organizati
   // 2. Fetch or initialize settings
   const { data: settings } = await supabase
     .from("organization_settings")
-    .select("default_currency, default_timezone, feature_flags, updated_at")
+    .select(
+      "default_currency, default_timezone, default_followup_hours, default_max_discount_pct, default_incoterm, seller_legal_name, seller_tax_id, seller_address, seller_bank_details, feature_flags, updated_at"
+    )
     .eq("organization_id", orgId)
     .maybeSingle();
 
@@ -68,6 +77,19 @@ export async function getOrganizationSettings(orgId: string): Promise<Organizati
     businessType: org.business_type ? String(org.business_type) : null,
     defaultCurrency: settings?.default_currency || "USD",
     defaultTimezone: settings?.default_timezone || "UTC",
+    defaultFollowupHours:
+      settings?.default_followup_hours !== undefined && settings?.default_followup_hours !== null
+        ? Number(settings.default_followup_hours)
+        : 24,
+    defaultMaxDiscountPct:
+      settings?.default_max_discount_pct !== undefined && settings?.default_max_discount_pct !== null
+        ? Number(settings.default_max_discount_pct)
+        : 10,
+    defaultIncoterm: settings?.default_incoterm || "FOB",
+    sellerLegalName: settings?.seller_legal_name ? String(settings.seller_legal_name) : null,
+    sellerTaxId: settings?.seller_tax_id ? String(settings.seller_tax_id) : null,
+    sellerAddress: settings?.seller_address ? String(settings.seller_address) : null,
+    sellerBankDetails: settings?.seller_bank_details ? String(settings.seller_bank_details) : null,
     featureFlags: (settings?.feature_flags as Record<string, unknown>) || {},
     updatedAt: settings?.updated_at || new Date().toISOString(),
   };
@@ -102,8 +124,15 @@ export async function updateOrganizationSettings(
   const { error: settingsError } = await adminClient.from("organization_settings").upsert(
     {
       organization_id: orgId,
-      default_currency: input.default_currency.trim().toUpperCase(),
-      default_timezone: input.default_timezone.trim(),
+      default_currency: (input.default_currency || "USD").trim().toUpperCase(),
+      default_timezone: (input.default_timezone || "UTC").trim(),
+      default_followup_hours: input.default_followup_hours ?? 24,
+      default_max_discount_pct: input.default_max_discount_pct ?? 10,
+      default_incoterm: (input.default_incoterm || "FOB").trim().toUpperCase(),
+      seller_legal_name: input.seller_legal_name?.trim() || null,
+      seller_tax_id: input.seller_tax_id?.trim() || null,
+      seller_address: input.seller_address?.trim() || null,
+      seller_bank_details: input.seller_bank_details?.trim() || null,
       updated_at: now,
     },
     { onConflict: "organization_id" }

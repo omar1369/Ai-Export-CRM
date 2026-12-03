@@ -196,3 +196,25 @@ export function getTimezoneDayBounds(
     endIso: new Date(endUtcMs).toISOString(),
   };
 }
+
+/**
+ * Computes an exact UTC ISO deadline from a reference timestamp plus configurable SLA hours
+ * (e.g., 24h post-meeting follow-up rule).
+ */
+export function computeSlaDeadlineIso(
+  followupHours: number = 24,
+  referenceDate: Date = new Date()
+): string {
+  const safeHours = Math.min(720, Math.max(1, Math.round(followupHours) || 24));
+  return new Date(referenceDate.getTime() + safeHours * 60 * 60 * 1000).toISOString();
+}
+
+export function formatSlaWindowLabel(followupHours: number = 24): string {
+  const safeHours = Math.min(720, Math.max(1, Math.round(followupHours) || 24));
+  if (safeHours < 24) return `${safeHours} hours`;
+  const days = safeHours / 24;
+  if (Number.isInteger(days)) {
+    return `${safeHours}h (${days} ${days === 1 ? "day" : "days"})`;
+  }
+  return `${safeHours}h`;
+}

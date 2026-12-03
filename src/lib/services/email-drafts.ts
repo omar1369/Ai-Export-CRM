@@ -2,8 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import { Role, ForbiddenError } from "@/lib/auth/authorization";
 import { EmailDraftV1 } from "@/lib/ai/schemas";
 import { generateGroundedEmailDraftWithGemini } from "@/lib/ai/gemini";
+import { ApprovedAiKnowledgeItem, getApprovedKnowledgeForAi } from "@/lib/services/knowledge";
 
 export type EmailDraftStatus = "draft" | "ready" | "manually_sent" | "reply_recorded" | "archived";
+export type DraftChannel = "email" | "whatsapp";
+
+export interface ReferencedKnowledgeCitation {
+  id: string;
+  title: string;
+  category: string;
+  version: number;
+  skuCode: string | null;
+}
 
 export interface EmailDraftItem {
   id: string;
@@ -15,10 +25,13 @@ export interface EmailDraftItem {
   interactionId: string | null;
   createdBy: string;
   ownerUserId: string;
+  channel: DraftChannel;
   recipientEmail: string;
   recipientName: string | null;
+  recipientPhone: string | null;
   subject: string;
   body: string;
+  whatsappBody: string | null;
   status: EmailDraftStatus;
   manuallySentAt: string | null;
   replyRecordedAt: string | null;
@@ -26,6 +39,7 @@ export interface EmailDraftItem {
   version: number;
   aiGenerated: boolean;
   antiHallucinationPlaceholders: string[];
+  referencedKnowledgeItems: ReferencedKnowledgeCitation[];
   createdAt: string;
   updatedAt: string;
 }
@@ -43,7 +57,15 @@ export interface EmailDraftVersion {
 export interface EmailActivityEvent {
   id: string;
   emailDraftId: string;
-  eventType: "created" | "edited" | "regenerated" | "manually_marked_sent" | "manually_recorded_reply" | "archived";
+  eventType:
+    | "created"
+    | "edited"
+    | "regenerated"
+    | "manually_marked_sent"
+    | "manually_recorded_reply"
+    | "archived"
+    | "whatsapp_copied"
+    | "whatsapp_opened";
   actorId: string;
   notes: string | null;
   createdAt: string;
@@ -58,6 +80,7 @@ export interface GenerateEmailDraftInput {
   contactId: string;
   interactionId?: string | null;
   dealId?: string | null;
+  channel?: DraftChannel;
   tone?: "formal" | "semi_formal" | "friendly_commercial";
   customInstructions?: string | null;
 }
@@ -65,13 +88,37 @@ export interface GenerateEmailDraftInput {
 export interface SaveEmailDraftInput {
   subject?: string;
   body?: string;
-  recipientEmail?: string;
+  recipientEmail?: string | null;
   recipientName?: string | null;
+  recipientPhone?: string | null;
+  whatsappBody?: string | null;
+  channel?: DraftChannel;
   status?: EmailDraftStatus;
 }
 
+function formatWhatsAppFallback({
+  contactName,
+  exhibitionName,
+  productName,
+  approvedKnowledge,
+}: {
+  contactName: string;
+  exhibitionName?: string | null;
+  productName?: string | null;
+  approvedKnowledge?: ApprovedAiKnowledgeItem[];
+}): string {
+  const certs = (approvedKnowledge || [])
+    .filter((k) => k.category === "certificate")
+    .map((k) => k.title)
+    .slice(0, 3);
+  const certLine = certs.length > 0 ? `\nApproved Certifications: ${certs.join(", ")}` : "";
+
+  return `Hello ${contactName},\nThank you for meeting with us${exhibitionName ? ` at ${exhibitionName}` : ""} regarding ${productName || "our export products"}.\n\nTo prepare your formal quotation, please confirm:\n- [Specify Destination Port & Incoterm]\n- [Specify Target Quantity / Packaging]${certLine}\n\nBest regards,\nExport Sales Team`;
+}
+
 /**
- * Helper to build the prompt for OpenAI containing strictly approved CRM facts.
+ * Helper to build the prompt containing strictly approved CRM facts and
+ * non-expired, buyer-safe Approved Company Knowledge.
  */
 function buildEmailDraftPrompt(facts: {
   contactName: string;
@@ -90,11 +137,22 @@ function buildEmailDraftPrompt(facts: {
     targetPrice?: string | null;
     commercialRequests?: string[];
   } | null;
+  approvedKnowledge?: ApprovedAiKnowledgeItem[];
   tone?: string;
   customInstructions?: string | null;
 }) {
+  const knowledgeBlock =
+    facts.approvedKnowledge && facts.approvedKnowledge.length > 0
+      ? facts.approvedKnowledge
+          .map(
+            (k) =>
+              `- [v${k.version} | ${k.category}${k.skuCode ? ` | SKU:${k.skuCode}` : ""}] ${k.title}: ${k.content}`
+          )
+          .join("\n")
+      : "No approved company knowledge records currently published.";
+
   return `You are an expert international trade export sales executive assistant.
-Write a professional B2B follow-up email grounded STRICTLY and EXCLUSIVELY in the following verified CRM facts:
+Write a professional B2B follow-up email AND a concise mobile-friendly 'whatsapp_message' grounded STRICTLY and EXCLUSIVELY in the verified CRM facts and approved company knowledge below:
 
 <verified_crm_facts>
 Recipient Name: ${facts.contactName}
@@ -118,15 +176,19 @@ ${
 }
 </verified_crm_facts>
 
+<approved_company_knowledge>
+${knowledgeBlock}
+</approved_company_knowledge>
+
 Desired Tone: ${facts.tone || "formal"}
 Additional Employee Guidance: ${facts.customInstructions || "None provided"}
 
 CRITICAL ANTI-HALLUCINATION & SECURITY RULES:
-1. NEVER fabricate or invent unit prices, inventory stock availability, production lead times, shipping schedules, payment terms (LC, TT), or certifications (Halal, ISO, BRC, Kosher) that are NOT explicitly stated in the verified facts above.
-2. If quotation, delivery time, or technical specs were requested but no exact numbers are in the verified facts, you MUST insert an explicit uppercase bracketed placeholder for the sales team to complete before sending:
+1. NEVER fabricate or invent unit prices, inventory stock availability, production lead times, shipping schedules, payment terms (LC, TT), or certifications that are NOT explicitly stated in <verified_crm_facts> or <approved_company_knowledge>.
+2. If quotation, delivery time, or technical specs were requested but no exact numbers are present above, you MUST insert an explicit uppercase bracketed placeholder for the sales team to complete before sending:
    e.g. [Specify Price per Metric Ton / Container FOB Port], [Specify Production Lead Time in Days/Weeks], [Attach Formal Quotation PDF], [Specify Payment Terms].
-3. Format the email with a clear commercial subject line, appropriate cultural greeting, structured concise body paragraphs, professional closing, and list all placeholders used in the 'anti_hallucination_placeholders' array.
-4. Do NOT attempt to send the email. This is an internal CRM draft for human review only.`;
+3. Format the email with a clear commercial subject line, appropriate cultural greeting, structured concise body paragraphs, professional closing, populate 'whatsapp_message' with a crisp WhatsApp-ready version preserving any needed [Placeholders], and list all placeholders used in the 'anti_hallucination_placeholders' array.
+4. Do NOT attempt to send any email or WhatsApp message. This is an internal CRM draft for human review only.`;
 }
 
 /**
@@ -148,6 +210,7 @@ export async function generateEmailDraft(
       full_name,
       job_title,
       email,
+      phone,
       country_code,
       exhibition_name,
       external_companies (
@@ -211,7 +274,15 @@ export async function generateEmailDraft(
       }
     : null;
 
-  // 4. Call Gemini Interactions API or generate safe grounded template
+  // 4. Fetch Approved, Non-Expired, Buyer-Safe Company Knowledge (never internal_only)
+  let approvedKnowledge: ApprovedAiKnowledgeItem[] = [];
+  try {
+    approvedKnowledge = await getApprovedKnowledgeForAi(orgId);
+  } catch {
+    approvedKnowledge = [];
+  }
+
+  // 5. Call Gemini Interactions API or generate safe grounded template
   let structuredDraft: EmailDraftV1;
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
@@ -227,23 +298,54 @@ export async function generateEmailDraft(
         interactionDate,
         rawNotesSummary: interactionNotes,
         buyerRequirements: reqObj,
+        approvedKnowledge,
         tone: input.tone,
         customInstructions: input.customInstructions,
       });
 
       const generated = await generateGroundedEmailDraftWithGemini(prompt);
-      structuredDraft = generated || createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
+      structuredDraft =
+        generated ||
+        createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj, approvedKnowledge);
     } catch (aiErr) {
       console.warn("AI Email Draft API call failed, falling back to grounded template:", aiErr);
-      structuredDraft = createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
+      structuredDraft = createGroundedFallbackDraft(
+        contact,
+        comp?.name,
+        exhibition,
+        reqObj,
+        approvedKnowledge
+      );
     }
   } else {
     // Grounded fallback template when GEMINI_API_KEY is omitted (e.g. test environment)
-    structuredDraft = createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
+    structuredDraft = createGroundedFallbackDraft(
+      contact,
+      comp?.name,
+      exhibition,
+      reqObj,
+      approvedKnowledge
+    );
   }
 
-  // 5. Persist to database
+  // 6. Persist to database
   const fullBody = `${structuredDraft.greeting}\n\n${structuredDraft.body}\n\n${structuredDraft.closing}`;
+  const whatsappText =
+    structuredDraft.whatsapp_message?.trim() ||
+    formatWhatsAppFallback({
+      contactName: contact.full_name,
+      exhibitionName: exhibition,
+      productName: reqObj?.productName,
+      approvedKnowledge,
+    });
+  const citations: ReferencedKnowledgeCitation[] = approvedKnowledge.map((k) => ({
+    id: k.id,
+    title: k.title,
+    category: k.category,
+    version: k.version,
+    skuCode: k.skuCode,
+  }));
+
   const { data: draftRecord, error: insertError } = await supabase
     .from("email_drafts")
     .insert({
@@ -253,14 +355,18 @@ export async function generateEmailDraft(
       contact_id: input.contactId,
       deal_id: input.dealId || null,
       interaction_id: input.interactionId || null,
-      recipient_email: structuredDraft.recipient_email,
+      channel: input.channel || "email",
+      recipient_email: contact.email ? structuredDraft.recipient_email : contact.email || structuredDraft.recipient_email,
       recipient_name: structuredDraft.recipient_name,
+      recipient_phone: (contact as { phone?: string | null }).phone || null,
       subject: structuredDraft.subject,
       body: fullBody,
+      whatsapp_body: whatsappText,
       status: "ready",
       version: 1,
       ai_generated: true,
       anti_hallucination_placeholders: structuredDraft.anti_hallucination_placeholders,
+      referenced_knowledge_items: citations,
     })
     .select("id")
     .single();
@@ -297,7 +403,8 @@ function createGroundedFallbackDraft(
   contact: { full_name: string; email?: string | null; job_title?: string | null },
   companyName?: string | null,
   exhibitionName?: string | null,
-  reqObj?: { productName?: string | null; packaging?: string | null } | null
+  reqObj?: { productName?: string | null; packaging?: string | null } | null,
+  approvedKnowledge?: ApprovedAiKnowledgeItem[]
 ): EmailDraftV1 {
   const contextSubject = exhibitionName ? `Following up on our meeting at ${exhibitionName}` : "Following up on our export partnership";
   const placeholders = [
@@ -305,6 +412,14 @@ function createGroundedFallbackDraft(
     "[Specify Lead Time in Weeks]",
     "[Attach Formal Price Quotation PDF]",
   ];
+  const approvedCerts = (approvedKnowledge || [])
+    .filter((k) => k.category === "certificate")
+    .map((k) => k.title)
+    .slice(0, 3);
+  const certSentence =
+    approvedCerts.length > 0
+      ? `\n- Approved Compliance & Certifications: ${approvedCerts.join(", ")}`
+      : "";
 
   return {
     schema_version: "1.0.0",
@@ -312,8 +427,14 @@ function createGroundedFallbackDraft(
     recipient_email: contact.email || "partner@exportbuyer.com",
     subject: `${contextSubject} — ${companyName || "Export Inquiry"}`,
     greeting: `Dear ${contact.full_name},`,
-    body: `Thank you for taking the time to meet and discuss opportunities regarding our export products${exhibitionName ? ` during ${exhibitionName}` : ""}.\n\nWe noted your interest in ${reqObj?.productName || "our commercial range"}${reqObj?.packaging ? ` with ${reqObj.packaging}` : ""}.\n\nAs agreed, we have prepared our product specifications. Please find our pricing and shipping terms details below:\n- Pricing: [Attach Formal Price Quotation PDF]\n- Incoterms: [Specify Delivery Incoterms & Destination Port]\n- Estimated Lead Time: [Specify Lead Time in Weeks]\n\nPlease let us know if you require product samples or further laboratory certifications.`,
+    body: `Thank you for taking the time to meet and discuss opportunities regarding our export products${exhibitionName ? ` during ${exhibitionName}` : ""}.\n\nWe noted your interest in ${reqObj?.productName || "our commercial range"}${reqObj?.packaging ? ` with ${reqObj.packaging}` : ""}.\n\nAs agreed, we have prepared our product specifications. Please find our pricing and shipping terms details below:\n- Pricing: [Attach Formal Price Quotation PDF]\n- Incoterms: [Specify Delivery Incoterms & Destination Port]\n- Estimated Lead Time: [Specify Lead Time in Weeks]${certSentence}\n\nPlease let us know if you require product samples or further documentation.`,
     closing: `Best regards,\n\nExport Sales Team`,
+    whatsapp_message: formatWhatsAppFallback({
+      contactName: contact.full_name,
+      exhibitionName,
+      productName: reqObj?.productName,
+      approvedKnowledge,
+    }),
     referenced_crm_records: {
       exhibition_name: exhibitionName || null,
     },
@@ -351,10 +472,13 @@ export async function listEmailDrafts(
       interaction_id,
       created_by,
       owner_user_id,
+      channel,
       recipient_email,
       recipient_name,
+      recipient_phone,
       subject,
       body,
+      whatsapp_body,
       status,
       manually_sent_at,
       reply_recorded_at,
@@ -362,6 +486,7 @@ export async function listEmailDrafts(
       version,
       ai_generated,
       anti_hallucination_placeholders,
+      referenced_knowledge_items,
       created_at,
       updated_at,
       contacts (
@@ -413,10 +538,13 @@ export async function listEmailDrafts(
       interactionId: d.interaction_id ? String(d.interaction_id) : null,
       createdBy: String(d.created_by),
       ownerUserId: String(d.owner_user_id),
-      recipientEmail: String(d.recipient_email),
+      channel: (d.channel as DraftChannel) || "email",
+      recipientEmail: d.recipient_email ? String(d.recipient_email) : "",
       recipientName: d.recipient_name ? String(d.recipient_name) : null,
+      recipientPhone: d.recipient_phone ? String(d.recipient_phone) : null,
       subject: String(d.subject),
       body: String(d.body),
+      whatsappBody: d.whatsapp_body ? String(d.whatsapp_body) : null,
       status: (d.status as EmailDraftStatus) || "draft",
       manuallySentAt: d.manually_sent_at ? String(d.manually_sent_at) : null,
       replyRecordedAt: d.reply_recorded_at ? String(d.reply_recorded_at) : null,
@@ -425,6 +553,9 @@ export async function listEmailDrafts(
       aiGenerated: Boolean(d.ai_generated),
       antiHallucinationPlaceholders: Array.isArray(d.anti_hallucination_placeholders)
         ? (d.anti_hallucination_placeholders as string[])
+        : [],
+      referencedKnowledgeItems: Array.isArray(d.referenced_knowledge_items)
+        ? (d.referenced_knowledge_items as ReferencedKnowledgeCitation[])
         : [],
       createdAt: String(d.created_at),
       updatedAt: String(d.updated_at),
@@ -459,10 +590,13 @@ export async function getEmailDraftById(orgId: string, draftId: string): Promise
       interaction_id,
       created_by,
       owner_user_id,
+      channel,
       recipient_email,
       recipient_name,
+      recipient_phone,
       subject,
       body,
+      whatsapp_body,
       status,
       manually_sent_at,
       reply_recorded_at,
@@ -470,11 +604,13 @@ export async function getEmailDraftById(orgId: string, draftId: string): Promise
       version,
       ai_generated,
       anti_hallucination_placeholders,
+      referenced_knowledge_items,
       created_at,
       updated_at,
       contacts (
         id,
         full_name,
+        phone,
         external_companies (
           id,
           name
@@ -506,7 +642,12 @@ export async function getEmailDraftById(orgId: string, draftId: string): Promise
     .eq("email_draft_id", draftId)
     .order("created_at", { ascending: false });
 
-  const contact = d.contacts as { id?: string; full_name?: string; external_companies?: { id?: string; name?: string } | null } | null;
+  const contact = d.contacts as {
+    id?: string;
+    full_name?: string;
+    phone?: string | null;
+    external_companies?: { id?: string; name?: string } | null;
+  } | null;
   const company = contact?.external_companies;
 
   return {
@@ -519,10 +660,17 @@ export async function getEmailDraftById(orgId: string, draftId: string): Promise
     interactionId: d.interaction_id ? String(d.interaction_id) : null,
     createdBy: String(d.created_by),
     ownerUserId: String(d.owner_user_id),
-    recipientEmail: String(d.recipient_email),
+    channel: (d.channel as DraftChannel) || "email",
+    recipientEmail: d.recipient_email ? String(d.recipient_email) : "",
     recipientName: d.recipient_name ? String(d.recipient_name) : null,
+    recipientPhone: d.recipient_phone
+      ? String(d.recipient_phone)
+      : contact?.phone
+      ? String(contact.phone)
+      : null,
     subject: String(d.subject),
     body: String(d.body),
+    whatsappBody: d.whatsapp_body ? String(d.whatsapp_body) : null,
     status: (d.status as EmailDraftStatus) || "draft",
     manuallySentAt: d.manually_sent_at ? String(d.manually_sent_at) : null,
     replyRecordedAt: d.reply_recorded_at ? String(d.reply_recorded_at) : null,
@@ -531,6 +679,9 @@ export async function getEmailDraftById(orgId: string, draftId: string): Promise
     aiGenerated: Boolean(d.ai_generated),
     antiHallucinationPlaceholders: Array.isArray(d.anti_hallucination_placeholders)
       ? (d.anti_hallucination_placeholders as string[])
+      : [],
+    referencedKnowledgeItems: Array.isArray(d.referenced_knowledge_items)
+      ? (d.referenced_knowledge_items as ReferencedKnowledgeCitation[])
       : [],
     createdAt: String(d.created_at),
     updatedAt: String(d.updated_at),
@@ -577,17 +728,29 @@ export async function saveEmailDraft(
   const nextVersion = existing.version + 1;
   const newSubject = input.subject !== undefined ? input.subject.trim() : existing.subject;
   const newBody = input.body !== undefined ? input.body : existing.body;
-  const newRecipientEmail = input.recipientEmail !== undefined ? input.recipientEmail.trim() : existing.recipientEmail;
-  const newRecipientName = input.recipientName !== undefined ? input.recipientName?.trim() || null : existing.recipientName;
+  const newRecipientEmail =
+    input.recipientEmail !== undefined
+      ? input.recipientEmail?.trim() || null
+      : existing.recipientEmail || null;
+  const newRecipientName =
+    input.recipientName !== undefined ? input.recipientName?.trim() || null : existing.recipientName;
+  const newRecipientPhone =
+    input.recipientPhone !== undefined ? input.recipientPhone?.trim() || null : existing.recipientPhone;
+  const newWhatsappBody =
+    input.whatsappBody !== undefined ? input.whatsappBody : existing.whatsappBody;
+  const newChannel = input.channel || existing.channel;
 
   // Update draft record
   const { error: updateError } = await supabase
     .from("email_drafts")
     .update({
+      channel: newChannel,
       subject: newSubject,
       body: newBody,
+      whatsapp_body: newWhatsappBody,
       recipient_email: newRecipientEmail,
       recipient_name: newRecipientName,
+      recipient_phone: newRecipientPhone,
       status: input.status || existing.status,
       version: nextVersion,
       updated_at: new Date().toISOString(),
@@ -762,4 +925,39 @@ export async function archiveEmailDraft(
     actor_id: userId,
     notes: "Email draft archived.",
   });
+}
+
+/**
+ * Logs manual WhatsApp text approval/copy or wa.me launch without reading personal chats.
+ */
+export async function recordWhatsAppDraftAction(
+  orgId: string,
+  userId: string,
+  userRole: Role,
+  draftId: string,
+  action: "whatsapp_copied" | "whatsapp_opened",
+  notes?: string
+): Promise<EmailDraftDetail> {
+  const existing = await getEmailDraftById(orgId, draftId);
+  const isManagerOrAdmin = userRole === "admin" || userRole === "manager";
+  const isOwner = existing.ownerUserId === userId || existing.createdBy === userId;
+
+  if (!isManagerOrAdmin && !isOwner) {
+    throw new ForbiddenError("You can only interact with drafts owned or created by you.");
+  }
+
+  const supabase = await createClient();
+  await supabase.from("email_activity_events").insert({
+    organization_id: orgId,
+    email_draft_id: draftId,
+    event_type: action,
+    actor_id: userId,
+    notes:
+      notes?.trim() ||
+      (action === "whatsapp_copied"
+        ? "Approved WhatsApp draft text copied to clipboard for manual send."
+        : "Opened WhatsApp click-to-chat (wa.me) draft in external app."),
+  });
+
+  return getEmailDraftById(orgId, draftId);
 }

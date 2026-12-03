@@ -10,8 +10,8 @@ interface EmailDraftPageProps {
 export async function generateMetadata({ params }: EmailDraftPageProps) {
   const { id } = await params;
   return {
-    title: `Email Draft | AI Export CRM`,
-    description: `Email draft editor and manual communication tracking for ${id}`,
+    title: `Draft Editor | Dex AI`,
+    description: `Email and WhatsApp draft editor and manual communication tracking for ${id}`,
   };
 }
 

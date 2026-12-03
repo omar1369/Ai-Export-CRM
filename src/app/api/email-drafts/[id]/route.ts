@@ -58,6 +58,9 @@ export async function PATCH(
         body: parsed.data.body,
         recipientEmail: parsed.data.recipient_email,
         recipientName: parsed.data.recipient_name,
+        recipientPhone: parsed.data.recipient_phone,
+        whatsappBody: parsed.data.whatsapp_body,
+        channel: parsed.data.channel,
         status: parsed.data.status,
       }
     );

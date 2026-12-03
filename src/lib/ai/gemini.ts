@@ -351,6 +351,7 @@ Output ONLY a valid JSON object adhering strictly to the EmailDraftV1 schema:
   "greeting": string,
   "body": string,
   "closing": string,
+  "whatsapp_message": string | null (optional concise WhatsApp-friendly version grounded strictly in the same approved facts),
   "referenced_crm_records": {
     "contact_id": string | null,
     "interaction_id": string | null,

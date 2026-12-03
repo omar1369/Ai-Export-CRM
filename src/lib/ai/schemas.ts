@@ -253,6 +253,11 @@ export const EmailDraftV1Schema = z.object({
   greeting: z.string().describe("Formal greeting appropriate for target culture."),
   body: z.string().describe("Complete draft body text formatted with standard line breaks."),
   closing: z.string().describe("Professional closing with sender placeholder."),
+  whatsapp_message: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Concise mobile WhatsApp follow-up version grounded in the exact same approved facts."),
   referenced_crm_records: z
     .object({
       contact_id: z.string().uuid().nullable().optional(),
