@@ -15,6 +15,7 @@ import {
   Building2,
   Settings,
   BookOpen,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -167,6 +168,14 @@ export function CrmMobileNav() {
           >
             <BookOpen className="h-4 w-4 text-primary" />
             <span>Knowledge Library</span>
+          </Link>
+          <Link
+            href="/app/imports"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-primary" />
+            <span>CSV Import</span>
           </Link>
           <button
             type="button"

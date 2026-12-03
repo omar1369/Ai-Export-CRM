@@ -1663,3 +1663,26 @@ Implemented Milestone M0 across database schema, server authorization, AI ground
 
 ### 3. Next Action Before Milestone M1
 - Run [20261203000008_m0_knowledge_rbac_whatsapp.sql](supabase/migrations/20261203000008_m0_knowledge_rbac_whatsapp.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M1** (`CSV Customer Import & Multi-Line Buyer Briefs`).
+
+---
+
+## Milestone M1 — Customer CSV Import Wizard, Multi-Line Buyer Briefs & Opportunity Control Strip
+
+**PHASE:** Milestone M1  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M1 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M1 across PostgreSQL schema, server services, APIs, and CRM UI:
+1. **Customer & Contact CSV Import Wizard (`/app/imports`):** Created tenant-isolated `import_batches` and `import_rows` tables (`supabase/migrations/20261203000009_m1_imports_and_buyer_briefs.sql`), RFC 4180 CSV parser/exporter (`src/lib/utils/csv.ts`), duplicate detection & commit engine (`src/lib/services/imports.ts`, `/api/imports/*`), and a 4-step wizard (`Upload CSV → Map Columns → Review & Duplicates → Import Summary`) in `src/components/imports/csv-import-wizard.tsx` with side-by-side match inspection and strict protection against silent overwrites.
+2. **Multi-Line Buyer Briefs (`/app/deals/[id]`):** Created `buyer_briefs` and `buyer_brief_items` tables with composite tenant FKs and RLS, built `src/lib/services/buyer-briefs.ts` and `/api/deals/[id]/brief`, and built `src/components/deals/buyer-brief-panel.tsx` supporting multiple SKU lines (grade, specs, packaging, pack size, units/case, label language, initial qty vs annual volume, forecast, target price), destination country + named port, shipping terms/timing, current supplier/switch reason, buying priority, missing info checklist, and Knowledge Library SKU prefill.
+3. **Sticky Opportunity Control Strip & Visual Boundary:** Upgraded `src/components/deals/deal-detail-view.tsx` with a sticky top strip surfacing **Owner**, **Current Stage**, **Next Action**, color-coded **Deadline**, **Open Gaps / Approvals**, and **Latest Update**, plus explicit separation between unconfirmed Buyer Request inputs and Company-Approved Commitments.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`36` test files, `254` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`46/46` static/dynamic routes compiled cleanly)
+
+### 3. Next Action Before Milestone M2
+- Run [20261203000009_m1_imports_and_buyer_briefs.sql](supabase/migrations/20261203000009_m1_imports_and_buyer_briefs.sql) (together with [20261203000008_m0_knowledge_rbac_whatsapp.sql](supabase/migrations/20261203000008_m0_knowledge_rbac_whatsapp.sql) if not yet run, or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M2** (`Samples, Per-Product Feedback & SLA Follow-Up Engine`).

@@ -24,10 +24,17 @@ import {
   Users,
   CheckCircle2,
   Lock,
+  Package,
 } from "lucide-react";
 import { Role } from "@/lib/auth/authorization";
 import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
 import { DealDetail } from "@/lib/services/deals";
+import { BuyerBriefRecord } from "@/lib/services/buyer-briefs";
+import {
+  ApprovedProductChoice,
+  BuyerBriefPanel,
+} from "@/components/deals/buyer-brief-panel";
+import { getTaskUrgency } from "@/lib/utils/timezone";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -38,6 +45,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 interface DealDetailViewProps {
   deal: DealDetail;
+  initialBrief?: BuyerBriefRecord | null;
+  approvedProducts?: ApprovedProductChoice[];
   currentUserId: string;
   currentUserRole: Role;
 }
@@ -61,11 +70,14 @@ const STAGE_CONFIG: Record<
 
 export function DealDetailView({
   deal: initialDeal,
+  initialBrief = null,
+  approvedProducts = [],
   currentUserId,
   currentUserRole,
 }: DealDetailViewProps) {
   const router = useRouter();
   const [deal, setDeal] = React.useState<DealDetail>(initialDeal);
+  const [brief, setBrief] = React.useState<BuyerBriefRecord | null>(initialBrief);
 
   // Permission calculation
   const isManagerOrAdmin = currentUserRole === "admin" || currentUserRole === "manager";
@@ -234,6 +246,19 @@ export function DealDetailView({
   const currentCfg = STAGE_CONFIG[deal.stage];
   const CurrentIcon = currentCfg.icon;
 
+  // Control Strip derived values
+  const nextPendingTask = deal.tasks.find((t) => t.status !== "completed" && t.status !== "cancelled");
+  const controlNextAction =
+    brief?.nextAction || nextPendingTask?.title || "Complete Buyer Brief & define next step";
+  const controlDeadlineIso = brief?.nextActionDueAt || nextPendingTask?.dueAt || null;
+  const controlUrgency = controlDeadlineIso ? getTaskUrgency(controlDeadlineIso, "UTC") : "no_due_date";
+  const outstandingGapsCount = brief?.missingInfo.length ?? 0;
+  const latestUpdateIso =
+    [deal.updatedAt, brief?.updatedAt, deal.stageHistory[0]?.createdAt]
+      .filter((x): x is string => Boolean(x))
+      .sort()
+      .reverse()[0] || deal.updatedAt;
+
   return (
     <div className="space-y-6">
       {/* Top Breadcrumb & Navigation */}
@@ -248,6 +273,62 @@ export function DealDetailView({
         <span>/</span>
         <span className="text-foreground truncate max-w-xs">{deal.name}</span>
       </div>
+
+      {/* Sticky Top Opportunity Control Strip */}
+      <Card className="sticky top-16 z-20 px-4 py-3 border-primary/25 bg-surface/95 backdrop-blur shadow-sm">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs items-center">
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">Owner</span>
+            <span className="font-semibold text-text-primary truncate block">
+              {deal.ownerName || "Unassigned"}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">Current Stage</span>
+            <Badge variant={currentCfg.badgeVariant} className="text-[10px] mt-0.5">
+              {deal.stageLabel}
+            </Badge>
+          </div>
+          <div className="col-span-2 md:col-span-1">
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">Next Action</span>
+            <span className="font-medium text-text-primary truncate block" title={controlNextAction}>
+              {controlNextAction}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">Deadline</span>
+            {controlDeadlineIso ? (
+              <span
+                className={`font-semibold tabular-nums ${
+                  controlUrgency === "overdue"
+                    ? "text-danger"
+                    : controlUrgency === "due_today"
+                    ? "text-warning"
+                    : "text-text-primary"
+                }`}
+              >
+                {new Date(controlDeadlineIso).toLocaleDateString()}
+              </span>
+            ) : (
+              <span className="text-text-muted italic">Unscheduled</span>
+            )}
+          </div>
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">
+              Open Gaps / Approvals
+            </span>
+            <Badge variant={outstandingGapsCount > 0 ? "warning" : "success"} className="text-[10px] mt-0.5 tabular-nums">
+              {outstandingGapsCount > 0 ? `${outstandingGapsCount} Missing Info` : "Brief Complete"}
+            </Badge>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-text-muted block">Latest Update</span>
+            <span className="text-text-secondary tabular-nums">
+              {new Date(latestUpdateIso).toLocaleDateString()}
+            </span>
+          </div>
+        </div>
+      </Card>
 
       {/* Main Deal Header Card */}
       <Card className="p-6">
@@ -395,8 +476,12 @@ export function DealDetailView({
       </Card>
 
       {/* Main Tabbed Details */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+      <Tabs defaultValue="brief" className="space-y-4">
+        <TabsList className="flex flex-wrap w-full max-w-3xl h-auto gap-1">
+          <TabsTrigger value="brief" className="gap-1.5">
+            <Package className="h-3.5 w-3.5" />
+            <span>Buyer Brief ({brief?.items.length || 0})</span>
+          </TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
@@ -408,9 +493,21 @@ export function DealDetailView({
           </TabsTrigger>
           <TabsTrigger value="requirements" className="gap-1.5">
             <FileText className="h-3.5 w-3.5" />
-            <span>Requirements ({deal.buyerRequirements.length})</span>
+            <span>Captured Notes ({deal.buyerRequirements.length})</span>
           </TabsTrigger>
         </TabsList>
+
+        {/* TAB 0: MULTI-LINE BUYER BRIEF */}
+        <TabsContent value="brief" className="space-y-6">
+          <BuyerBriefPanel
+            dealId={deal.id}
+            initialBrief={brief}
+            defaultCurrency={deal.currencyCode}
+            canEdit={canEdit}
+            approvedProducts={approvedProducts}
+            onBriefSaved={(saved) => setBrief(saved)}
+          />
+        </TabsContent>
 
         {/* TAB 1: OVERVIEW */}
         <TabsContent value="overview" className="space-y-6">

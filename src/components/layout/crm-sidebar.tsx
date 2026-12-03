@@ -19,6 +19,7 @@ import {
   Shield,
   LogOut,
   BookOpen,
+  FileSpreadsheet,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ const mainNavItems: NavItem[] = [
   { title: "Dashboard", href: "/app", icon: LayoutDashboard },
   { title: "Quick Capture", href: "/app/capture/new", icon: Camera, badge: "60s" },
   { title: "Contacts", href: "/app/contacts", icon: Users },
+  { title: "CSV Import", href: "/app/imports", icon: FileSpreadsheet },
   { title: "Companies", href: "/app/companies", icon: Building2 },
   { title: "Interactions", href: "/app/interactions", icon: CalendarCheck2 },
   { title: "Follow-ups", href: "/app/follow-ups", icon: CheckSquare },

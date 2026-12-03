@@ -13,6 +13,7 @@ import {
   Plus,
   Eye,
   SlidersHorizontal,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,13 @@ export function ContactsListView({
         </form>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/app/imports"
+            className="inline-flex items-center justify-center whitespace-nowrap rounded-button text-sm font-medium transition-colors duration-fast border border-border bg-surface text-text-primary hover:bg-surface-muted h-10 px-3.5 py-2 select-none"
+          >
+            <FileSpreadsheet className="h-4 w-4 mr-1.5 text-primary" />
+            Import CSV
+          </Link>
           <Link
             href="/app/capture/new"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-button text-sm font-medium transition-colors duration-fast bg-primary text-primary-foreground hover:bg-primary-hover h-10 px-4 py-2 select-none"
