@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { TaskItem, TaskStatus } from "@/lib/services/tasks";
 import { EmailDraftItem } from "@/lib/services/email-drafts";
+import { FollowUpOperationalAlerts } from "@/lib/services/follow-ups";
 import { Role } from "@/lib/auth/authorization";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +44,7 @@ interface FollowUpsViewProps {
   currentUserId: string;
   currentUserRole?: Role;
   defaultFollowupHours?: number;
+  operationalAlerts?: FollowUpOperationalAlerts;
 }
 
 export function FollowUpsView({
@@ -54,6 +56,7 @@ export function FollowUpsView({
   counts: initialCounts,
   currentUserRole = "employee",
   defaultFollowupHours = 24,
+  operationalAlerts = { slaAlerts: [], incompleteBriefs: [], activeSamples: [] },
 }: FollowUpsViewProps) {
   const [dueToday, setDueToday] = React.useState<TaskItem[]>(initialDueToday);
   const [overdue, setOverdue] = React.useState<TaskItem[]>(initialOverdue);
@@ -231,12 +234,21 @@ export function FollowUpsView({
 
       {/* Tabs */}
       <Tabs defaultValue="today" className="space-y-4">
-        <TabsList className="bg-surface-muted/50 p-1 border border-border">
+        <TabsList className="bg-surface-muted/50 p-1 border border-border flex flex-wrap h-auto gap-1">
           <TabsTrigger value="today" className="text-xs">
             Due Today ({counts.dueToday})
           </TabsTrigger>
           <TabsTrigger value="overdue" className="text-xs">
             Overdue ({counts.overdue})
+          </TabsTrigger>
+          <TabsTrigger value="sla" className="text-xs">
+            SLA Alerts ({operationalAlerts.slaAlerts.length})
+          </TabsTrigger>
+          <TabsTrigger value="briefs" className="text-xs">
+            Incomplete Briefs ({operationalAlerts.incompleteBriefs.length})
+          </TabsTrigger>
+          <TabsTrigger value="samples" className="text-xs">
+            Sample Queue ({operationalAlerts.activeSamples.length})
           </TabsTrigger>
           <TabsTrigger value="awaiting" className="text-xs">
             Awaiting Response ({counts.awaitingReply})
@@ -424,6 +436,145 @@ export function FollowUpsView({
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline px-3 py-1.5 rounded border border-primary/30 hover:bg-primary/5 shrink-0"
                   >
                     Open Draft &rarr;
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* 6. Post-Meeting SLA Alerts Tab */}
+        <TabsContent value="sla" className="space-y-3">
+          {operationalAlerts.slaAlerts.length === 0 ? (
+            <EmptyState
+              title="All Leads Followed Up Within SLA"
+              description={`No recent leads are awaiting initial follow-up past your ${defaultFollowupHours}h target.`}
+              icon={<Clock className="h-6 w-6 text-success" />}
+            />
+          ) : (
+            <div className="space-y-2">
+              {operationalAlerts.slaAlerts.map((alert) => (
+                <Card
+                  key={alert.contactId}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-border"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={alert.isBreached ? "danger" : "warning"} className="text-[10px]">
+                        {alert.isBreached ? `SLA Breached (${alert.hoursElapsed}h)` : `${alert.hoursElapsed}h elapsed`}
+                      </Badge>
+                      <span className="text-[11px] text-text-muted tabular-nums">
+                        SLA Deadline: {new Date(alert.slaDeadlineAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <h4 className="font-semibold text-xs text-text-primary">
+                      {alert.contactName}
+                      {alert.companyName ? ` (${alert.companyName})` : ""}
+                    </h4>
+                  </div>
+                  <Link
+                    href={`/app/contacts/${alert.contactId}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+                  >
+                    Open Contact &amp; Draft Follow-up &rarr;
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* 7. Incomplete Buyer Briefs Tab */}
+        <TabsContent value="briefs" className="space-y-3">
+          {operationalAlerts.incompleteBriefs.length === 0 ? (
+            <EmptyState
+              title="All Active Briefs Complete"
+              description="Every active pipeline opportunity has a structured Buyer Brief with zero unresolved missing-info gaps."
+              icon={<CheckSquare className="h-6 w-6 text-success" />}
+            />
+          ) : (
+            <div className="space-y-2">
+              {operationalAlerts.incompleteBriefs.map((b) => (
+                <Card
+                  key={b.dealId}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-border"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="warning" className="text-[10px]">
+                        {b.issueType.replace(/_/g, " ")}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px]">
+                        {b.stageLabel}
+                      </Badge>
+                      {b.ownerName && (
+                        <span className="text-[11px] text-text-muted">Owner: {b.ownerName}</span>
+                      )}
+                    </div>
+                    <h4 className="font-semibold text-xs text-text-primary">{b.dealName}</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {b.missingInfo.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[10px] px-2 py-0.5 rounded bg-warning/10 text-warning border border-warning/30"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/app/deals/${b.dealId}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+                  >
+                    Complete Brief &rarr;
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* 8. Active Sample Dispatch & Feedback Queue */}
+        <TabsContent value="samples" className="space-y-3">
+          {operationalAlerts.activeSamples.length === 0 ? (
+            <EmptyState
+              title="No Open Sample Dispatches or Pending Feedback"
+              description="All active export sample dispatches have been completed or closed."
+              icon={<CalendarCheck2 className="h-6 w-6 text-success" />}
+            />
+          ) : (
+            <div className="space-y-2">
+              {operationalAlerts.activeSamples.map((s) => (
+                <Card
+                  key={s.id}
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-border"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-primary">{s.referenceCode}</span>
+                      <Badge variant="info" className="text-[10px]">
+                        {s.statusLabel}
+                      </Badge>
+                      {s.trackingNumber && (
+                        <span className="text-[11px] font-mono text-text-muted">
+                          Tracking: {s.trackingNumber}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-semibold text-xs text-text-primary">
+                      {s.recipientName} {s.recipientCompany ? `(${s.recipientCompany})` : ""}
+                      {s.dealName ? ` — ${s.dealName}` : ""}
+                    </h4>
+                    {s.nextAction && (
+                      <p className="text-[11px] text-text-secondary">Next Action: {s.nextAction}</p>
+                    )}
+                  </div>
+                  <Link
+                    href={`/app/samples/${s.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline shrink-0"
+                  >
+                    Open Sample &rarr;
                   </Link>
                 </Card>
               ))}

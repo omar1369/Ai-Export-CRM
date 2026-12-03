@@ -25,11 +25,14 @@ import {
   CheckCircle2,
   Lock,
   Package,
+  PackageCheck,
+  ExternalLink,
 } from "lucide-react";
 import { Role } from "@/lib/auth/authorization";
 import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
 import { DealDetail } from "@/lib/services/deals";
 import { BuyerBriefRecord } from "@/lib/services/buyer-briefs";
+import { SampleRequestSummary } from "@/lib/services/samples";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -46,6 +49,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 interface DealDetailViewProps {
   deal: DealDetail;
   initialBrief?: BuyerBriefRecord | null;
+  initialSamples?: SampleRequestSummary[];
   approvedProducts?: ApprovedProductChoice[];
   currentUserId: string;
   currentUserRole: Role;
@@ -71,6 +75,7 @@ const STAGE_CONFIG: Record<
 export function DealDetailView({
   deal: initialDeal,
   initialBrief = null,
+  initialSamples = [],
   approvedProducts = [],
   currentUserId,
   currentUserRole,
@@ -482,6 +487,10 @@ export function DealDetailView({
             <Package className="h-3.5 w-3.5" />
             <span>Buyer Brief ({brief?.items.length || 0})</span>
           </TabsTrigger>
+          <TabsTrigger value="samples" className="gap-1.5">
+            <PackageCheck className="h-3.5 w-3.5" />
+            <span>Samples ({initialSamples.length})</span>
+          </TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
@@ -507,6 +516,83 @@ export function DealDetailView({
             approvedProducts={approvedProducts}
             onBriefSaved={(saved) => setBrief(saved)}
           />
+        </TabsContent>
+
+        {/* TAB 1B: LINKED SAMPLES */}
+        <TabsContent value="samples" className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Linked Sample Dispatches &amp; Feedback
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Track product samples sent for this opportunity, courier references, and buyer evaluations.
+                </p>
+              </div>
+              <Link href="/app/samples">
+                <Button size="sm" variant="outline" className="text-xs gap-1.5">
+                  <PackageCheck className="h-3.5 w-3.5" />
+                  Manage Samples Queue
+                </Button>
+              </Link>
+            </div>
+
+            {initialSamples.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No sample requests logged for this opportunity yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {initialSamples.map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3.5"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/app/samples/${s.id}`}
+                          className="font-mono font-bold text-primary hover:underline"
+                        >
+                          {s.referenceCode}
+                        </Link>
+                        <Badge variant="outline" className="text-[10px]">
+                          {s.statusLabel}
+                        </Badge>
+                        <span className="text-muted-foreground tabular-nums">
+                          {s.itemCount} {s.itemCount === 1 ? "SKU" : "SKUs"}
+                        </span>
+                      </div>
+                      <div className="text-muted-foreground">
+                        To: <span className="text-foreground font-medium">{s.recipientName}</span>
+                        {s.trackingNumber ? ` • ${s.courierProvider.toUpperCase()}: ${s.trackingNumber}` : ""}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {s.trackingUrl && (
+                        <a
+                          href={s.trackingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          Track
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      <Link href={`/app/samples/${s.id}`}>
+                        <Button size="sm" variant="outline" className="text-xs">
+                          Open Sample
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         </TabsContent>
 
         {/* TAB 1: OVERVIEW */}

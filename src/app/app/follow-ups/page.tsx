@@ -4,12 +4,13 @@ import { getAuthContext } from "@/lib/auth/authorization";
 import { getFollowUpBuckets } from "@/lib/services/tasks";
 import { listEmailDrafts } from "@/lib/services/email-drafts";
 import { getOrganizationSettings } from "@/lib/services/settings";
+import { getFollowUpOperationalAlerts } from "@/lib/services/follow-ups";
 import { FollowUpsView } from "@/components/follow-ups/follow-ups-view";
 import { CalendarCheck2 } from "lucide-react";
 
 export const metadata = constructMetadata({
   title: "Follow-up Center",
-  description: "Grouped follow-up tasks, SLA targets, overdue deadlines, and manual response tracking.",
+  description: "Grouped follow-up tasks, SLA targets, incomplete briefs, sample queues, and response tracking.",
   path: "/app/follow-ups",
   noIndex: true,
 });
@@ -23,25 +24,26 @@ export default async function FollowUpsPage() {
   const timeZone = authContext.profile.timezone || "UTC";
   const orgSettings = await getOrganizationSettings(authContext.organization.id);
 
-  // Fetch follow-up buckets
-  const taskBuckets = await getFollowUpBuckets(
-    authContext.organization.id,
-    authContext.userId,
-    timeZone
-  );
+  const [taskBuckets, awaitingReplyResult, pendingDraftsResult, operationalAlerts] =
+    await Promise.all([
+      getFollowUpBuckets(authContext.organization.id, authContext.userId, timeZone),
+      listEmailDrafts(authContext.organization.id, {
+        status: "manually_sent",
+        ownerUserId: authContext.userId,
+        limit: 50,
+      }),
+      listEmailDrafts(authContext.organization.id, {
+        ownerUserId: authContext.userId,
+        limit: 20,
+      }),
+      getFollowUpOperationalAlerts(
+        authContext.organization.id,
+        authContext.userId,
+        authContext.role,
+        orgSettings.defaultFollowupHours
+      ),
+    ]);
 
-  // Fetch email/WhatsApp drafts awaiting reply
-  const awaitingReplyResult = await listEmailDrafts(authContext.organization.id, {
-    status: "manually_sent",
-    ownerUserId: authContext.userId,
-    limit: 50,
-  });
-
-  // Fetch pending drafts
-  const pendingDraftsResult = await listEmailDrafts(authContext.organization.id, {
-    ownerUserId: authContext.userId,
-    limit: 20,
-  });
   const pendingDrafts = pendingDraftsResult.drafts.filter(
     (d) => d.status === "draft" || d.status === "ready"
   );
@@ -55,11 +57,11 @@ export default async function FollowUpsPage() {
               <CalendarCheck2 className="h-5 w-5" />
             </div>
             <h1 className="text-xl font-bold tracking-tight text-text-primary">
-              Follow-up Center
+              Follow-up & SLA Center
             </h1>
           </div>
           <p className="text-xs text-text-secondary mt-1">
-            Focus your day on due-today tasks, overdue commitments, and outbound communications awaiting reply.
+            Focus your day on due tasks, post-meeting SLA alerts, incomplete buyer briefs, and active sample queues.
           </p>
         </div>
       </div>
@@ -79,6 +81,7 @@ export default async function FollowUpsPage() {
         currentUserId={authContext.userId}
         currentUserRole={authContext.role}
         defaultFollowupHours={orgSettings.defaultFollowupHours}
+        operationalAlerts={operationalAlerts}
       />
     </div>
   );

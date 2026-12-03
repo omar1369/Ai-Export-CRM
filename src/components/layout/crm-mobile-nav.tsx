@@ -16,6 +16,7 @@ import {
   Settings,
   BookOpen,
   FileSpreadsheet,
+  PackageCheck,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -176,6 +177,14 @@ export function CrmMobileNav() {
           >
             <FileSpreadsheet className="h-4 w-4 text-primary" />
             <span>CSV Import</span>
+          </Link>
+          <Link
+            href="/app/samples"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <PackageCheck className="h-4 w-4 text-primary" />
+            <span>Samples</span>
           </Link>
           <button
             type="button"

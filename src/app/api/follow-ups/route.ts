@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getFollowUpBuckets } from "@/lib/services/tasks";
 import { listEmailDrafts } from "@/lib/services/email-drafts";
+import { getOrganizationSettings } from "@/lib/services/settings";
+import { getFollowUpOperationalAlerts } from "@/lib/services/follow-ups";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,29 +16,32 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const timeZone = searchParams.get("timeZone") || "UTC";
+    const timeZone = searchParams.get("timeZone") || authContext.profile.timezone || "UTC";
     const scope = searchParams.get("scope") || "assigned_to_me"; // or "all_team"
     const targetUserId = scope === "assigned_to_me" ? authContext.userId : undefined;
 
-    // 1. Fetch task buckets
-    const taskBuckets = await getFollowUpBuckets(
-      authContext.organization.id,
-      targetUserId,
-      timeZone
-    );
+    const orgSettings = await getOrganizationSettings(authContext.organization.id);
 
-    // 2. Fetch email drafts awaiting response (manually_sent)
-    const awaitingReplyResult = await listEmailDrafts(authContext.organization.id, {
-      status: "manually_sent",
-      ownerUserId: targetUserId,
-      limit: 50,
-    });
+    const [taskBuckets, awaitingReplyResult, pendingDraftsResult, operationalAlerts] =
+      await Promise.all([
+        getFollowUpBuckets(authContext.organization.id, targetUserId, timeZone),
+        listEmailDrafts(authContext.organization.id, {
+          status: "manually_sent",
+          ownerUserId: targetUserId,
+          limit: 50,
+        }),
+        listEmailDrafts(authContext.organization.id, {
+          ownerUserId: targetUserId,
+          limit: 20,
+        }),
+        getFollowUpOperationalAlerts(
+          authContext.organization.id,
+          authContext.userId,
+          authContext.role,
+          orgSettings.defaultFollowupHours
+        ),
+      ]);
 
-    // 3. Fetch pending drafts (ready or draft)
-    const pendingDraftsResult = await listEmailDrafts(authContext.organization.id, {
-      ownerUserId: targetUserId,
-      limit: 20,
-    });
     const draftsOnly = pendingDraftsResult.drafts.filter(
       (d) => d.status === "draft" || d.status === "ready"
     );
@@ -49,10 +54,17 @@ export async function GET(req: NextRequest) {
         recentlyCompleted: taskBuckets.recentlyCompleted,
         awaitingReply: awaitingReplyResult.drafts,
         pendingDrafts: draftsOnly,
+        slaAlerts: operationalAlerts.slaAlerts,
+        incompleteBriefs: operationalAlerts.incompleteBriefs,
+        activeSamples: operationalAlerts.activeSamples,
+        defaultFollowupHours: orgSettings.defaultFollowupHours,
         counts: {
           ...taskBuckets.counts,
           awaitingReply: awaitingReplyResult.total,
           pendingDrafts: draftsOnly.length,
+          slaAlerts: operationalAlerts.slaAlerts.length,
+          incompleteBriefs: operationalAlerts.incompleteBriefs.length,
+          activeSamples: operationalAlerts.activeSamples.length,
         },
       },
     });

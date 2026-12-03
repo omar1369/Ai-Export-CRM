@@ -1686,3 +1686,25 @@ Implemented Milestone M1 across PostgreSQL schema, server services, APIs, and CR
 
 ### 3. Next Action Before Milestone M2
 - Run [20261203000009_m1_imports_and_buyer_briefs.sql](supabase/migrations/20261203000009_m1_imports_and_buyer_briefs.sql) (together with [20261203000008_m0_knowledge_rbac_whatsapp.sql](supabase/migrations/20261203000008_m0_knowledge_rbac_whatsapp.sql) if not yet run, or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M2** (`Samples, Per-Product Feedback & SLA Follow-Up Engine`).
+
+---
+
+## Milestone M2 — Samples Dispatch Tracking, Per-Product Feedback & SLA Alert Queues
+
+**PHASE:** Milestone M2  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M2 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M2 across PostgreSQL schema, courier adapter hooks, server services, APIs, and UI:
+1. **Sample Requests, Line Items & Per-Product Buyer Feedback (`/app/samples`, `/app/samples/[id]`):** Created `sample_requests`, `sample_request_items`, and `sample_feedback` tables with tenant RLS (`supabase/migrations/20261203000010_m2_samples_and_sla_alerts.sql`), built courier URL hooks (`src/lib/integrations/courier-tracking.ts`) for DHL, FedEx, Aramex, UPS, and manual deliveries, implemented 7 sample workflow states and human-confirmed AI follow-up drafting (`src/lib/services/samples.ts`, `/api/samples/*`), and linked a **Samples** tab directly into `/app/deals/[id]`.
+2. **Configurable SLA Alerts & Operational Queues (`/app/follow-ups`):** Added `src/lib/services/follow-ups.ts` (`evaluatePostMeetingSla`, `getFollowUpOperationalAlerts`), upgraded `/api/follow-ups` and `/app/follow-ups` with **SLA Alerts**, **Incomplete Briefs**, and **Sample Queue** tabs driven by `organization_settings.default_followup_hours`.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`38` test files, `259` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`47/47` static/dynamic routes compiled cleanly)
+
+### 3. Next Action Before Milestone M3
+- Run [20261203000010_m2_samples_and_sla_alerts.sql](supabase/migrations/20261203000010_m2_samples_and_sla_alerts.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M3** (`Structured Quotation Builder, Deterministic Pricing & Artwork Approvals`).

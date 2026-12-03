@@ -4,6 +4,7 @@ import { getAuthContext } from "@/lib/auth/authorization";
 import { getDealById } from "@/lib/services/deals";
 import { getBuyerBriefByDealId } from "@/lib/services/buyer-briefs";
 import { listKnowledgeItems } from "@/lib/services/knowledge";
+import { listSampleRequests } from "@/lib/services/samples";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { DealDetailView } from "@/components/deals/deal-detail-view";
 
@@ -37,12 +38,13 @@ export default async function DealDetailPage({ params }: DealPageProps) {
   }
 
   try {
-    const [deal, brief, knowledgeItems] = await Promise.all([
+    const [deal, brief, knowledgeItems, dealSamples] = await Promise.all([
       getDealById(authContext.organization.id, id),
       getBuyerBriefByDealId(authContext.organization.id, id).catch(() => null),
       listKnowledgeItems(authContext.organization.id, {
         approvalStatus: "approved",
       }).catch(() => []),
+      listSampleRequests(authContext.organization.id, { dealId: id }).catch(() => []),
     ]);
 
     const approvedProducts = knowledgeItems
@@ -67,6 +69,7 @@ export default async function DealDetailPage({ params }: DealPageProps) {
         <DealDetailView
           deal={deal}
           initialBrief={brief}
+          initialSamples={dealSamples}
           approvedProducts={approvedProducts}
           currentUserId={authContext.userId}
           currentUserRole={authContext.role}
