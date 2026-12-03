@@ -19,14 +19,14 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: "light",
-  palette: "neutral",
+  palette: "global-trade-desk",
   setTheme: () => {},
   setPalette: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("light");
-  const [palette, setPaletteState] = useState<PaletteName>("neutral");
+  const [palette, setPaletteState] = useState<PaletteName>("global-trade-desk");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

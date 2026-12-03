@@ -23,7 +23,7 @@ import {
 export const metadata = createMarketingMetadata({
   title: "Features & Capabilities — MVP vs Future Roadmap",
   description:
-    "Explore the complete capabilities of AI Export CRM, including mobile business card capture, buyer specification structuring, and our validated future roadmap.",
+    "Explore the complete capabilities of Dex AI, including mobile business card capture, buyer specification structuring, and our validated future roadmap.",
   path: "/features",
 });
 
@@ -53,7 +53,7 @@ export default function FeaturesPage() {
               Fully designed, tested, and operational capabilities in the active platform.
             </p>
           </div>
-          <Badge variant="success">8 Core Modules</Badge>
+          <Badge variant="success">9 Core Modules</Badge>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-start">
@@ -117,7 +117,7 @@ export default function FeaturesPage() {
               </div>
               <CardTitle className="text-base">7-Stage Export Pipeline</CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Track opportunities across Lead, Initial Contact, Requirements Defined, Quotation Sent, Sample Sent, Negotiation, and Closed Won/Lost with an immutable append-only audit trail.
+                Track opportunities across New Contact, Qualified, Quotation Requested, Quotation Sent, Negotiation, Won, and Lost with an immutable append-only audit trail.
               </CardDescription>
             </CardHeader>
           </Card>

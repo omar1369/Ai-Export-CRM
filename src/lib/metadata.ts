@@ -7,9 +7,17 @@ export interface MetadataOptions {
   noIndex?: boolean;
 }
 
-const DEFAULT_TITLE = "AI Export CRM | Dedicated Relationship Desk for Export Teams";
+const DEFAULT_TITLE = "Dex AI | Dedicated Relationship Desk for Export Teams";
 const DEFAULT_DESCRIPTION =
   "Purpose-built relationship desk and lead capture platform for food, agricultural, and manufactured goods export trade teams.";
+
+function getSafeBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/$/, "");
+  }
+  return "http://localhost:3000";
+}
 
 export function constructMetadata({
   title,
@@ -17,13 +25,12 @@ export function constructMetadata({
   path = "",
   noIndex = false,
 }: MetadataOptions = {}): Metadata {
-  const formattedTitle = title
-    ? `${title} | AI Export CRM`
-    : DEFAULT_TITLE;
+  const formattedTitle = title ? `${title} | Dex AI` : DEFAULT_TITLE;
   const canonicalUrl = path || "/";
+  const baseUrl = getSafeBaseUrl();
 
   return {
-    metadataBase: new URL("https://aiexportcrm.com"),
+    metadataBase: new URL(baseUrl),
     title: formattedTitle,
     description,
     alternates: {
@@ -32,8 +39,8 @@ export function constructMetadata({
     openGraph: {
       title: formattedTitle,
       description,
-      url: `https://aiexportcrm.com${path}`,
-      siteName: "AI Export CRM",
+      url: `${baseUrl}${path}`,
+      siteName: "Dex AI",
       type: "website",
       locale: "en_US",
     },

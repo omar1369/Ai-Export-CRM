@@ -4,10 +4,14 @@ import {
   getUserProfileAndPreferences,
   getOrganizationSettings,
 } from "@/lib/services/settings";
+import {
+  getPlatformSiteContent,
+  isPlatformAdminEmail,
+} from "@/lib/services/platform-content";
 import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata = {
-  title: "Workspace Settings | AI Export CRM",
+  title: "Workspace Settings | Dex AI",
   description: "User profile, organization configurations, regional timezones, and display preferences.",
 };
 
@@ -22,6 +26,15 @@ export default async function SettingsPage() {
     authContext.email
   );
   const orgSettings = await getOrganizationSettings(authContext.organization.id);
+  const isPlatformAdmin = isPlatformAdminEmail(authContext.email);
+
+  const platformContent = isPlatformAdmin
+    ? {
+        pricing: await getPlatformSiteContent("pricing"),
+        privacy: await getPlatformSiteContent("privacy"),
+        terms: await getPlatformSiteContent("terms"),
+      }
+    : undefined;
 
   return (
     <div className="container mx-auto px-4 py-6">
@@ -29,6 +42,8 @@ export default async function SettingsPage() {
         initialProfile={profile}
         initialOrgSettings={orgSettings}
         currentUserRole={authContext.role}
+        isPlatformAdmin={isPlatformAdmin}
+        initialPlatformContent={platformContent}
       />
     </div>
   );

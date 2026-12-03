@@ -26,11 +26,12 @@ If a referenced file is missing, report it. Do not infer its contents.
 - Employees can read all contacts within their own organization but edit only contacts assigned to them.
 - Managers/admins can manage all organization contacts under the permission matrix.
 - English is the launch language; prepare architecture and styles for Arabic/RTL, but do not expose incomplete Arabic translations.
-- Use Next.js App Router, React, strict TypeScript, Tailwind, shadcn/ui, Next.js Route Handlers, Supabase PostgreSQL/Auth/Storage, user-scoped Supabase SSR sessions and PostgreSQL RLS, OpenAI API for product AI, Zod, Vitest, Playwright and Vercel unless an evidence-based change is proposed and approved.
-- Google Antigravity/Gemini is the coding tool/model. OpenAI API is the AI provider used by the finished CRM. Keep these separate.
-- The MVP does not include buyer discovery, scraping, contact enrichment, mass outreach, Gmail/Outlook synchronization or automatic email sending.
+- Use Next.js App Router, React, strict TypeScript, Tailwind, shadcn/ui, Next.js Route Handlers, Supabase PostgreSQL/Auth/Storage, user-scoped Supabase SSR sessions and PostgreSQL RLS, Google Gemini API (`@google/genai` Interactions API) for product AI, Zod, Vitest, Playwright and Vercel (approved by product owner on 2026-12-03, replacing OpenAI API as product AI provider).
+- Brand & Design: Product name is **Dex AI** using the **Global Trade Desk** visual token palette and Option 3 Maritime Port & Horizon emblem.
+- Google Antigravity is the coding assistant; `GEMINI_API_KEY` is the server-only runtime credential used by the finished CRM. Keep these separate and enforce `store: false` on interactions containing tenant customer data.
+- The MVP does not include buyer discovery, scraping, contact enrichment, mass outreach, Gmail/Outlook synchronization or automatic email sending; Post-MVP roadmap features follow approved multi-phase delivery without erasing MVP controls.
 - AI may suggest and structure information; humans approve. AI must not invent missing facts, send email, create commercial commitments or change deal stages automatically.
-- Pricing amounts, quotas, billing rules, customer logos, testimonials, response SLAs and legal claims are not approved. Do not fabricate them.
+- Pricing amounts, quotas, billing rules, customer logos, testimonials, response SLAs and legal claims are not approved unless edited by an authorized Platform Owner Admin (`PLATFORM_ADMIN_EMAILS`). Do not fabricate them.
 
 ## Engineering rules
 
@@ -41,7 +42,7 @@ If a referenced file is missing, report it. Do not infer its contents.
 5. Validate all untrusted input at server boundaries. Validate AI output against a strict schema before use.
 6. Enforce authentication, tenant isolation and role/ownership checks server-side and in RLS. UI hiding is not authorization.
 7. Use user-scoped Supabase sessions for ordinary tenant data operations. Do not use a service-role credential to bypass RLS for convenience.
-8. Never expose Supabase secret/service keys or OpenAI keys in client bundles, logs, screenshots or commits.
+8. Never expose Supabase secret/service keys or Gemini API keys (`GEMINI_API_KEY`) in client bundles, logs, screenshots or commits.
 9. Preserve original user notes and uploaded files through AI errors/retries. Never overwrite original notes with AI summaries.
 10. Do not auto-merge duplicate contacts. Show possible duplicates for human review.
 11. Do not make unsupported claims or generate fake customer data in production. Fixtures must be isolated and visibly marked.

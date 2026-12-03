@@ -4,8 +4,8 @@ import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | AI Export CRM",
-    default: "AI Export CRM — Intelligent B2B Export Relationship Platform",
+    template: "%s | Dex AI",
+    default: "Dex AI — Intelligent B2B Export Relationship Platform",
   },
   description:
     "Mobile-first business card capture, grounded AI meeting organization, and sales pipeline tracking for international export teams.",

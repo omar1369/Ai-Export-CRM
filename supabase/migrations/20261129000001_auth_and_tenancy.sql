@@ -129,6 +129,17 @@ AS $$
     );
 $$;
 
+-- Overload supporting single-role checks like has_org_role(organization_id, 'admin')
+CREATE OR REPLACE FUNCTION public.has_org_role(org_id UUID, required_role TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT public.has_org_role(org_id, ARRAY[required_role]);
+$$;
+
 -- Function: Returns caller's active role in an organization (or NULL)
 CREATE OR REPLACE FUNCTION public.get_user_role(org_id UUID)
 RETURNS TEXT

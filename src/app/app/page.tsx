@@ -20,6 +20,7 @@ export default async function DashboardPage() {
     organizationId: authContext.organization.id,
     userId: authContext.userId,
     role: authContext.role,
+    timeZone: authContext.profile.timezone,
   });
 
   if (dashboardData.role === "employee") {

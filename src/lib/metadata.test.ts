@@ -4,7 +4,7 @@ import { constructMetadata } from "./metadata";
 describe("constructMetadata", () => {
   it("generates default metadata when no options are provided", () => {
     const meta = constructMetadata();
-    expect(meta.title).toBe("AI Export CRM | Dedicated Relationship Desk for Export Teams");
+    expect(meta.title).toBe("Dex AI | Dedicated Relationship Desk for Export Teams");
     expect(meta.description).toContain("export trade teams");
     expect(meta.metadataBase).toBeDefined();
     expect((meta.openGraph as Record<string, unknown>)?.type).toBe("website");
@@ -12,7 +12,7 @@ describe("constructMetadata", () => {
 
   it("appends title suffix when custom title is provided", () => {
     const meta = constructMetadata({ title: "Custom Title" });
-    expect(meta.title).toBe("Custom Title | AI Export CRM");
+    expect(meta.title).toBe("Custom Title | Dex AI");
   });
 
   it("sets correct canonical url from path", () => {

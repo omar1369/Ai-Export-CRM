@@ -27,7 +27,7 @@ describe("Phase 10 Security: Secrets Exposure & Client Leakage Prevention", () =
   const productionSrcFiles = getAllFiles(srcDir);
 
   it("ensures no production source file exposes hardcoded live API keys or tokens", () => {
-    const liveKeyPattern = /(sk-[a-zA-Z0-9]{20,}|eyJhbGciOi[a-zA-Z0-9_-]{20,})/;
+    const liveKeyPattern = /(sk-[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|eyJhbGciOi[a-zA-Z0-9_-]{20,})/;
 
     productionSrcFiles.forEach((filePath) => {
       const content = fs.readFileSync(filePath, "utf-8");
@@ -44,7 +44,7 @@ describe("Phase 10 Security: Secrets Exposure & Client Leakage Prevention", () =
   it("ensures no NEXT_PUBLIC_ variable ever contains SERVICE_ROLE or SECRET", () => {
     productionSrcFiles.forEach((filePath) => {
       const content = fs.readFileSync(filePath, "utf-8");
-      const pattern = /NEXT_PUBLIC_[A-Z0-9_]*(SERVICE_ROLE|SECRET|OPENAI)/gi;
+      const pattern = /NEXT_PUBLIC_[A-Z0-9_]*(SERVICE_ROLE|SECRET|OPENAI|GEMINI)/gi;
       const match = content.match(pattern);
       expect(match).toBeNull();
     });
@@ -65,10 +65,10 @@ describe("Phase 10 Security: Secrets Exposure & Client Leakage Prevention", () =
           `Client component ${filePath} must not import admin client`
         ).toBe(false);
 
-        // Must not import OpenAI client directly in browser
+        // Must not import OpenAI or Gemini AI client directly in browser
         expect(
-          /from\s+["']openai["']/.test(content),
-          `Client component ${filePath} must not import OpenAI directly`
+          /from\s+["'](openai|@google\/genai)["']/.test(content),
+          `Client component ${filePath} must not import AI SDKs directly`
         ).toBe(false);
       }
     });

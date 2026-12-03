@@ -17,7 +17,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Shield,
-  Palette,
   LogOut,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
@@ -48,7 +47,6 @@ const mainNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
   { title: "Team & Seats", href: "/app/team", icon: UsersRound, adminOnly: true },
   { title: "Settings", href: "/app/settings", icon: Settings },
-  { title: "Design System", href: "/design-system", icon: Palette },
 ];
 
 interface CrmSidebarProps {
@@ -83,7 +81,7 @@ export function CrmSidebar({
     if (item.adminOnly) {
       return role === "admin";
     }
-    return role === "admin" || role === "manager";
+    return true;
   });
 
   return (

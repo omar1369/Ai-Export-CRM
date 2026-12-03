@@ -171,3 +171,28 @@ export function formatTaskDueDate(
     }).format(dueDate);
   }
 }
+
+/**
+ * Returns approximate UTC ISO bounds for the current calendar day in a given IANA timezone.
+ */
+export function getTimezoneDayBounds(
+  timeZone: string = "UTC",
+  referenceDate: Date = new Date()
+): { startIso: string; endIso: string } {
+  const safeTz = getSafeTimeZone(timeZone);
+  const { year, month, day } = getCalendarParts(referenceDate, safeTz);
+
+  // Compute exact UTC offset for target timezone at noon on target day to avoid DST ambiguity
+  const noonUtc = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  const tzNoonStr = noonUtc.toLocaleString("en-US", { timeZone: safeTz });
+  const utcNoonStr = noonUtc.toLocaleString("en-US", { timeZone: "UTC" });
+  const offsetMs = new Date(tzNoonStr).getTime() - new Date(utcNoonStr).getTime();
+
+  const startUtcMs = Date.UTC(year, month - 1, day, 0, 0, 0, 0) - offsetMs;
+  const endUtcMs = Date.UTC(year, month - 1, day, 23, 59, 59, 999) - offsetMs;
+
+  return {
+    startIso: new Date(startUtcMs).toISOString(),
+    endIso: new Date(endUtcMs).toISOString(),
+  };
+}

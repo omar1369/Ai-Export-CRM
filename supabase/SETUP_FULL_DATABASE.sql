@@ -1,0 +1,1267 @@
+﻿-- ============================================================================
+-- Dex AI — Complete Consolidated Track A Database Setup Script
+-- Safe to run in Supabase SQL Editor (creates all tables, functions, storage bucket, and RLS)
+-- ============================================================================
+
+
+-- >>> SOURCE: supabase/migrations/20261129000001_auth_and_tenancy.sql <<<
+-- ============================================================================
+-- Migration: 20261129000001_auth_and_tenancy.sql
+-- Description: Core Authentication, Multi-Tenant Model, Invitations & RLS
+-- Authors: Senior Product Architect, SaaS Engineer, Security Engineer
+-- ============================================================================
+
+-- Enable required cryptographic extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- ============================================================================
+-- 1. ORGANIZATIONS (Tenant Root Entity)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.organizations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name TEXT NOT NULL CHECK (char_length(trim(name)) >= 2),
+    slug TEXT NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9-]+$'),
+    website TEXT,
+    country_code VARCHAR(2),
+    business_type TEXT,
+    logo_path TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_organizations_slug ON public.organizations (slug);
+
+-- ============================================================================
+-- 2. ORGANIZATION SETTINGS
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.organization_settings (
+    organization_id UUID PRIMARY KEY REFERENCES public.organizations(id) ON DELETE CASCADE,
+    default_currency VARCHAR(3) NOT NULL DEFAULT 'USD',
+    default_timezone TEXT NOT NULL DEFAULT 'UTC',
+    feature_flags JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================================
+-- 3. PROFILES (Extends auth.users)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) >= 1),
+    avatar_path TEXT,
+    timezone TEXT NOT NULL DEFAULT 'UTC',
+    locale TEXT NOT NULL DEFAULT 'en',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================================
+-- 4. MEMBERSHIPS (Tenant Association & RBAC)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.memberships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'manager', 'employee')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, user_id),
+    UNIQUE (organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_memberships_user ON public.memberships (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_memberships_org_role ON public.memberships (organization_id, role);
+
+-- ============================================================================
+-- 5. INVITATIONS (Cryptographic Onboarding Tokens)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.invitations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+    email TEXT NOT NULL CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'manager', 'employee')),
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    accepted_at TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
+    invited_by UUID NOT NULL REFERENCES public.profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_invitations_lookup 
+ON public.invitations (organization_id, email, token_hash)
+WHERE accepted_at IS NULL AND revoked_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_invitations_token_hash 
+ON public.invitations (token_hash)
+WHERE accepted_at IS NULL AND revoked_at IS NULL;
+
+-- ============================================================================
+-- 6. SECURITY DEFINER HELPER FUNCTIONS
+-- ============================================================================
+
+-- Function: Returns caller's active organization IDs
+CREATE OR REPLACE FUNCTION public.get_user_org_ids()
+RETURNS SETOF UUID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT organization_id
+    FROM public.memberships
+    WHERE user_id = auth.uid()
+      AND status = 'active';
+$$;
+
+-- Function: Checks if caller holds one of the required roles in the organization
+CREATE OR REPLACE FUNCTION public.has_org_role(org_id UUID, required_roles TEXT[])
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.memberships
+        WHERE user_id = auth.uid()
+          AND organization_id = org_id
+          AND status = 'active'
+          AND role = ANY(required_roles)
+    );
+$$;
+
+-- Overload supporting single-role checks like has_org_role(organization_id, 'admin')
+CREATE OR REPLACE FUNCTION public.has_org_role(org_id UUID, required_role TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT public.has_org_role(org_id, ARRAY[required_role]);
+$$;
+
+-- Function: Returns caller's active role in an organization (or NULL)
+CREATE OR REPLACE FUNCTION public.get_user_role(org_id UUID)
+RETURNS TEXT
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT role
+    FROM public.memberships
+    WHERE user_id = auth.uid()
+      AND organization_id = org_id
+      AND status = 'active'
+    LIMIT 1;
+$$;
+
+-- Function: Checks if caller is an active member in an organization
+CREATE OR REPLACE FUNCTION public.is_org_member(org_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.memberships
+        WHERE user_id = auth.uid()
+          AND organization_id = org_id
+          AND status = 'active'
+    );
+$$;
+
+-- ============================================================================
+-- 7. AUTOMATIC USER PROFILE TRIGGER
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    user_full_name TEXT;
+BEGIN
+    user_full_name := COALESCE(
+        NEW.raw_user_meta_data->>'full_name',
+        NEW.raw_user_meta_data->>'name',
+        split_part(NEW.email, '@', 1)
+    );
+
+    INSERT INTO public.profiles (id, full_name, timezone, locale)
+    VALUES (
+        NEW.id,
+        user_full_name,
+        COALESCE(NEW.raw_user_meta_data->>'timezone', 'UTC'),
+        COALESCE(NEW.raw_user_meta_data->>'locale', 'en')
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        full_name = EXCLUDED.full_name,
+        updated_at = NOW();
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- ============================================================================
+-- 8. SAFE TRANSACTIONAL ONBOARDING RPC
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.create_organization_with_admin(
+    org_name TEXT,
+    org_slug TEXT,
+    creator_user_id UUID,
+    user_full_name TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    new_org_id UUID;
+    clean_slug TEXT;
+BEGIN
+    -- Verify creator exists in auth.users or profiles
+    IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = creator_user_id) THEN
+        RAISE EXCEPTION 'User % does not exist in authentication store', creator_user_id;
+    END IF;
+
+    -- Ensure profile exists
+    INSERT INTO public.profiles (id, full_name)
+    VALUES (creator_user_id, COALESCE(user_full_name, 'Workspace Admin'))
+    ON CONFLICT (id) DO UPDATE SET
+        full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name);
+
+    -- Format slug
+    clean_slug := lower(trim(regexp_replace(org_slug, '[^a-zA-Z0-9-]', '-', 'g')));
+
+    -- 1. Create Organization
+    INSERT INTO public.organizations (name, slug)
+    VALUES (trim(org_name), clean_slug)
+    RETURNING id INTO new_org_id;
+
+    -- 2. Create Default Organization Settings
+    INSERT INTO public.organization_settings (organization_id, default_currency, default_timezone)
+    VALUES (new_org_id, 'USD', 'UTC');
+
+    -- 3. Create Admin Membership
+    INSERT INTO public.memberships (organization_id, user_id, role, status)
+    VALUES (new_org_id, creator_user_id, 'admin', 'active');
+
+    RETURN jsonb_build_object(
+        'organization_id', new_org_id,
+        'organization_name', org_name,
+        'slug', clean_slug,
+        'role', 'admin'
+    );
+END;
+$$;
+
+-- ============================================================================
+-- 9. ROW-LEVEL SECURITY (RLS) POLICIES
+-- ============================================================================
+
+ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.organization_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.invitations ENABLE ROW LEVEL SECURITY;
+
+-- ----------------------------------------------------------------------------
+-- 9.1 Organizations Policies
+-- ----------------------------------------------------------------------------
+
+-- SELECT: Active members can view their own organizations
+DROP POLICY IF EXISTS org_select_policy ON public.organizations;
+CREATE POLICY org_select_policy ON public.organizations
+FOR SELECT
+TO authenticated
+USING (id IN (SELECT public.get_user_org_ids()));
+
+-- UPDATE: Only Organization Admins can update organization details
+DROP POLICY IF EXISTS org_update_policy ON public.organizations;
+CREATE POLICY org_update_policy ON public.organizations
+FOR UPDATE
+TO authenticated
+USING (public.has_org_role(id, ARRAY['admin']))
+WITH CHECK (public.has_org_role(id, ARRAY['admin']));
+
+-- Note: INSERT is handled via security-definer RPC create_organization_with_admin()
+
+-- ----------------------------------------------------------------------------
+-- 9.2 Organization Settings Policies
+-- ----------------------------------------------------------------------------
+
+-- SELECT: Active members can view settings of their organization
+DROP POLICY IF EXISTS org_settings_select_policy ON public.organization_settings;
+CREATE POLICY org_settings_select_policy ON public.organization_settings
+FOR SELECT
+TO authenticated
+USING (organization_id IN (SELECT public.get_user_org_ids()));
+
+-- UPDATE: Only Admins can modify organization settings
+DROP POLICY IF EXISTS org_settings_update_policy ON public.organization_settings;
+CREATE POLICY org_settings_update_policy ON public.organization_settings
+FOR UPDATE
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']))
+WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- ----------------------------------------------------------------------------
+-- 9.3 Profiles Policies
+-- ----------------------------------------------------------------------------
+
+-- SELECT: A user can view their own profile OR profiles of colleagues in shared active orgs
+DROP POLICY IF EXISTS profiles_select_policy ON public.profiles;
+CREATE POLICY profiles_select_policy ON public.profiles
+FOR SELECT
+TO authenticated
+USING (
+    id = auth.uid()
+    OR id IN (
+        SELECT user_id
+        FROM public.memberships
+        WHERE organization_id IN (SELECT public.get_user_org_ids())
+          AND status = 'active'
+    )
+);
+
+-- INSERT: User can insert own profile
+DROP POLICY IF EXISTS profiles_insert_policy ON public.profiles;
+CREATE POLICY profiles_insert_policy ON public.profiles
+FOR INSERT
+TO authenticated
+WITH CHECK (id = auth.uid());
+
+-- UPDATE: User can update ONLY their own profile
+DROP POLICY IF EXISTS profiles_update_policy ON public.profiles;
+CREATE POLICY profiles_update_policy ON public.profiles
+FOR UPDATE
+TO authenticated
+USING (id = auth.uid())
+WITH CHECK (id = auth.uid());
+
+-- ----------------------------------------------------------------------------
+-- 9.4 Memberships Policies
+-- ----------------------------------------------------------------------------
+
+-- SELECT: Active members can view team memberships in their organizations
+DROP POLICY IF EXISTS memberships_select_policy ON public.memberships;
+CREATE POLICY memberships_select_policy ON public.memberships
+FOR SELECT
+TO authenticated
+USING (organization_id IN (SELECT public.get_user_org_ids()));
+
+-- INSERT: Only Admins can add members directly
+DROP POLICY IF EXISTS memberships_insert_policy ON public.memberships;
+CREATE POLICY memberships_insert_policy ON public.memberships
+FOR INSERT
+TO authenticated
+WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- UPDATE: Only Admins can update membership roles or status
+DROP POLICY IF EXISTS memberships_update_policy ON public.memberships;
+CREATE POLICY memberships_update_policy ON public.memberships
+FOR UPDATE
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']))
+WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- DELETE: Only Admins can delete a membership
+DROP POLICY IF EXISTS memberships_delete_policy ON public.memberships;
+CREATE POLICY memberships_delete_policy ON public.memberships
+FOR DELETE
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- ----------------------------------------------------------------------------
+-- 9.5 Invitations Policies
+-- ----------------------------------------------------------------------------
+
+-- SELECT: Only Organization Admins can view invitation records for their organization
+DROP POLICY IF EXISTS invitations_select_policy ON public.invitations;
+CREATE POLICY invitations_select_policy ON public.invitations
+FOR SELECT
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- INSERT: Only Organization Admins can issue invitations
+DROP POLICY IF EXISTS invitations_insert_policy ON public.invitations;
+CREATE POLICY invitations_insert_policy ON public.invitations
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    public.has_org_role(organization_id, ARRAY['admin'])
+    AND invited_by = auth.uid()
+);
+
+-- UPDATE: Only Organization Admins can revoke/modify invitations
+DROP POLICY IF EXISTS invitations_update_policy ON public.invitations;
+CREATE POLICY invitations_update_policy ON public.invitations
+FOR UPDATE
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']))
+WITH CHECK (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- DELETE: Only Organization Admins can delete invitations
+DROP POLICY IF EXISTS invitations_delete_policy ON public.invitations;
+CREATE POLICY invitations_delete_policy ON public.invitations
+FOR DELETE
+TO authenticated
+USING (public.has_org_role(organization_id, ARRAY['admin']));
+
+-- ============================================================================
+-- 10. GRANTS
+-- ============================================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO service_role;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
+
+
+-- >>> SOURCE: supabase/migrations/20261129000003_entities_and_proposals.sql <<<
+-- ============================================================================
+-- Migration: 20261129000003_entities_and_proposals.sql
+-- Description: Core CRM Entities (Companies, Contacts, Interactions, Requirements, Tasks),
+--              Attachments, and AI Proposals with Option B Row-Level Security.
+-- ============================================================================
+
+-- 1. EXTERNAL COMPANIES
+CREATE TABLE IF NOT EXISTS external_companies (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK (char_length(trim(name)) >= 1),
+    website TEXT,
+    country_code VARCHAR(2),
+    city TEXT,
+    industry TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    archived_at TIMESTAMPTZ,
+    UNIQUE (organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_external_companies_org_name ON external_companies (organization_id, lower(name)) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_external_companies_org_country ON external_companies (organization_id, country_code) WHERE archived_at IS NULL;
+
+-- 2. CONTACTS (Option B Access Model)
+CREATE TABLE IF NOT EXISTS contacts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    external_company_id UUID,
+    assigned_to UUID REFERENCES profiles(id) ON DELETE SET NULL,
+    full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) >= 1),
+    job_title TEXT,
+    email TEXT,
+    phone TEXT,
+    website TEXT,
+    country_code VARCHAR(2),
+    city TEXT,
+    lead_source TEXT NOT NULL CHECK (lead_source IN ('exhibition', 'referral', 'outbound', 'website', 'direct_meeting', 'other')),
+    lead_source_detail TEXT,
+    exhibition_name TEXT,
+    exhibition_date DATE,
+    exhibition_location TEXT,
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'qualifying', 'active', 'inactive', 'archived')),
+    notes TEXT,
+    created_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    archived_at TIMESTAMPTZ,
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_contacts_company_tenant FOREIGN KEY (organization_id, external_company_id)
+        REFERENCES external_companies (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_org_assigned ON contacts (organization_id, assigned_to) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_contacts_org_email ON contacts (organization_id, lower(email)) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_contacts_org_phone ON contacts (organization_id, phone) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_contacts_org_name ON contacts (organization_id, lower(full_name)) WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_contacts_org_created ON contacts (organization_id, created_at DESC) WHERE archived_at IS NULL;
+
+-- 3. INTERACTIONS
+CREATE TABLE IF NOT EXISTS interactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    contact_id UUID NOT NULL,
+    external_company_id UUID,
+    type TEXT NOT NULL CHECK (type IN ('exhibition_meeting', 'direct_meeting', 'phone_call', 'email', 'whatsapp', 'other')),
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    location TEXT,
+    exhibition_name TEXT,
+    original_notes TEXT NOT NULL,
+    ai_summary TEXT,
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_interactions_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE CASCADE,
+    CONSTRAINT fk_interactions_company_tenant FOREIGN KEY (organization_id, external_company_id)
+        REFERENCES external_companies (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_interactions_contact ON interactions (organization_id, contact_id, occurred_at DESC);
+
+-- 4. BUYER REQUIREMENTS
+CREATE TABLE IF NOT EXISTS buyer_requirements (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    interaction_id UUID NOT NULL,
+    contact_id UUID NOT NULL,
+    product_name TEXT NOT NULL,
+    specifications TEXT,
+    packaging TEXT,
+    quantity_value NUMERIC(14,2),
+    quantity_unit TEXT,
+    frequency TEXT,
+    private_label BOOLEAN DEFAULT FALSE,
+    target_price_value NUMERIC(14,2),
+    target_price_currency VARCHAR(3),
+    commercial_request TEXT,
+    missing_information TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_buyer_req_interaction_tenant FOREIGN KEY (organization_id, interaction_id)
+        REFERENCES interactions (organization_id, id) ON DELETE CASCADE,
+    CONSTRAINT fk_buyer_req_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_buyer_req_contact ON buyer_requirements (organization_id, contact_id);
+
+-- 5. TASKS
+CREATE TABLE IF NOT EXISTS tasks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    contact_id UUID,
+    external_company_id UUID,
+    deal_id UUID,
+    assigned_to UUID NOT NULL REFERENCES profiles(id),
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    title TEXT NOT NULL CHECK (char_length(trim(title)) >= 1),
+    description TEXT,
+    due_at TIMESTAMPTZ,
+    priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed', 'cancelled')),
+    completed_at TIMESTAMPTZ,
+    completed_by UUID REFERENCES profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_tasks_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE SET NULL,
+    CONSTRAINT fk_tasks_company_tenant FOREIGN KEY (organization_id, external_company_id)
+        REFERENCES external_companies (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tasks_org_assigned_due ON tasks (organization_id, assigned_to, due_at, status);
+
+-- 6. ATTACHMENTS
+CREATE TABLE IF NOT EXISTS attachments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    interaction_id UUID,
+    contact_id UUID,
+    storage_bucket TEXT NOT NULL DEFAULT 'business-cards',
+    storage_path TEXT NOT NULL,
+    original_filename TEXT NOT NULL,
+    mime_type TEXT NOT NULL,
+    size_bytes BIGINT NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760), -- max 10MB
+    uploaded_by UUID NOT NULL REFERENCES profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_attachments_interaction_tenant FOREIGN KEY (organization_id, interaction_id)
+        REFERENCES interactions (organization_id, id) ON DELETE SET NULL,
+    CONSTRAINT fk_attachments_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_attachments_org ON attachments (organization_id, created_at DESC);
+
+-- 7. AI PROPOSALS
+CREATE TABLE IF NOT EXISTS ai_proposals (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    interaction_id UUID,
+    attachment_id UUID,
+    proposal_type TEXT NOT NULL CHECK (proposal_type IN ('business_card_extract', 'meeting_organize', 'capture_lead', 'email_draft', 'relationship_summary')),
+    status TEXT NOT NULL DEFAULT 'pending_review' CHECK (status IN ('draft', 'pending_review', 'approved', 'rejected', 'failed', 'expired')),
+    proposed_output JSONB NOT NULL DEFAULT '{}'::jsonb,
+    raw_input JSONB NOT NULL DEFAULT '{}'::jsonb,
+    model_identifier TEXT NOT NULL,
+    prompt_version TEXT NOT NULL,
+    error_message TEXT,
+    approved_by UUID REFERENCES profiles(id),
+    approved_at TIMESTAMPTZ,
+    rejected_by UUID REFERENCES profiles(id),
+    rejected_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_ai_proposals_attachment_tenant FOREIGN KEY (organization_id, attachment_id)
+        REFERENCES attachments (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_proposals_org_status ON ai_proposals (organization_id, created_by, status);
+
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- ============================================================================
+
+ALTER TABLE external_companies ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE interactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE buyer_requirements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE attachments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ai_proposals ENABLE ROW LEVEL SECURITY;
+
+-- ----------------------------------------------------------------------------
+-- RLS: external_companies
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view external companies in own org" ON external_companies;
+CREATE POLICY "Members view external companies in own org" ON external_companies FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members create external companies in own org" ON external_companies;
+CREATE POLICY "Members create external companies in own org" ON external_companies FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members update external companies in own org" ON external_companies;
+CREATE POLICY "Members update external companies in own org" ON external_companies FOR UPDATE
+    USING (organization_id IN (SELECT get_user_org_ids()))
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+-- ----------------------------------------------------------------------------
+-- RLS: contacts (Option B Enforcement)
+-- ----------------------------------------------------------------------------
+-- Any active member can READ all contacts in their organization
+DROP POLICY IF EXISTS "Option B: Members read all contacts in own org" ON contacts;
+CREATE POLICY "Option B: Members read all contacts in own org" ON contacts FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+-- Employees can INSERT contacts assigned to self; Managers/Admins can assign any
+DROP POLICY IF EXISTS "Option B: Insert contacts policy" ON contacts;
+CREATE POLICY "Option B: Insert contacts policy" ON contacts FOR INSERT
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin') OR
+            assigned_to = auth.uid() OR
+            assigned_to IS NULL
+        )
+    );
+
+-- Employees can UPDATE ONLY contacts assigned to them; Managers/Admins can update all
+DROP POLICY IF EXISTS "Option B: Update contacts policy" ON contacts;
+CREATE POLICY "Option B: Update contacts policy" ON contacts FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin') OR
+            assigned_to = auth.uid()
+        )
+    )
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids())
+    );
+
+-- Only Managers and Admins can delete / archive contacts
+DROP POLICY IF EXISTS "Option B: Managers/Admins delete contacts" ON contacts;
+CREATE POLICY "Option B: Managers/Admins delete contacts" ON contacts FOR DELETE
+    USING (
+        has_org_role(organization_id, 'manager') OR
+        has_org_role(organization_id, 'admin')
+    );
+
+-- ----------------------------------------------------------------------------
+-- RLS: interactions
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view interactions in own org" ON interactions;
+CREATE POLICY "Members view interactions in own org" ON interactions FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert interactions in own org" ON interactions;
+CREATE POLICY "Members insert interactions in own org" ON interactions FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Creator or Manager/Admin update interactions" ON interactions;
+CREATE POLICY "Creator or Manager/Admin update interactions" ON interactions FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+-- ----------------------------------------------------------------------------
+-- RLS: buyer_requirements
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view buyer requirements in own org" ON buyer_requirements;
+CREATE POLICY "Members view buyer requirements in own org" ON buyer_requirements FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert buyer requirements in own org" ON buyer_requirements;
+CREATE POLICY "Members insert buyer requirements in own org" ON buyer_requirements FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members update buyer requirements in own org" ON buyer_requirements;
+CREATE POLICY "Members update buyer requirements in own org" ON buyer_requirements FOR UPDATE
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+-- ----------------------------------------------------------------------------
+-- RLS: tasks
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view tasks in own org" ON tasks;
+CREATE POLICY "Members view tasks in own org" ON tasks FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert tasks in own org" ON tasks;
+CREATE POLICY "Members insert tasks in own org" ON tasks FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Assignee or Manager/Admin update tasks" ON tasks;
+CREATE POLICY "Assignee or Manager/Admin update tasks" ON tasks FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            assigned_to = auth.uid() OR
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+-- ----------------------------------------------------------------------------
+-- RLS: attachments
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view attachments in own org" ON attachments;
+CREATE POLICY "Members view attachments in own org" ON attachments FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert attachments in own org" ON attachments;
+CREATE POLICY "Members insert attachments in own org" ON attachments FOR INSERT
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids()) AND
+        uploaded_by = auth.uid()
+    );
+
+-- ----------------------------------------------------------------------------
+-- RLS: ai_proposals
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view AI proposals in own org" ON ai_proposals;
+CREATE POLICY "Members view AI proposals in own org" ON ai_proposals FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert AI proposals in own org" ON ai_proposals;
+CREATE POLICY "Members insert AI proposals in own org" ON ai_proposals FOR INSERT
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids()) AND
+        created_by = auth.uid()
+    );
+
+DROP POLICY IF EXISTS "Creator or Manager/Admin update AI proposals" ON ai_proposals;
+CREATE POLICY "Creator or Manager/Admin update AI proposals" ON ai_proposals FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+
+-- >>> SOURCE: supabase/migrations/20261129000004_email_drafts_and_tracking.sql <<<
+-- ============================================================================
+-- Migration: 20261129000004_email_drafts_and_tracking.sql
+-- Description: Email drafts, version history, and manual email activity events
+-- ============================================================================
+
+-- 1. EMAIL DRAFTS TABLE
+CREATE TABLE IF NOT EXISTS email_drafts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    contact_id UUID,
+    deal_id UUID,
+    interaction_id UUID,
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    owner_user_id UUID NOT NULL REFERENCES profiles(id),
+    recipient_email TEXT NOT NULL CHECK (char_length(trim(recipient_email)) >= 3),
+    recipient_name TEXT,
+    subject TEXT NOT NULL CHECK (char_length(trim(subject)) >= 1),
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'ready', 'manually_sent', 'reply_recorded', 'archived')),
+    manually_sent_at TIMESTAMPTZ,
+    reply_recorded_at TIMESTAMPTZ,
+    reply_notes TEXT,
+    version INT NOT NULL DEFAULT 1,
+    ai_generated BOOLEAN NOT NULL DEFAULT FALSE,
+    anti_hallucination_placeholders JSONB DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_email_drafts_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE SET NULL,
+    CONSTRAINT fk_email_drafts_interaction_tenant FOREIGN KEY (organization_id, interaction_id)
+        REFERENCES interactions (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_drafts_org_status ON email_drafts (organization_id, status);
+CREATE INDEX IF NOT EXISTS idx_email_drafts_org_owner ON email_drafts (organization_id, owner_user_id, status);
+CREATE INDEX IF NOT EXISTS idx_email_drafts_contact ON email_drafts (organization_id, contact_id);
+
+-- 2. EMAIL DRAFT VERSIONS (Preserves human edits and AI regenerations)
+CREATE TABLE IF NOT EXISTS email_draft_versions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    email_draft_id UUID NOT NULL,
+    version_number INT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_draft_versions_draft FOREIGN KEY (organization_id, email_draft_id)
+        REFERENCES email_drafts (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_draft_versions_draft ON email_draft_versions (organization_id, email_draft_id, version_number DESC);
+
+-- 3. EMAIL ACTIVITY EVENTS (Explicit manual tracking only; never implies provider-confirmed delivery/opens)
+CREATE TABLE IF NOT EXISTS email_activity_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    email_draft_id UUID NOT NULL,
+    event_type TEXT NOT NULL CHECK (event_type IN ('created', 'edited', 'regenerated', 'manually_marked_sent', 'manually_recorded_reply', 'archived')),
+    actor_id UUID NOT NULL REFERENCES profiles(id),
+    notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_email_events_draft FOREIGN KEY (organization_id, email_draft_id)
+        REFERENCES email_drafts (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_activity_events_draft ON email_activity_events (organization_id, email_draft_id, created_at DESC);
+
+-- ============================================================================
+-- ROW-LEVEL SECURITY (RLS) POLICIES
+-- ============================================================================
+
+ALTER TABLE email_drafts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE email_draft_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE email_activity_events ENABLE ROW LEVEL SECURITY;
+
+-- email_drafts
+DROP POLICY IF EXISTS "Members view email drafts in own org" ON email_drafts;
+CREATE POLICY "Members view email drafts in own org" ON email_drafts FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert email drafts in own org" ON email_drafts;
+CREATE POLICY "Members insert email drafts in own org" ON email_drafts FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Owner or Manager/Admin update email drafts" ON email_drafts;
+CREATE POLICY "Owner or Manager/Admin update email drafts" ON email_drafts FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            owner_user_id = auth.uid() OR
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+DROP POLICY IF EXISTS "Owner or Manager/Admin delete email drafts" ON email_drafts;
+CREATE POLICY "Owner or Manager/Admin delete email drafts" ON email_drafts FOR DELETE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            owner_user_id = auth.uid() OR
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+-- email_draft_versions
+DROP POLICY IF EXISTS "Members view email draft versions in own org" ON email_draft_versions;
+CREATE POLICY "Members view email draft versions in own org" ON email_draft_versions FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert email draft versions in own org" ON email_draft_versions;
+CREATE POLICY "Members insert email draft versions in own org" ON email_draft_versions FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+-- email_activity_events
+DROP POLICY IF EXISTS "Members view email activity events in own org" ON email_activity_events;
+CREATE POLICY "Members view email activity events in own org" ON email_activity_events FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert email activity events in own org" ON email_activity_events;
+CREATE POLICY "Members insert email activity events in own org" ON email_activity_events FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+
+-- >>> SOURCE: supabase/migrations/20261129000005_deals_and_pipeline.sql <<<
+-- ============================================================================
+-- Migration: 20261129000005_deals_and_pipeline.sql
+-- Description: Deal Management, Deal Contacts, and Append-Only Stage History
+-- Stages (7 Approved): new_contact, qualified, quotation_requested, quotation_sent, negotiation, won, lost
+-- ============================================================================
+
+-- 1. DEALS TABLE
+CREATE TABLE IF NOT EXISTS deals (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    external_company_id UUID,
+    owner_user_id UUID NOT NULL REFERENCES profiles(id),
+    name TEXT NOT NULL CHECK (char_length(trim(name)) >= 1),
+    stage TEXT NOT NULL CHECK (stage IN (
+        'new_contact',
+        'qualified',
+        'quotation_requested',
+        'quotation_sent',
+        'negotiation',
+        'won',
+        'lost'
+    )),
+    expected_value NUMERIC(14,2),
+    currency_code VARCHAR(3) DEFAULT 'USD',
+    expected_close_date DATE,
+    description TEXT,
+    lost_reason TEXT,
+    created_by UUID NOT NULL REFERENCES profiles(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    closed_at TIMESTAMPTZ,
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_deals_company_tenant FOREIGN KEY (organization_id, external_company_id)
+        REFERENCES external_companies (organization_id, id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_deals_org_stage ON deals (organization_id, stage, expected_close_date);
+CREATE INDEX IF NOT EXISTS idx_deals_org_owner ON deals (organization_id, owner_user_id);
+CREATE INDEX IF NOT EXISTS idx_deals_company ON deals (organization_id, external_company_id);
+
+-- 2. DEAL CONTACTS (Junction table supporting multiple contacts per deal)
+CREATE TABLE IF NOT EXISTS deal_contacts (
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    deal_id UUID NOT NULL,
+    contact_id UUID NOT NULL,
+    relationship_label TEXT DEFAULT 'primary_contact',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (deal_id, contact_id),
+    CONSTRAINT fk_deal_contacts_deal_tenant FOREIGN KEY (organization_id, deal_id)
+        REFERENCES deals (organization_id, id) ON DELETE CASCADE,
+    CONSTRAINT fk_deal_contacts_contact_tenant FOREIGN KEY (organization_id, contact_id)
+        REFERENCES contacts (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_deal_contacts_contact ON deal_contacts (organization_id, contact_id);
+
+-- 3. DEAL STAGE HISTORY (Append-Only Audit Log)
+CREATE TABLE IF NOT EXISTS deal_stage_history (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+    deal_id UUID NOT NULL,
+    previous_stage TEXT,
+    new_stage TEXT NOT NULL,
+    changed_by UUID NOT NULL REFERENCES profiles(id),
+    reason TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id),
+    CONSTRAINT fk_deal_stage_history_deal_tenant FOREIGN KEY (organization_id, deal_id)
+        REFERENCES deals (organization_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_deal_stage_history_deal ON deal_stage_history (organization_id, deal_id, created_at DESC);
+
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- ============================================================================
+
+ALTER TABLE deals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deal_contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deal_stage_history ENABLE ROW LEVEL SECURITY;
+
+-- ----------------------------------------------------------------------------
+-- RLS: deals
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view deals in own org" ON deals;
+CREATE POLICY "Members view deals in own org" ON deals FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert deals in own org" ON deals;
+CREATE POLICY "Members insert deals in own org" ON deals FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Owner or Manager/Admin update deals" ON deals;
+CREATE POLICY "Owner or Manager/Admin update deals" ON deals FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            owner_user_id = auth.uid() OR
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+DROP POLICY IF EXISTS "Owner or Manager/Admin delete deals" ON deals;
+CREATE POLICY "Owner or Manager/Admin delete deals" ON deals FOR DELETE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) AND (
+            owner_user_id = auth.uid() OR
+            created_by = auth.uid() OR
+            has_org_role(organization_id, 'manager') OR
+            has_org_role(organization_id, 'admin')
+        )
+    );
+
+-- ----------------------------------------------------------------------------
+-- RLS: deal_contacts
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view deal_contacts in own org" ON deal_contacts;
+CREATE POLICY "Members view deal_contacts in own org" ON deal_contacts FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert deal_contacts in own org" ON deal_contacts;
+CREATE POLICY "Members insert deal_contacts in own org" ON deal_contacts FOR INSERT
+    WITH CHECK (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members delete deal_contacts in own org" ON deal_contacts;
+CREATE POLICY "Members delete deal_contacts in own org" ON deal_contacts FOR DELETE
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+-- ----------------------------------------------------------------------------
+-- RLS: deal_stage_history (Strictly Append-Only)
+-- ----------------------------------------------------------------------------
+DROP POLICY IF EXISTS "Members view deal_stage_history in own org" ON deal_stage_history;
+CREATE POLICY "Members view deal_stage_history in own org" ON deal_stage_history FOR SELECT
+    USING (organization_id IN (SELECT get_user_org_ids()));
+
+DROP POLICY IF EXISTS "Members insert deal_stage_history in own org" ON deal_stage_history;
+CREATE POLICY "Members insert deal_stage_history in own org" ON deal_stage_history FOR INSERT
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids()) AND
+        changed_by = auth.uid()
+    );
+
+-- Notice: NO UPDATE or DELETE policies are declared for deal_stage_history.
+-- In PostgreSQL, default denies any mutation to audit rows.
+
+
+-- >>> SOURCE: supabase/migrations/20261129000006_notifications_and_preferences.sql <<<
+-- ============================================================================
+-- Migration: 20261129000006_notifications_and_preferences.sql
+-- Description: In-App Notifications, Profile Preferences, and Organization Settings
+-- ============================================================================
+
+-- 1. NOTIFICATIONS TABLE
+CREATE TABLE IF NOT EXISTS public.notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+    recipient_user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL CHECK (char_length(trim(title)) >= 1),
+    message TEXT NOT NULL,
+    link_url TEXT,
+    category TEXT NOT NULL DEFAULT 'general' CHECK (category IN (
+        'general',
+        'task_assignment',
+        'task_due',
+        'task_overdue',
+        'contact_assignment',
+        'ai_proposal_ready',
+        'ai_proposal_failed',
+        'team_invitation',
+        'role_change'
+    )),
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (organization_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_recipient 
+ON public.notifications (organization_id, recipient_user_id, is_read, created_at DESC);
+
+-- 2. ADD PREFERENCES TO PROFILES IF NOT PRESENT
+ALTER TABLE public.profiles 
+ADD COLUMN IF NOT EXISTS preferences JSONB NOT NULL DEFAULT '{"theme":"system","date_format":"YYYY-MM-DD","email_notifications":true,"in_app_notifications":true}'::jsonb;
+
+-- ============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- ============================================================================
+
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+
+-- Notifications Policies
+DROP POLICY IF EXISTS "Users view own notifications within their organization" ON public.notifications;
+CREATE POLICY "Users view own notifications within their organization" ON public.notifications FOR SELECT
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) 
+        AND recipient_user_id = auth.uid()
+    );
+
+DROP POLICY IF EXISTS "Members insert notifications in own org" ON public.notifications;
+CREATE POLICY "Members insert notifications in own org" ON public.notifications FOR INSERT
+    WITH CHECK (
+        organization_id IN (SELECT get_user_org_ids())
+    );
+
+DROP POLICY IF EXISTS "Users update own notifications" ON public.notifications;
+CREATE POLICY "Users update own notifications" ON public.notifications FOR UPDATE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) 
+        AND recipient_user_id = auth.uid()
+    );
+
+DROP POLICY IF EXISTS "Users delete own notifications" ON public.notifications;
+CREATE POLICY "Users delete own notifications" ON public.notifications FOR DELETE
+    USING (
+        organization_id IN (SELECT get_user_org_ids()) 
+        AND recipient_user_id = auth.uid()
+    );
+
+-- Organization Settings Policies (if not declared in migration 1)
+ALTER TABLE public.organization_settings ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'organization_settings' AND policyname = 'Members view own organization settings'
+    ) THEN
+        CREATE POLICY "Members view own organization settings"
+            ON public.organization_settings FOR SELECT
+            USING (organization_id IN (SELECT get_user_org_ids()));
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_policies 
+        WHERE tablename = 'organization_settings' AND policyname = 'Admins update organization settings'
+    ) THEN
+        CREATE POLICY "Admins update organization settings"
+            ON public.organization_settings FOR UPDATE
+            USING (
+                organization_id IN (SELECT get_user_org_ids())
+                AND has_org_role(organization_id, 'admin')
+            );
+    END IF;
+END $$;
+
+
+-- >>> SOURCE: supabase/migrations/20261203000007_track_a_live_ops.sql <<<
+-- ============================================================================
+-- Migration: 20261203000007_track_a_live_ops.sql
+-- Description: Track A Live Operations:
+--   1. inbound_inquiries (persistent /contact lead storage)
+--   2. platform_site_content (Platform-Admin-only editable /pricing, /privacy, /terms)
+--   3. storage.buckets & storage.objects RLS for private 'business-cards' bucket
+-- ============================================================================
+
+-- 1. INBOUND INQUIRIES (Public Contact Form Persistence)
+CREATE TABLE IF NOT EXISTS public.inbound_inquiries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    trace_id TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    company_name TEXT NOT NULL,
+    country TEXT,
+    team_size TEXT NOT NULL,
+    interested_plan TEXT NOT NULL,
+    message TEXT,
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'reviewed', 'responded', 'archived')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_inbound_inquiries_created ON public.inbound_inquiries (created_at DESC);
+
+ALTER TABLE public.inbound_inquiries ENABLE ROW LEVEL SECURITY;
+-- No public/tenant SELECT or INSERT policies: written strictly server-side by /api/contact.
+
+-- 2. PLATFORM SITE CONTENT (Editable exclusively by Platform Owner Admins)
+CREATE TABLE IF NOT EXISTS public.platform_site_content (
+    key TEXT PRIMARY KEY CHECK (key IN ('pricing', 'privacy', 'terms')),
+    content JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_by_email TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.platform_site_content ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can read published site content" ON public.platform_site_content;
+DROP POLICY IF EXISTS "Public can read published site content" ON public.platform_site_content;
+CREATE POLICY "Public can read published site content" ON public.platform_site_content FOR SELECT
+    USING (true);
+-- Mutations allowed ONLY via server route /api/platform/content after PLATFORM_ADMIN_EMAILS check.
+
+-- 3. PRIVATE STORAGE BUCKET & TENANT RLS POLICIES (business-cards)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'business-cards',
+    'business-cards',
+    false,
+    10485760,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE SET
+    public = false,
+    file_size_limit = 10485760,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
+
+DROP POLICY IF EXISTS "Tenant members read own org card images" ON storage.objects;
+DROP POLICY IF EXISTS "Tenant members read own org card images" ON storage.objects;
+CREATE POLICY "Tenant members read own org card images" ON storage.objects FOR SELECT
+    TO authenticated
+    USING (
+        bucket_id = 'business-cards' AND
+        (storage.foldername(name))[1] IN (SELECT public.get_user_org_ids()::text)
+    );
+
+DROP POLICY IF EXISTS "Tenant members upload own org card images" ON storage.objects;
+DROP POLICY IF EXISTS "Tenant members upload own org card images" ON storage.objects;
+CREATE POLICY "Tenant members upload own org card images" ON storage.objects FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'business-cards' AND
+        (storage.foldername(name))[1] IN (SELECT public.get_user_org_ids()::text)
+    );
+
+DROP POLICY IF EXISTS "Managers and admins delete own org card images" ON storage.objects;
+DROP POLICY IF EXISTS "Managers and admins delete own org card images" ON storage.objects;
+CREATE POLICY "Managers and admins delete own org card images" ON storage.objects FOR DELETE
+    TO authenticated
+    USING (
+        bucket_id = 'business-cards' AND
+        EXISTS (
+            SELECT 1 FROM public.memberships m
+            WHERE m.user_id = auth.uid()
+              AND m.status = 'active'
+              AND m.role IN ('admin', 'manager')
+              AND m.organization_id::text = (storage.foldername(name))[1]
+        )
+    );
+
+

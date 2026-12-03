@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { contactFormSchema } from "@/lib/validation/contact";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ZodError } from "zod";
 
 // In-memory sliding window rate limiter: IP -> array of request timestamps
@@ -20,6 +21,17 @@ function isRateLimited(ip: string): boolean {
   validTimestamps.push(now);
   rateLimitMap.set(ip, validTimestamps);
   return false;
+}
+
+function hasLiveAdminSupabase(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  return (
+    Boolean(url) &&
+    !url.includes("placeholder-project.supabase.co") &&
+    Boolean(secret) &&
+    !secret.includes("placeholder-")
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -48,7 +60,6 @@ export async function POST(req: NextRequest) {
 
     // 3. Honeypot check (Spam defense)
     if (body.honeypot && body.honeypot.trim().length > 0) {
-      // Silently accept spam to confuse automated bots
       return NextResponse.json({
         data: {
           success: true,
@@ -61,13 +72,38 @@ export async function POST(req: NextRequest) {
     // 4. Validate with Zod
     const validatedData = contactFormSchema.parse(body);
 
-    // 5. Destination dispatch logic
+    // 5. Persist safely to inbound_inquiries table when Supabase is configured
+    let persistedToDatabase = false;
+    if (hasLiveAdminSupabase()) {
+      try {
+        const adminClient = createAdminClient();
+        const { error: dbError } = await adminClient.from("inbound_inquiries").insert({
+          trace_id: traceId,
+          full_name: validatedData.full_name,
+          email: validatedData.email,
+          company_name: validatedData.company_name,
+          country: validatedData.country || null,
+          team_size: validatedData.team_size,
+          interested_plan: validatedData.interested_plan,
+          message: validatedData.message || null,
+          status: "new",
+        });
+
+        if (!dbError) {
+          persistedToDatabase = true;
+        } else {
+          console.warn(`[Contact API] Inquiry ${traceId} DB persistence skipped (${dbError.message})`);
+        }
+      } catch (dbErr) {
+        console.warn(`[Contact API] Inquiry ${traceId} DB error:`, dbErr);
+      }
+    }
+
+    // 6. Destination dispatch log (never log full email body/secrets)
     const destination = process.env.CONTACT_FORM_DESTINATION;
     if (destination) {
-      // If destination email is configured in environment, log dispatch
-      console.log(`[Contact API] Dispatching inquiry ${traceId} to configured destination: ${destination}`);
+      console.log(`[Contact API] Dispatching inquiry ${traceId} (db=${persistedToDatabase}) to ${destination}`);
     } else {
-      // In development / pre-configuration, record structured inquiry in server logs
       console.log(`[Contact API] Inquiry ${traceId} received (no CONTACT_FORM_DESTINATION set):`, {
         name: validatedData.full_name,
         company: validatedData.company_name,
@@ -80,6 +116,7 @@ export async function POST(req: NextRequest) {
       data: {
         success: true,
         inquiry_id: traceId,
+        persisted: persistedToDatabase,
         message: "Thank you for reaching out. An export solutions architect will be in touch within 1 business day.",
       },
       meta: {

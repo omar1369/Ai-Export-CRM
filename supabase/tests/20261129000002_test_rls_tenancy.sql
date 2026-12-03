@@ -14,11 +14,17 @@ DECLARE
     test_result RECORD;
     visible_count INT;
 BEGIN
-    RAISE NOTICE '>>> Starting Phase 3 Multi-Tenant RLS Test Suite <<<';
+    RAISE NOTICE '>>> Starting Multi-Tenant RLS Test Suite <<<';
 
     -- ------------------------------------------------------------------------
-    -- SETUP: Seed test organizations, profiles, and memberships as service_role
+    -- SETUP: Seed test users (auth.users), organizations, and memberships
     -- ------------------------------------------------------------------------
+
+    INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+    VALUES
+        (user_admin1, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-admin1-' || substr(user_admin1::text, 1, 8) || '@example.com', 'test', NOW(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Admin Alpha"}'::jsonb, NOW(), NOW()),
+        (user_emp1,   '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-emp1-'   || substr(user_emp1::text, 1, 8)   || '@example.com', 'test', NOW(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Employee Alpha"}'::jsonb, NOW(), NOW()),
+        (user_admin2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-admin2-' || substr(user_admin2::text, 1, 8) || '@example.com', 'test', NOW(), '{"provider":"email","providers":["email"]}'::jsonb, '{"full_name":"Admin Beta"}'::jsonb, NOW(), NOW());
 
     -- Org 1
     INSERT INTO public.organizations (name, slug)
@@ -36,11 +42,12 @@ BEGIN
     INSERT INTO public.organization_settings (organization_id, default_currency)
     VALUES (org2_id, 'EUR');
 
-    -- Users & Profiles
+    -- Ensure Profiles exist
     INSERT INTO public.profiles (id, full_name) VALUES
         (user_admin1, 'Admin Alpha'),
         (user_emp1, 'Employee Alpha'),
-        (user_admin2, 'Admin Beta');
+        (user_admin2, 'Admin Beta')
+    ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name;
 
     -- Memberships
     INSERT INTO public.memberships (organization_id, user_id, role, status) VALUES
@@ -49,6 +56,9 @@ BEGIN
         (org2_id, user_admin2, 'admin', 'active');
 
     RAISE NOTICE 'Seed completed: Org1=%, Org2=%', org1_id, org2_id;
+
+    -- Drop privilege to authenticated role so PostgreSQL enforces RLS policies
+    SET LOCAL ROLE authenticated;
 
     -- ------------------------------------------------------------------------
     -- TEST 1: Cross-Tenant Isolation for Organizations
@@ -70,7 +80,6 @@ BEGIN
 
     -- ------------------------------------------------------------------------
     -- TEST 2: Cross-Tenant Isolation for Settings
-    -- Context: Authenticated as user_admin1 (Org 1)
     -- ------------------------------------------------------------------------
     SELECT count(*) INTO visible_count FROM public.organization_settings WHERE organization_id = org2_id;
     IF visible_count <> 0 THEN
@@ -80,7 +89,6 @@ BEGIN
 
     -- ------------------------------------------------------------------------
     -- TEST 3: Cross-Tenant Membership Visibility Denial
-    -- Context: Authenticated as user_admin1 (Org 1)
     -- ------------------------------------------------------------------------
     SELECT count(*) INTO visible_count FROM public.memberships WHERE organization_id = org2_id;
     IF visible_count <> 0 THEN
@@ -90,16 +98,13 @@ BEGIN
 
     -- ------------------------------------------------------------------------
     -- TEST 4: Role-Based Access Control: Employee Cannot Update Org Settings
-    -- Context: Authenticated as user_emp1 (Employee in Org 1)
     -- ------------------------------------------------------------------------
     PERFORM set_config('request.jwt.claim.sub', user_emp1::text, true);
 
-    -- Attempt update as employee
     UPDATE public.organization_settings
     SET default_currency = 'GBP'
     WHERE organization_id = org1_id;
 
-    -- Verify currency remains unchanged (update denied by RLS)
     SELECT default_currency INTO test_result FROM public.organization_settings WHERE organization_id = org1_id;
     IF test_result.default_currency <> 'USD' THEN
         RAISE EXCEPTION 'TEST 4 FAILED: Employee was able to modify organization settings!';
@@ -108,7 +113,6 @@ BEGIN
 
     -- ------------------------------------------------------------------------
     -- TEST 5: Role-Based Access Control: Admin Can Update Org Settings
-    -- Context: Authenticated as user_admin1 (Admin in Org 1)
     -- ------------------------------------------------------------------------
     PERFORM set_config('request.jwt.claim.sub', user_admin1::text, true);
 
@@ -124,7 +128,6 @@ BEGIN
 
     -- ------------------------------------------------------------------------
     -- TEST 6: Profile Security: User Cannot Update Another User's Profile
-    -- Context: Authenticated as user_emp1 attempting to update user_admin1
     -- ------------------------------------------------------------------------
     PERFORM set_config('request.jwt.claim.sub', user_emp1::text, true);
 
@@ -132,6 +135,7 @@ BEGIN
     SET full_name = 'Hacked Admin'
     WHERE id = user_admin1;
 
+    RESET ROLE;
     SELECT full_name INTO test_result FROM public.profiles WHERE id = user_admin1;
     IF test_result.full_name = 'Hacked Admin' THEN
         RAISE EXCEPTION 'TEST 6 FAILED: Employee was able to alter Admin profile!';
@@ -146,6 +150,7 @@ BEGIN
     RAISE EXCEPTION 'ROLLBACK_TEST_TRANSACTION (Expected: cleaning test artifacts)';
 EXCEPTION
     WHEN OTHERS THEN
+        RESET ROLE;
         IF SQLERRM LIKE '%ROLLBACK_TEST_TRANSACTION%' THEN
             RAISE NOTICE 'Test transaction safely rolled back. Database is clean.';
         ELSE

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { Role } from "@/lib/auth/authorization";
+import { getTimezoneDayBounds } from "@/lib/utils/timezone";
 import {
   DashboardData,
   EmployeeDashboardData,
@@ -13,6 +14,7 @@ export interface FetchDashboardParams {
   organizationId: string;
   userId: string;
   role: Role;
+  timeZone?: string;
 }
 
 /**
@@ -23,11 +25,12 @@ export async function getDashboardData({
   organizationId,
   userId,
   role,
+  timeZone = "UTC",
 }: FetchDashboardParams): Promise<DashboardData> {
   const supabase = await createClient();
 
   if (role === "employee") {
-    return await getEmployeeDashboardData({ supabase, organizationId, userId });
+    return await getEmployeeDashboardData({ supabase, organizationId, userId, timeZone });
   }
 
   return await getManagerDashboardData({ supabase, organizationId });
@@ -38,13 +41,15 @@ interface SupabaseClientContext {
   supabase: any;
   organizationId: string;
   userId?: string;
+  timeZone?: string;
 }
 
 async function getEmployeeDashboardData({
   supabase,
   organizationId,
   userId,
-}: Required<SupabaseClientContext>): Promise<EmployeeDashboardData> {
+  timeZone = "UTC",
+}: Required<Omit<SupabaseClientContext, "timeZone">> & { timeZone?: string }): Promise<EmployeeDashboardData> {
   let assignedClientsCount = 0;
   let dueTodayFollowUpsCount = 0;
   let overdueTasksCount = 0;
@@ -89,12 +94,9 @@ async function getEmployeeDashboardData({
   }
 
   try {
-    // 2. Tasks & Follow-ups
+    // 2. Tasks & Follow-ups (evaluated in user's configured export timezone)
     const now = new Date().toISOString();
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
+    const { startIso: todayStartIso, endIso: todayEndIso } = getTimezoneDayBounds(timeZone);
 
     // Overdue tasks
     const { count: overdueCount } = await supabase
@@ -115,8 +117,8 @@ async function getEmployeeDashboardData({
       .select("id", { count: "exact", head: true })
       .eq("organization_id", organizationId)
       .eq("assigned_to", userId)
-      .gte("due_at", todayStart.toISOString())
-      .lte("due_at", todayEnd.toISOString())
+      .gte("due_at", todayStartIso)
+      .lte("due_at", todayEndIso)
       .neq("status", "completed");
 
     if (dueTodayCount !== null && dueTodayCount !== undefined) {

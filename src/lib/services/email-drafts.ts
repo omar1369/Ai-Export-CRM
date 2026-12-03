@@ -1,7 +1,7 @@
-import OpenAI from "openai";
 import { createClient } from "@/lib/supabase/server";
 import { Role, ForbiddenError } from "@/lib/auth/authorization";
-import { EmailDraftV1Schema, EmailDraftV1 } from "@/lib/ai/schemas";
+import { EmailDraftV1 } from "@/lib/ai/schemas";
+import { generateGroundedEmailDraftWithGemini } from "@/lib/ai/gemini";
 
 export type EmailDraftStatus = "draft" | "ready" | "manually_sent" | "reply_recorded" | "archived";
 
@@ -211,13 +211,12 @@ export async function generateEmailDraft(
       }
     : null;
 
-  // 4. Call OpenAI Responses API or generate safe grounded template
+  // 4. Call Gemini Interactions API or generate safe grounded template
   let structuredDraft: EmailDraftV1;
-  const apiKey = process.env.OPENAI_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY?.trim();
 
-  if (apiKey) {
+  if (geminiKey) {
     try {
-      const openai = new OpenAI({ apiKey });
       const prompt = buildEmailDraftPrompt({
         contactName: contact.full_name,
         contactTitle: contact.job_title,
@@ -232,32 +231,14 @@ export async function generateEmailDraft(
         customInstructions: input.customInstructions,
       });
 
-      const completion = await openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are a rigorous, fact-grounded B2B export email drafting engine. Output a JSON object adhering strictly to EmailDraftV1 schema.",
-          },
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-        response_format: { type: "json_object" },
-        temperature: 0.2, // Low temperature for high factual adherence
-      });
-
-      const raw = completion.choices[0]?.message?.content;
-      const parsed = EmailDraftV1Schema.parse(JSON.parse(raw || "{}"));
-      structuredDraft = parsed;
+      const generated = await generateGroundedEmailDraftWithGemini(prompt);
+      structuredDraft = generated || createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
     } catch (aiErr) {
       console.warn("AI Email Draft API call failed, falling back to grounded template:", aiErr);
       structuredDraft = createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
     }
   } else {
-    // Grounded fallback template when OPENAI_API_KEY is omitted (e.g. test environment)
+    // Grounded fallback template when GEMINI_API_KEY is omitted (e.g. test environment)
     structuredDraft = createGroundedFallbackDraft(contact, comp?.name, exhibition, reqObj);
   }
 

@@ -12,7 +12,11 @@ import {
   CaptureLeadProposalV1,
   MeetingOrganizationV1,
 } from "@/lib/ai/schemas";
-import { extractBusinessCardFromImage, organizeMeetingNotes } from "@/lib/ai/openai";
+import {
+  extractBusinessCardFromImage,
+  getActiveAiModelIdentifier,
+  organizeMeetingNotes,
+} from "@/lib/ai/gemini";
 import { Role } from "@/lib/auth/authorization";
 
 export interface SaveDraftParams {
@@ -177,7 +181,7 @@ export async function saveCaptureDraft(
       status: "draft",
       raw_input: rawInput,
       proposed_output: {},
-      model_identifier: "openai/pending",
+      model_identifier: "gemini/pending",
       prompt_version: "1.0.0",
     })
     .select("id")
@@ -261,7 +265,7 @@ export async function runCaptureExtraction(
       .update({
         status: "pending_review",
         proposed_output: proposedOutput,
-        model_identifier: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        model_identifier: getActiveAiModelIdentifier(),
         prompt_version: "1.0.0",
         error_message: null,
         updated_at: new Date().toISOString(),

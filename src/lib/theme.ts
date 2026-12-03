@@ -1,6 +1,7 @@
 export type ThemeMode = "light" | "dark" | "system";
 
 export type PaletteName =
+  | "global-trade-desk"
   | "neutral"
   | "royal-amethyst"
   | "burgundy-champagne"
@@ -11,12 +12,14 @@ export interface ThemeState {
   palette: PaletteName;
 }
 
-const THEME_STORAGE_KEY = "ai_export_crm_theme";
-const PALETTE_STORAGE_KEY = "ai_export_crm_palette";
+const THEME_STORAGE_KEY = "dex_ai_theme";
+const PALETTE_STORAGE_KEY = "dex_ai_palette";
+const LEGACY_THEME_KEY = "ai_export_crm_theme";
+const LEGACY_PALETTE_KEY = "ai_export_crm_palette";
 
 export function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") return "light";
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  const stored = localStorage.getItem(THEME_STORAGE_KEY) || localStorage.getItem(LEGACY_THEME_KEY);
   if (stored === "light" || stored === "dark" || stored === "system") {
     return stored;
   }
@@ -24,17 +27,18 @@ export function getInitialTheme(): ThemeMode {
 }
 
 export function getInitialPalette(): PaletteName {
-  if (typeof window === "undefined") return "neutral";
-  const stored = localStorage.getItem(PALETTE_STORAGE_KEY);
+  if (typeof window === "undefined") return "global-trade-desk";
+  const stored = localStorage.getItem(PALETTE_STORAGE_KEY) || localStorage.getItem(LEGACY_PALETTE_KEY);
   if (
+    stored === "global-trade-desk" ||
     stored === "neutral" ||
     stored === "royal-amethyst" ||
     stored === "burgundy-champagne" ||
     stored === "graphite-lime"
   ) {
-    return stored;
+    return stored === "neutral" ? "global-trade-desk" : stored;
   }
-  return "neutral";
+  return "global-trade-desk";
 }
 
 export function applyTheme(theme: ThemeMode): void {
@@ -60,7 +64,7 @@ export function applyTheme(theme: ThemeMode): void {
 export function applyPalette(palette: PaletteName): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  if (palette === "neutral") {
+  if (palette === "global-trade-desk" || palette === "neutral") {
     root.removeAttribute("data-palette");
   } else {
     root.setAttribute("data-palette", palette);

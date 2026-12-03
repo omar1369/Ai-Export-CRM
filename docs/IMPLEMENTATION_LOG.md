@@ -1616,3 +1616,26 @@ Built an automated deployment smoke and environment validation test suite (`src/
 ### 12. Next Phase Readiness
 * All 11 implementation phases of AI Export CRM are now **100% COMPLETE**.
 * **STOP CONDITION REACHED:** Halting execution and awaiting explicit product owner approval for production deployment.
+
+
+---
+
+## Track A — Customer-Ready MVP Launch, Brand Finalization & Gemini Migration
+
+**PHASE:** Phase Gate 0 — Track A (Customer-Ready Live MVP Launch & Gemini Migration)  
+**STATUS:** COMPLETE (Code & Build Ready; Pending 1 SQL Migration Run in Supabase for Storage Bucket)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Executed Track A of the approved **Dex AI** unified plan:
+1. **Dex AI Branding & Global Trade Desk Theme:** Installed Option 3 Maritime Port & Horizon emblem (`src/components/layout/brand-placeholder.tsx` and `src/app/icon.svg`), removed `DRAFT` badges and public `/design-system` links from marketing/CRM navigation, switched the default light/dark token palette in `src/styles/globals.css` & `src/lib/theme.ts` to **Global Trade Desk**, aligned `/features` copy (`9 Core Modules`, exact 7 pipeline stages), and removed unapproved `aiexportcrm.com` domain literals from `/` and `src/lib/metadata.ts`.
+2. **Gemini API Migration (`@google/genai`):** Installed `@google/genai` (`^3.7.0`), updated `AGENTS.md` and `.env.example`, implemented `src/lib/ai/gemini.ts` using `client.interactions.create` (`gemini-4-hydrogen` default, `store: false` tenant privacy, retry backoff, Zod validation, and deterministic fallback), updated `src/lib/services/capture.ts` and `src/lib/services/email-drafts.ts`, and extended `src/lib/security/secrets-leakage.test.ts` to cover Gemini secrets/imports.
+3. **Live Ops, Search & Platform-Admin CMS:** Added `supabase/migrations/20261203000007_track_a_live_ops.sql` (`inbound_inquiries`, `platform_site_content`, private `business-cards` bucket + tenant RLS policies), persisted `/contact` inquiries to `inbound_inquiries`, built `/api/search` for live `Cmd+K` global workspace search, built `/api/platform/content` + Settings **Public Site CMS** tab strictly gated to `PLATFORM_ADMIN_EMAILS`, made `/app/settings` accessible to all roles in `crm-sidebar.tsx`, and updated `dashboard.ts` to calculate due-today bounds using the user's configured timezone (`getTimezoneDayBounds`).
+
+### 2. Commands & Verification Results
+- `npm run typecheck`: PASS (`0` errors)
+- `npm run lint`: PASS (`0` warnings, `0` errors)
+- `npm test`: PASS (`33` test files, `241` tests passed)
+- `npm run build`: PASS (`next build`, 44 static/dynamic routes compiled cleanly)
+- Live Next.js Production Server Probe (`npx next start -p 3012`): `/`, `/features`, `/pricing`, `/privacy`, `/terms`, `/contact`, `/login`, `/register`, `/api/platform/content?key=pricing` all returned HTTP `200`, rendered `"Dex AI"`, with zero `>Draft<` badges.
+- Live Supabase Connectivity Probe: `organizations`, `contacts`, `deals`, `inbound_inquiries`, `platform_site_content` reachable; **`business-cards` Storage bucket not found yet** (requires running `supabase/migrations/20261203000007_track_a_live_ops.sql` in Supabase SQL Editor).

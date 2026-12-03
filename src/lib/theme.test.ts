@@ -8,7 +8,6 @@ import {
 
 describe("Theme and Palette utilities", () => {
   beforeEach(() => {
-    // Reset document state and localStorage mock
     const store: Record<string, string> = {};
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => store[key] || null,
@@ -23,7 +22,6 @@ describe("Theme and Palette utilities", () => {
       },
     });
 
-    // Mock document.documentElement
     const classList = new Set<string>();
     const attributes: Record<string, string> = {};
 
@@ -53,24 +51,24 @@ describe("Theme and Palette utilities", () => {
     expect(getInitialTheme()).toBe("light");
   });
 
-  it("returns default palette as neutral when no stored preference exists", () => {
-    expect(getInitialPalette()).toBe("neutral");
+  it("returns default palette as global-trade-desk when no stored preference exists", () => {
+    expect(getInitialPalette()).toBe("global-trade-desk");
   });
 
   it("reads stored palette preference from localStorage", () => {
-    localStorage.setItem("ai_export_crm_palette", "royal-amethyst");
+    localStorage.setItem("dex_ai_palette", "royal-amethyst");
     expect(getInitialPalette()).toBe("royal-amethyst");
   });
 
   it("reads stored theme preference from localStorage", () => {
-    localStorage.setItem("ai_export_crm_theme", "dark");
+    localStorage.setItem("dex_ai_theme", "dark");
     expect(getInitialTheme()).toBe("dark");
   });
 
   it("applies dark theme by adding dark class to documentElement", () => {
     applyTheme("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(localStorage.getItem("ai_export_crm_theme")).toBe("dark");
+    expect(localStorage.getItem("dex_ai_theme")).toBe("dark");
   });
 
   it("applies light theme by removing dark class from documentElement", () => {
@@ -78,7 +76,7 @@ describe("Theme and Palette utilities", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     applyTheme("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(localStorage.getItem("ai_export_crm_theme")).toBe("light");
+    expect(localStorage.getItem("dex_ai_theme")).toBe("light");
   });
 
   it("applies candidate palette by setting data-palette attribute", () => {
@@ -86,17 +84,17 @@ describe("Theme and Palette utilities", () => {
     expect(document.documentElement.getAttribute("data-palette")).toBe(
       "royal-amethyst"
     );
-    expect(localStorage.getItem("ai_export_crm_palette")).toBe(
+    expect(localStorage.getItem("dex_ai_palette")).toBe(
       "royal-amethyst"
     );
   });
 
-  it("removes data-palette attribute when resetting to neutral palette", () => {
+  it("removes data-palette attribute when resetting to global-trade-desk default", () => {
     applyPalette("burgundy-champagne");
     expect(document.documentElement.getAttribute("data-palette")).toBe(
       "burgundy-champagne"
     );
-    applyPalette("neutral");
+    applyPalette("global-trade-desk");
     expect(document.documentElement.getAttribute("data-palette")).toBeNull();
   });
 });

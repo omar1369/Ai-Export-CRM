@@ -38,12 +38,6 @@ export function MarketingHeader() {
           >
             Contact
           </Link>
-          <Link
-            href="/design-system"
-            className="text-xs px-2 py-0.5 rounded-pill bg-surface-muted border border-border hover:text-text-primary"
-          >
-            Design System
-          </Link>
         </nav>
 
         {/* Desktop Actions */}
@@ -99,13 +93,6 @@ export function MarketingHeader() {
               className="py-1.5 hover:text-primary"
             >
               Contact
-            </Link>
-            <Link
-              href="/design-system"
-              onClick={() => setMobileMenuOpen(false)}
-              className="py-1.5 text-xs text-text-secondary"
-            >
-              Component Showcase
             </Link>
           </nav>
           <div className="pt-3 border-t border-border flex flex-col gap-2">

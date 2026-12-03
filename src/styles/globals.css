@@ -4,37 +4,37 @@
 
 @layer base {
   :root {
-    /* Temporary Neutral Light Palette (Default until owner approves final direction) */
-    --canvas: #F8F9FA;
+    /* Approved Default Palette: Global Trade Desk (Warm Ivory, Deep Navy, Teal, Amber) */
+    --canvas: #F5F3ED;
     --surface: #FFFFFF;
-    --surface-muted: #F1F3F5;
-    --surface-subtle: #F8F9FA;
-    
-    --text-primary: #1A1D20;
-    --text-secondary: #5C646D;
-    --text-muted: #8C95A0;
+    --surface-muted: #ECEFEF;
+    --surface-subtle: #F7F8F6;
+
+    --text-primary: #172B3D;
+    --text-secondary: #526270;
+    --text-muted: #667684;
     --text-inverse: #FFFFFF;
 
-    --primary: #2B303A;
-    --primary-hover: #1E2229;
+    --primary: #168C85;
+    --primary-hover: #0F716C;
     --primary-foreground: #FFFFFF;
 
-    --accent: #495057;
-    --accent-hover: #343A40;
-    --accent-foreground: #FFFFFF;
+    --accent: #D49A4B;
+    --accent-hover: #B87F32;
+    --accent-foreground: #142A43;
 
-    --border: #DEE2E6;
-    --border-strong: #CED4DA;
-    --input: #DEE2E6;
-    --ring: #495057;
+    --border: #E1E5E7;
+    --border-strong: #C7D0D4;
+    --input: #E1E5E7;
+    --ring: #168C85;
 
-    --success: #2B8A3E;
+    --success: #25846B;
     --success-foreground: #FFFFFF;
-    --warning: #E67700;
+    --warning: #A96D19;
     --warning-foreground: #FFFFFF;
-    --danger: #C92A2A;
+    --danger: #C64D4D;
     --danger-foreground: #FFFFFF;
-    --info: #1971C2;
+    --info: #386F9C;
     --info-foreground: #FFFFFF;
 
     --radius-control: 0.5rem;
@@ -42,48 +42,48 @@
     --radius-card: 0.875rem;
     --radius-panel: 1.25rem;
 
-    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06);
-    --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    --shadow-card: 0 1px 3px rgba(20, 42, 67, 0.06), 0 1px 2px rgba(20, 42, 67, 0.04);
+    --shadow-popover: 0 12px 32px rgba(20, 42, 67, 0.12);
+    --shadow-modal: 0 20px 60px rgba(20, 42, 67, 0.18);
   }
 
   .dark {
-    /* Temporary Neutral Dark Palette */
-    --canvas: #121417;
-    --surface: #1A1D21;
-    --surface-muted: #24282E;
-    --surface-subtle: #1E2226;
+    /* Global Trade Desk Dark Mode (Deep Navy & Maritime Teal) */
+    --canvas: #0E1B2A;
+    --surface: #142A43;
+    --surface-muted: #1D3957;
+    --surface-subtle: #112338;
 
-    --text-primary: #F8F9FA;
-    --text-secondary: #ADB5BD;
-    --text-muted: #6C757D;
-    --text-inverse: #121417;
+    --text-primary: #F5F3ED;
+    --text-secondary: #C7D0D4;
+    --text-muted: #8FA1B3;
+    --text-inverse: #0E1B2A;
 
-    --primary: #E9ECEF;
-    --primary-hover: #FFFFFF;
-    --primary-foreground: #121417;
+    --primary: #20A39B;
+    --primary-hover: #29BDB4;
+    --primary-foreground: #0E1B2A;
 
-    --accent: #CED4DA;
-    --accent-hover: #DEE2E6;
-    --accent-foreground: #121417;
+    --accent: #E2AC62;
+    --accent-hover: #F0BC75;
+    --accent-foreground: #0E1B2A;
 
-    --border: #2E343B;
-    --border-strong: #404750;
-    --input: #2E343B;
-    --ring: #CED4DA;
+    --border: #254363;
+    --border-strong: #34587E;
+    --input: #254363;
+    --ring: #20A39B;
 
-    --success: #40C057;
-    --success-foreground: #121417;
-    --warning: #FCC419;
-    --warning-foreground: #121417;
-    --danger: #FF6B6B;
-    --danger-foreground: #121417;
-    --info: #4DABF7;
-    --info-foreground: #121417;
+    --success: #34B38D;
+    --success-foreground: #0E1B2A;
+    --warning: #E5A93B;
+    --warning-foreground: #0E1B2A;
+    --danger: #E86B6B;
+    --danger-foreground: #0E1B2A;
+    --info: #5AA0D6;
+    --info-foreground: #0E1B2A;
 
-    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-    --shadow-popover: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-    --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
   }
 
   /* Candidate Palette 1: Royal Amethyst */

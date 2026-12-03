@@ -11,7 +11,7 @@ export function MarketingFooter() {
           <div className="md:col-span-1 space-y-3">
             <BrandPlaceholder />
             <p className="text-xs text-text-secondary leading-relaxed">
-              An intelligent relationship management and trade desk platform engineered specifically for export teams and manufacturers.
+              An intelligent relationship management and trade desk platform engineered specifically for international export teams and manufacturers.
             </p>
           </div>
 
@@ -28,12 +28,12 @@ export function MarketingFooter() {
               </li>
               <li>
                 <Link href="/pricing" className="hover:text-text-primary">
-                  Pricing Preview
+                  Pricing
                 </Link>
               </li>
               <li>
-                <Link href="/design-system" className="hover:text-text-primary">
-                  Design System
+                <Link href="/contact" className="hover:text-text-primary">
+                  Request Demo
                 </Link>
               </li>
             </ul>
@@ -55,29 +55,26 @@ export function MarketingFooter() {
           {/* Legal & Governance */}
           <div className="space-y-2">
             <h4 className="font-semibold text-text-primary text-xs uppercase tracking-wider">
-              Governance
+              Legal
             </h4>
             <ul className="space-y-1.5">
               <li>
                 <Link href="/privacy" className="hover:text-text-primary">
-                  Privacy Policy (Draft)
+                  Privacy Policy
                 </Link>
               </li>
               <li>
                 <Link href="/terms" className="hover:text-text-primary">
-                  Terms of Service (Draft)
+                  Terms of Service
                 </Link>
               </li>
             </ul>
-            <p className="text-[11px] text-text-muted mt-2">
-              Brand name, logo, theme default, final palette, pricing, and legal copy remain pending product owner approval.
-            </p>
           </div>
         </div>
 
         <div className="mt-8 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-text-muted">
-          <p>© 2026 AI Export CRM (Working Name). All rights reserved.</p>
-          <p>Built with Next.js App Router & Tailwind CSS.</p>
+          <p>© 2026 Dex AI. All rights reserved.</p>
+          <p>Built with Next.js App Router, Supabase &amp; Gemini.</p>
         </div>
       </div>
     </footer>

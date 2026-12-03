@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Role } from "@/lib/auth/authorization";
 import { OrganizationSettingsRecord, UserProfileAndPreferences } from "@/lib/services/settings";
+import { LegalContent, PricingContent } from "@/lib/validation/platform-content";
+import { PlatformCmsEditor } from "@/components/settings/platform-cms-editor";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -29,6 +31,12 @@ interface SettingsViewProps {
   initialProfile: UserProfileAndPreferences;
   initialOrgSettings: OrganizationSettingsRecord;
   currentUserRole: Role;
+  isPlatformAdmin?: boolean;
+  initialPlatformContent?: {
+    pricing: PricingContent;
+    privacy: LegalContent;
+    terms: LegalContent;
+  };
 }
 
 const COMMON_TIMEZONES = [
@@ -50,6 +58,8 @@ export function SettingsView({
   initialProfile,
   initialOrgSettings,
   currentUserRole,
+  isPlatformAdmin = false,
+  initialPlatformContent,
 }: SettingsViewProps) {
   const isAdmin = currentUserRole === "admin";
 
@@ -185,6 +195,12 @@ export function SettingsView({
             <Shield className="h-3.5 w-3.5" />
             <span>Security</span>
           </TabsTrigger>
+          {isPlatformAdmin && initialPlatformContent && (
+            <TabsTrigger value="platform-cms" className="gap-1.5">
+              <Globe className="h-3.5 w-3.5" />
+              <span>Public Site CMS</span>
+            </TabsTrigger>
+          )}
         </TabsList>
 
         {/* TAB 1: PROFILE */}
@@ -581,6 +597,17 @@ export function SettingsView({
             </div>
           </Card>
         </TabsContent>
+
+        {/* TAB 5: PLATFORM SITE CMS (OWNER ADMIN ONLY) */}
+        {isPlatformAdmin && initialPlatformContent && (
+          <TabsContent value="platform-cms" className="space-y-4">
+            <PlatformCmsEditor
+              initialPricing={initialPlatformContent.pricing}
+              initialPrivacy={initialPlatformContent.privacy}
+              initialTerms={initialPlatformContent.terms}
+            />
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* MODAL: DELETE WORKSPACE CONFIRMATION */}

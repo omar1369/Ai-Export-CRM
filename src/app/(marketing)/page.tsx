@@ -60,9 +60,9 @@ export default function HomePage() {
               See How It Works
             </Button>
           </Link>
-          <Link href="/app">
+          <Link href="/login">
             <Button variant="ghost" size="lg" className="text-sm md:text-base text-text-secondary">
-              Preview Workspace Shell
+              Sign In to Workspace
             </Button>
           </Link>
         </div>
@@ -75,7 +75,7 @@ export default function HomePage() {
                 <span className="h-3 w-3 rounded-full bg-danger/80" />
                 <span className="h-3 w-3 rounded-full bg-warning/80" />
                 <span className="h-3 w-3 rounded-full bg-success/80" />
-                <span className="font-mono text-text-muted ms-2">app.aiexportcrm.com/capture</span>
+                <span className="font-mono text-text-muted ms-2">Dex AI Workspace · Quick Capture</span>
               </div>
               <Badge variant="outline">Verified 60-Second Workflow</Badge>
             </div>
