@@ -21,6 +21,7 @@ import {
   Layers,
   Package,
   Ship,
+  Landmark,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -221,6 +222,14 @@ export function CrmMobileNav() {
           >
             <Ship className="h-4 w-4 text-primary" />
             <span>Shipments</span>
+          </Link>
+          <Link
+            href="/app/payments"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Landmark className="h-4 w-4 text-primary" />
+            <span>Payments</span>
           </Link>
           <button
             type="button"

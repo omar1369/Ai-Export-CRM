@@ -25,6 +25,7 @@ import {
   Layers,
   Package,
   Ship,
+  Landmark,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +56,7 @@ const mainNavItems: NavItem[] = [
   { title: "Artworks", href: "/app/artworks", icon: Layers },
   { title: "Orders", href: "/app/orders", icon: Package },
   { title: "Shipments", href: "/app/shipments", icon: Ship },
+  { title: "Payments", href: "/app/payments", icon: Landmark },
   { title: "Pipeline", href: "/app/pipeline", icon: Kanban },
 ];
 

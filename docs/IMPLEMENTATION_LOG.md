@@ -1756,3 +1756,29 @@ Implemented Milestone M4 across PostgreSQL schema, server services, API endpoint
 
 ### 3. Next Action Before Milestone M5
 - Run [20261203000012_m4_orders_and_shipments.sql](supabase/migrations/20261203000012_m4_orders_and_shipments.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M5** (`Payment Visibility Ledger — Finance-Controlled`).
+
+---
+
+## Milestone M5 — Finance-Controlled Payment Visibility Ledger
+
+**PHASE:** Milestone M5  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M5 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M5 across PostgreSQL schema, pure per-currency calculation logic, server services, API endpoints, and CRM UI:
+1. **Multi-Currency Isolated Ledger & Append-Only Audit Trail (`supabase/migrations/20261203000013_m5_payment_visibility.sql`):** Created tenant-isolated `order_payment_schedules`, `payment_instalments`, and append-only `payment_events` tables (SELECT/INSERT only on audit events, composite tenant FKs, RLS, and explicit `GRANT`s).
+2. **Strict Dual Confirmation Separation (`src/lib/services/payments.ts`, `/api/payments/*`):**
+   - Separated currencies strictly in `computeCurrencyBuckets` (never mixing or converting sums across currencies) and split **Confirmed Received**, **Customer Reported (Pending Finance Check)**, **Total Outstanding**, and **Overdue** metrics without revenue/profit/accounting claims.
+   - Permitted account owners/managers to record `"Customer reported payment sent"` (`POST /api/payments/instalments/[id]/report-sent`) without settling payment status, while locking `"Finance confirmed funds received"` (`POST .../confirm`) and `"Adjustment / Dispute"` (`POST .../correct`) exclusively behind `canConfirmPayments` (`Finance` role or authorized `Admin`).
+   - Recomputed the parent order's independent `orders.payment_summary_status` (`pending | partial | paid | overdue`) without altering opportunity stages or order fulfillment statuses.
+3. **Payment Visibility Ledger UI (`/app/payments`, Sidebar & Mobile Nav):** Built `src/components/payments/payments-ledger-view.tsx` with per-currency cards, trigger/due/overdue indicators, dual status stamps, immutable event audit drawers, Schedule Order Payments modal, and Finance lock tooltips.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`44` test files, `270` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`55/55` static pages generated cleanly across full app route tree)
+
+### 3. Next Action Before Milestone M6
+- Run [20261203000013_m5_payment_visibility.sql](supabase/migrations/20261203000013_m5_payment_visibility.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M6** (`Executive Oversight Dashboard (7 Actionable Views) & 10-Point Security Verification`).
