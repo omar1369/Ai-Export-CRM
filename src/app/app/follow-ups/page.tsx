@@ -5,7 +5,9 @@ import { getFollowUpBuckets } from "@/lib/services/tasks";
 import { listEmailDrafts } from "@/lib/services/email-drafts";
 import { getOrganizationSettings } from "@/lib/services/settings";
 import { getFollowUpOperationalAlerts } from "@/lib/services/follow-ups";
+import { getExecutiveOversight } from "@/lib/services/oversight";
 import { FollowUpsView } from "@/components/follow-ups/follow-ups-view";
+import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
 import { CalendarCheck2 } from "lucide-react";
 
 export const metadata = constructMetadata({
@@ -24,25 +26,36 @@ export default async function FollowUpsPage() {
   const timeZone = authContext.profile.timezone || "UTC";
   const orgSettings = await getOrganizationSettings(authContext.organization.id);
 
-  const [taskBuckets, awaitingReplyResult, pendingDraftsResult, operationalAlerts] =
-    await Promise.all([
-      getFollowUpBuckets(authContext.organization.id, authContext.userId, timeZone),
-      listEmailDrafts(authContext.organization.id, {
-        status: "manually_sent",
-        ownerUserId: authContext.userId,
-        limit: 50,
-      }),
-      listEmailDrafts(authContext.organization.id, {
-        ownerUserId: authContext.userId,
-        limit: 20,
-      }),
-      getFollowUpOperationalAlerts(
-        authContext.organization.id,
-        authContext.userId,
-        authContext.role,
-        orgSettings.defaultFollowupHours
-      ),
-    ]);
+  const [
+    taskBuckets,
+    awaitingReplyResult,
+    pendingDraftsResult,
+    operationalAlerts,
+    oversight,
+  ] = await Promise.all([
+    getFollowUpBuckets(authContext.organization.id, authContext.userId, timeZone),
+    listEmailDrafts(authContext.organization.id, {
+      status: "manually_sent",
+      ownerUserId: authContext.userId,
+      limit: 50,
+    }),
+    listEmailDrafts(authContext.organization.id, {
+      ownerUserId: authContext.userId,
+      limit: 20,
+    }),
+    getFollowUpOperationalAlerts(
+      authContext.organization.id,
+      authContext.userId,
+      authContext.role,
+      orgSettings.defaultFollowupHours
+    ),
+    getExecutiveOversight({
+      organizationId: authContext.organization.id,
+      userId: authContext.userId,
+      role: authContext.role,
+      permissions: authContext.permissions,
+    }),
+  ]);
 
   const pendingDrafts = pendingDraftsResult.drafts.filter(
     (d) => d.status === "draft" || d.status === "ready"
@@ -83,6 +96,8 @@ export default async function FollowUpsPage() {
         defaultFollowupHours={orgSettings.defaultFollowupHours}
         operationalAlerts={operationalAlerts}
       />
+
+      <ExecutiveOversightPanel oversight={oversight} />
     </div>
   );
 }

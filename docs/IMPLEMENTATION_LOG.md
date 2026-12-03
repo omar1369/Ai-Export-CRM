@@ -1782,3 +1782,32 @@ Implemented Milestone M5 across PostgreSQL schema, pure per-currency calculation
 
 ### 3. Next Action Before Milestone M6
 - Run [20261203000013_m5_payment_visibility.sql](supabase/migrations/20261203000013_m5_payment_visibility.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M6** (`Executive Oversight Dashboard (7 Actionable Views) & 10-Point Security Verification`).
+
+---
+
+## Milestone M6 — Executive Oversight Dashboard (7 Actionable Views) & 10-Point Security Verification
+
+**PHASE:** Milestone M6  
+**STATUS:** COMPLETE (Code, Security Suites & Build Verified)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Completed the full MVP + Pilot operational roadmap (**M0–M6**) for **Dex AI**:
+1. **7 Actionable Executive Oversight Views (`src/lib/services/oversight.ts`, `src/components/dashboard/executive-oversight-panel.tsx`):** Surfaced real-time exception queues directly on `/app` (Employee, Manager, Finance, and Admin dashboards) and `/app/follow-ups`:
+   - (1) Incomplete briefs & overdue post-meeting follow-ups (respecting `organization_settings.default_followup_hours`)
+   - (2) Samples awaiting dispatch or per-product buyer feedback
+   - (3) Quotations awaiting approval or buyer PO response
+   - (4) Packaging artwork approvals pending or changes requested
+   - (5) Upcoming (48h) or missed/delayed shipment milestones
+   - (6) Stale active shipments (>7 days without an update)
+   - (7) Finance-gated overdue & customer-reported pending verification payments (strictly locked behind `canConfirmPayments`)
+2. **10-Point Security & Calculation Regression Suite (`src/lib/services/oversight.test.ts`, `src/lib/security/acceptance-10-point.test.ts`):** Added dedicated assertions verifying tenant RLS across every migration, RBAC ownership/approval boundaries, internal-cost stripping from client/PDF/AI projections, exact code-calculated markup vs. gross margin formulas, append-only audit table immutability (`milestone_date_history`, `payment_events`), strict multi-currency isolation, zero pilot-tenant hardcoding, `store: false` on Gemini interactions, and clean client/server import boundaries.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`46` test files, `279` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`55/55` static pages generated cleanly across full app route tree)
+
+### 3. Next Action
+- Ensure all SQL migrations (`01`–`13`, or combined [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) are executed in your target Supabase project, verify live browser flows, and approve when ready to begin **Track B2** (*Global Growth & External Integration Modules*: Full Arabic RTL, Single-Provider Inbox Sync, Buyer Portal, Discovery/Campaigns).

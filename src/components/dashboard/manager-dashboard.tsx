@@ -1,6 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { ManagerDashboardData } from "@/lib/types/dashboard";
+import { ExecutiveOversightSummary } from "@/lib/services/oversight";
+import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,12 +24,14 @@ interface ManagerDashboardProps {
   data: ManagerDashboardData;
   userName: string;
   organizationName: string;
+  oversight?: ExecutiveOversightSummary;
 }
 
 export function ManagerDashboard({
   data,
   userName,
   organizationName,
+  oversight,
 }: ManagerDashboardProps) {
   const formattedPipelineValue =
     data.pipelineTotalValue !== null
@@ -210,6 +214,8 @@ export function ManagerDashboard({
           </CardContent>
         </Card>
       </div>
+
+      {oversight && <ExecutiveOversightPanel oversight={oversight} />}
     </div>
   );
 }

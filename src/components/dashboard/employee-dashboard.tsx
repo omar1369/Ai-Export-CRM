@@ -1,6 +1,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { EmployeeDashboardData } from "@/lib/types/dashboard";
+import { ExecutiveOversightSummary } from "@/lib/services/oversight";
+import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,9 +23,10 @@ import {
 interface EmployeeDashboardProps {
   data: EmployeeDashboardData;
   userName: string;
+  oversight?: ExecutiveOversightSummary;
 }
 
-export function EmployeeDashboard({ data, userName }: EmployeeDashboardProps) {
+export function EmployeeDashboard({ data, userName, oversight }: EmployeeDashboardProps) {
   return (
     <div className="space-y-6">
       {/* Welcome & Quick Action Header */}
@@ -222,6 +225,8 @@ export function EmployeeDashboard({ data, userName }: EmployeeDashboardProps) {
           </CardContent>
         </Card>
       </div>
+
+      {oversight && <ExecutiveOversightPanel oversight={oversight} />}
     </div>
   );
 }
