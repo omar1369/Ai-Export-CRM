@@ -21,6 +21,8 @@ import {
   BookOpen,
   FileSpreadsheet,
   PackageCheck,
+  FileText,
+  Layers,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +49,8 @@ const mainNavItems: NavItem[] = [
   { title: "Email Drafts", href: "/app/email-drafts", icon: Mail },
   { title: "Knowledge", href: "/app/knowledge", icon: BookOpen },
   { title: "Samples", href: "/app/samples", icon: PackageCheck },
+  { title: "Quotations", href: "/app/quotations", icon: FileText },
+  { title: "Artworks", href: "/app/artworks", icon: Layers },
   { title: "Pipeline", href: "/app/pipeline", icon: Kanban },
 ];
 

@@ -5,6 +5,8 @@ import { getDealById } from "@/lib/services/deals";
 import { getBuyerBriefByDealId } from "@/lib/services/buyer-briefs";
 import { listKnowledgeItems } from "@/lib/services/knowledge";
 import { listSampleRequests } from "@/lib/services/samples";
+import { listQuotations } from "@/lib/services/quotations";
+import { listArtworks } from "@/lib/services/artworks";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { DealDetailView } from "@/components/deals/deal-detail-view";
 
@@ -38,14 +40,17 @@ export default async function DealDetailPage({ params }: DealPageProps) {
   }
 
   try {
-    const [deal, brief, knowledgeItems, dealSamples] = await Promise.all([
-      getDealById(authContext.organization.id, id),
-      getBuyerBriefByDealId(authContext.organization.id, id).catch(() => null),
-      listKnowledgeItems(authContext.organization.id, {
-        approvalStatus: "approved",
-      }).catch(() => []),
-      listSampleRequests(authContext.organization.id, { dealId: id }).catch(() => []),
-    ]);
+    const [deal, brief, knowledgeItems, dealSamples, dealQuotations, dealArtworks] =
+      await Promise.all([
+        getDealById(authContext.organization.id, id),
+        getBuyerBriefByDealId(authContext.organization.id, id).catch(() => null),
+        listKnowledgeItems(authContext.organization.id, {
+          approvalStatus: "approved",
+        }).catch(() => []),
+        listSampleRequests(authContext.organization.id, { dealId: id }).catch(() => []),
+        listQuotations(authContext.organization.id, { dealId: id }).catch(() => []),
+        listArtworks(authContext.organization.id, { dealId: id }).catch(() => []),
+      ]);
 
     const approvedProducts = knowledgeItems
       .filter((k) => !k.isExpired && (k.category === "product_spec" || k.category === "buyer_material"))
@@ -70,6 +75,8 @@ export default async function DealDetailPage({ params }: DealPageProps) {
           deal={deal}
           initialBrief={brief}
           initialSamples={dealSamples}
+          initialQuotations={dealQuotations}
+          initialArtworks={dealArtworks}
           approvedProducts={approvedProducts}
           currentUserId={authContext.userId}
           currentUserRole={authContext.role}

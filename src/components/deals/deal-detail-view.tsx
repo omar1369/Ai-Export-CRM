@@ -27,12 +27,15 @@ import {
   Package,
   PackageCheck,
   ExternalLink,
+  Layers,
 } from "lucide-react";
-import { Role } from "@/lib/auth/authorization";
+import { Role } from "@/lib/auth/permissions";
 import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
 import { DealDetail } from "@/lib/services/deals";
 import { BuyerBriefRecord } from "@/lib/services/buyer-briefs";
 import { SampleRequestSummary } from "@/lib/services/samples";
+import { QuotationSummary } from "@/lib/services/quotations";
+import { ArtworkRecord } from "@/lib/services/artworks";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -50,6 +53,8 @@ interface DealDetailViewProps {
   deal: DealDetail;
   initialBrief?: BuyerBriefRecord | null;
   initialSamples?: SampleRequestSummary[];
+  initialQuotations?: QuotationSummary[];
+  initialArtworks?: ArtworkRecord[];
   approvedProducts?: ApprovedProductChoice[];
   currentUserId: string;
   currentUserRole: Role;
@@ -76,6 +81,8 @@ export function DealDetailView({
   deal: initialDeal,
   initialBrief = null,
   initialSamples = [],
+  initialQuotations = [],
+  initialArtworks = [],
   approvedProducts = [],
   currentUserId,
   currentUserRole,
@@ -491,6 +498,14 @@ export function DealDetailView({
             <PackageCheck className="h-3.5 w-3.5" />
             <span>Samples ({initialSamples.length})</span>
           </TabsTrigger>
+          <TabsTrigger value="quotations" className="gap-1.5">
+            <FileText className="h-3.5 w-3.5" />
+            <span>Quotations ({initialQuotations.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="artworks" className="gap-1.5">
+            <Layers className="h-3.5 w-3.5" />
+            <span>Artworks ({initialArtworks.length})</span>
+          </TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
@@ -588,6 +603,142 @@ export function DealDetailView({
                         </Button>
                       </Link>
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TAB 1C: LINKED QUOTATIONS */}
+        <TabsContent value="quotations" className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Structured Export Quotations
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Versioned multi-option offers, commercial trade terms, PDFs, and approval state for this opportunity.
+                </p>
+              </div>
+              <Link href="/app/quotations">
+                <Button size="sm" variant="outline" className="text-xs gap-1.5">
+                  <FileText className="h-3.5 w-3.5" />
+                  Quotations Workspace
+                </Button>
+              </Link>
+            </div>
+
+            {initialQuotations.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No quotations created for this opportunity yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {initialQuotations.map((q) => (
+                  <div
+                    key={q.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3.5"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/app/quotations/${q.id}`}
+                          className="font-mono font-bold text-primary hover:underline"
+                        >
+                          {q.quoteNumber}
+                        </Link>
+                        <Badge variant="outline" className="text-[10px]">
+                          v{q.currentVersion}
+                        </Badge>
+                        <Badge variant="secondary" className="text-[10px]">
+                          {q.statusLabel}
+                        </Badge>
+                      </div>
+                      <div className="text-muted-foreground">
+                        {q.currencyCode} · {q.incoterm}
+                        {q.namedPlace ? ` (${q.namedPlace})` : ""}
+                        {q.validityDate ? ` • Valid until ${q.validityDate}` : ""}
+                      </div>
+                    </div>
+
+                    <Link href={`/app/quotations/${q.id}`}>
+                      <Button size="sm" variant="outline" className="text-xs">
+                        Open Builder
+                      </Button>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TAB 1D: LINKED PACKAGING ARTWORKS */}
+        <TabsContent value="artworks" className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Packaging Artwork Approvals
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Version-locked print proofs, Manager/Admin sign-offs, and confirmed production &amp; dispatch schedules.
+                </p>
+              </div>
+              <Link href="/app/artworks">
+                <Button size="sm" variant="outline" className="text-xs gap-1.5">
+                  <Layers className="h-3.5 w-3.5" />
+                  Open Artwork Vault
+                </Button>
+              </Link>
+            </div>
+
+            {initialArtworks.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No packaging artworks linked to this opportunity yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {initialArtworks.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3.5"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-foreground">
+                          {a.productName}
+                        </span>
+                        {a.skuCode && (
+                          <span className="font-mono text-[11px] text-muted-foreground">
+                            [{a.skuCode}]
+                          </span>
+                        )}
+                        <Badge variant="outline" className="text-[10px]">
+                          v{a.currentVersion}
+                        </Badge>
+                        <Badge variant="secondary" className="text-[10px]">
+                          {a.statusLabel}
+                        </Badge>
+                      </div>
+                      <div className="text-muted-foreground">
+                        {a.packagingFormat || "Packaging spec TBD"}
+                        {a.confirmedProductionDate
+                          ? ` • Prod: ${a.confirmedProductionDate}`
+                          : ""}
+                        {a.confirmedDispatchDate
+                          ? ` • Dispatch: ${a.confirmedDispatchDate}`
+                          : ""}
+                      </div>
+                    </div>
+
+                    <Link href="/app/artworks">
+                      <Button size="sm" variant="outline" className="text-xs">
+                        Manage in Vault
+                      </Button>
+                    </Link>
                   </div>
                 ))}
               </div>

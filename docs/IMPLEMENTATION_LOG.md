@@ -1708,3 +1708,27 @@ Implemented Milestone M2 across PostgreSQL schema, courier adapter hooks, server
 
 ### 3. Next Action Before Milestone M3
 - Run [20261203000010_m2_samples_and_sla_alerts.sql](supabase/migrations/20261203000010_m2_samples_and_sla_alerts.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M3** (`Structured Quotation Builder, Deterministic Pricing & Artwork Approvals`).
+
+---
+
+## Milestone M3 — Structured Quotation Builder, Deterministic Pricing & Packaging Artwork Vault
+
+**PHASE:** Milestone M3  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M3 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M3 across PostgreSQL schema, deterministic pricing math, server services, API routes, and UI:
+1. **Multi-Tenant Price Lists, Multi-Alternative Quotations & Approval Locks (`supabase/migrations/20261203000011_m3_quotations_and_artworks.sql`):** Created tenant-isolated `price_lists`, `price_list_items`, `quotations`, `quotation_versions`, `quotation_alternatives`, `quotation_line_items`, and `quotation_charges` tables plus private `'quotation-files'` storage bucket (`application/pdf`, 15MB) and RLS policies.
+2. **Deterministic Export Pricing Engine & Role-Gated Internal Cost Privacy (`src/lib/pricing/quotation-math.ts`, `src/lib/services/quotations.ts`):** Implemented exact epsilon-adjusted 2-decimal currency rounding, distinct `markupPct` vs `grossMarginPct` calculations, strict stripping of internal unit costs/margins for callers lacking `canViewInternalCosts`, unresolved required charge (`awaiting_confirmation`) blockers, discount-cap approval escalation, and automatic `v(N+1)` draft spawning with locked historical snapshots when modifying Approved quotations (Gate #5).
+3. **Customer-Safe PDF Generation, External PDF Upload & Cover Drafts (`src/lib/pdf/quotation-pdf.ts`, `/api/quotations/*`, `/app/quotations`, `/app/quotations/[id]`):** Built zero-dependency `%PDF-1.4` customer quotation PDFs (enforcing `employee` projection so internal cost data can never leak), multipart PDF magic-byte verified external PDF upload, and Gemini-grounded accompanying email/WhatsApp draft generation.
+4. **Versioned Packaging Artwork Vault (`/app/artworks`, `/api/artworks/*`, `src/lib/services/artworks.ts`):** Created `artworks` and `artwork_versions` tables plus private `'artwork-files'` storage bucket (PDF, PNG, JPEG, WebP up to 20MB) with confirmed production/dispatch dates, Manager/Admin approval locks, replacement proof `v(N+1)` re-approval reset (`internal_review`), signed file URLs, sidebar/mobile nav links, and **Quotations** / **Artworks** tabs embedded into `/app/deals/[id]`.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`41` test files, `266` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`50/50` static pages generated cleanly across full app route tree)
+
+### 3. Next Action Before Milestone M4
+- Run [20261203000011_m3_quotations_and_artworks.sql](supabase/migrations/20261203000011_m3_quotations_and_artworks.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M4** (`Orders, Shipment Tracking & Role-Gated Financial Visibility`).
