@@ -1732,3 +1732,27 @@ Implemented Milestone M3 across PostgreSQL schema, deterministic pricing math, s
 
 ### 3. Next Action Before Milestone M4
 - Run [20261203000011_m3_quotations_and_artworks.sql](supabase/migrations/20261203000011_m3_quotations_and_artworks.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M4** (`Orders, Shipment Tracking & Role-Gated Financial Visibility`).
+
+---
+
+## Milestone M4 — Orders, Partial Shipments & Configurable Shipment Milestone Visibility
+
+**PHASE:** Milestone M4  
+**STATUS:** COMPLETE (Code & Build Verified; Pending M4 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-03  
+
+### 1. Summary
+Implemented Milestone M4 across PostgreSQL schema, server services, API endpoints, and CRM UI:
+1. **Export Orders, Line Fulfillment & Independent Status Axes (`supabase/migrations/20261203000012_m4_orders_and_shipments.sql`, `src/lib/services/orders.ts`):** Created tenant-isolated `orders` and `order_line_items` tables tracking independent **Order Status**, **Shipment Summary Status**, and Finance-locked **Payment Summary Status**, supporting manual orders and explicit human-triggered **Draft Order** creation from Approved, Sent, or Accepted quotations (`POST /api/orders/from-quotation`).
+2. **Partial Shipments & Configurable Milestone Templates (`src/lib/services/shipments.ts`, `/api/shipments/*`, `/api/shipment-templates`):** Created `shipment_milestone_templates`, `shipments`, `shipment_milestones`, and append-only `milestone_date_history` tables. Enforced partial allocation validation (`allocated_qty <= remaining`), independent `shipment_summary_status` recomputation, universal 6-milestone default flow (`Ready at factory` → `Delivered`, plus `N/A`), and Manager/Admin custom template creation across transport modes (`sea`, `air`, `land`, `courier`, `multimodal`).
+3. **Original Planned Date Preservation & Audit History (`src/components/shipments/shipment-stepper-card.tsx`):** Preserved immutable `original_planned_date` alongside `latest_estimated_date`, `actual_date`, `delay_reason`, `responsible_party`, `next_action`, `update_source` badges (`Manual | Imported | Verified Carrier API`), and stale-update detection (`>7d`).
+4. **Orders, Shipments & Opportunity Wiring (`/app/orders`, `/app/orders/[id]`, `/app/shipments`, `/app/quotations/[id]`, `/app/deals/[id]`):** Built complete order management, partial-shipment split progress bars, Create Draft Order handoff on approved quotations, sidebar/mobile nav links, and **Orders & Shipments** tab on opportunity pages.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`43` test files, `268` tests passed, `0` failures, `0` skipped)
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`54/54` static pages generated cleanly across full app route tree)
+
+### 3. Next Action Before Milestone M5
+- Run [20261203000012_m4_orders_and_shipments.sql](supabase/migrations/20261203000012_m4_orders_and_shipments.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and approve starting **Milestone M5** (`Payment Visibility Ledger — Finance-Controlled`).

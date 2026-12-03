@@ -28,6 +28,7 @@ import {
   PackageCheck,
   ExternalLink,
   Layers,
+  Ship,
 } from "lucide-react";
 import { Role } from "@/lib/auth/permissions";
 import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
@@ -36,6 +37,7 @@ import { BuyerBriefRecord } from "@/lib/services/buyer-briefs";
 import { SampleRequestSummary } from "@/lib/services/samples";
 import { QuotationSummary } from "@/lib/services/quotations";
 import { ArtworkRecord } from "@/lib/services/artworks";
+import { OrderSummary } from "@/lib/services/orders";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -55,6 +57,7 @@ interface DealDetailViewProps {
   initialSamples?: SampleRequestSummary[];
   initialQuotations?: QuotationSummary[];
   initialArtworks?: ArtworkRecord[];
+  initialOrders?: OrderSummary[];
   approvedProducts?: ApprovedProductChoice[];
   currentUserId: string;
   currentUserRole: Role;
@@ -83,6 +86,7 @@ export function DealDetailView({
   initialSamples = [],
   initialQuotations = [],
   initialArtworks = [],
+  initialOrders = [],
   approvedProducts = [],
   currentUserId,
   currentUserRole,
@@ -506,6 +510,10 @@ export function DealDetailView({
             <Layers className="h-3.5 w-3.5" />
             <span>Artworks ({initialArtworks.length})</span>
           </TabsTrigger>
+          <TabsTrigger value="orders" className="gap-1.5">
+            <Ship className="h-3.5 w-3.5" />
+            <span>Orders &amp; Shipments ({initialOrders.length})</span>
+          </TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
@@ -737,6 +745,73 @@ export function DealDetailView({
                     <Link href="/app/artworks">
                       <Button size="sm" variant="outline" className="text-xs">
                         Manage in Vault
+                      </Button>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TAB 1E: LINKED ORDERS & SHIPMENTS */}
+        <TabsContent value="orders" className="space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">
+                  Export Orders &amp; Partial Shipments
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Track confirmed orders converted from approved quotes, partial shipment splits, and milestone delivery status.
+                </p>
+              </div>
+              <Link href="/app/orders">
+                <Button size="sm" variant="outline" className="text-xs gap-1.5">
+                  <Ship className="h-3.5 w-3.5" />
+                  Orders Workspace
+                </Button>
+              </Link>
+            </div>
+
+            {initialOrders.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No export orders created for this opportunity yet. Convert an approved quotation to start order fulfillment.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {initialOrders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border p-3.5"
+                  >
+                    <div className="space-y-1 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/app/orders/${o.id}`}
+                          className="font-mono font-bold text-primary hover:underline"
+                        >
+                          {o.orderNumber}
+                        </Link>
+                        <Badge variant="outline" className="text-[10px]">
+                          {o.orderStatusLabel}
+                        </Badge>
+                        <Badge variant="secondary" className="text-[10px]">
+                          Shipment: {o.shipmentSummaryLabel}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px] capitalize">
+                          Payment: {o.paymentSummaryStatus}
+                        </Badge>
+                      </div>
+                      <div className="text-muted-foreground tabular-nums">
+                        {o.currencyCode} {o.totalAmount.toLocaleString()} · {o.incoterm}
+                        {o.customerPoRef ? ` • PO: ${o.customerPoRef}` : ""}
+                      </div>
+                    </div>
+
+                    <Link href={`/app/orders/${o.id}`}>
+                      <Button size="sm" variant="outline" className="text-xs">
+                        Open Order &amp; Shipments
                       </Button>
                     </Link>
                   </div>

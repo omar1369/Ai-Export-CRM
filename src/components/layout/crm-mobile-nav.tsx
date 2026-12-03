@@ -19,6 +19,8 @@ import {
   PackageCheck,
   FileText,
   Layers,
+  Package,
+  Ship,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -203,6 +205,22 @@ export function CrmMobileNav() {
           >
             <Layers className="h-4 w-4 text-primary" />
             <span>Artworks</span>
+          </Link>
+          <Link
+            href="/app/orders"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Package className="h-4 w-4 text-primary" />
+            <span>Orders</span>
+          </Link>
+          <Link
+            href="/app/shipments"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Ship className="h-4 w-4 text-primary" />
+            <span>Shipments</span>
           </Link>
           <button
             type="button"

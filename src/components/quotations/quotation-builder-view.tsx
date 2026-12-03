@@ -159,6 +159,7 @@ export function QuotationBuilderView({
   const [transitioning, setTransitioning] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [draftingEmail, setDraftingEmail] = useState(false);
+  const [creatingOrder, setCreatingOrder] = useState(false);
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
@@ -495,6 +496,32 @@ export function QuotationBuilderView({
     }
   }
 
+  async function handleCreateDraftOrder() {
+    setCreatingOrder(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/orders/from-quotation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quotation_id: quotation.id,
+          alternative_id: activeAlt?.id || null,
+          customer_po_ref: quotation.acceptedPoRef || null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setBanner({ type: "error", text: json.error || "Failed to create draft order" });
+        setCreatingOrder(false);
+        return;
+      }
+      router.push(`/app/orders/${json.data.order.id}`);
+    } catch {
+      setBanner({ type: "error", text: "Network error converting quote to order" });
+      setCreatingOrder(false);
+    }
+  }
+
   async function handleOpenExternalPdf() {
     const res = await fetch(`/api/quotations/${quotation.id}/external-pdf`);
     const json = await res.json();
@@ -753,6 +780,16 @@ export function QuotationBuilderView({
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               Record Buyer Acceptance
+            </button>
+          )}
+          {["approved", "sent", "accepted"].includes(quotation.status) && (
+            <button
+              type="button"
+              disabled={creatingOrder}
+              onClick={handleCreateDraftOrder}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {creatingOrder ? "Creating Draft Order..." : "Create Draft Order"}
             </button>
           )}
         </div>
