@@ -1,9 +1,13 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { ManagerDashboardData } from "@/lib/types/dashboard";
 import { ExecutiveOversightSummary } from "@/lib/services/oversight";
 import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { formatLocalizedCurrency, formatLocalizedNumber } from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,14 +37,11 @@ export function ManagerDashboard({
   organizationName,
   oversight,
 }: ManagerDashboardProps) {
+  const { locale, dict } = useLocale();
   const formattedPipelineValue =
     data.pipelineTotalValue !== null
-      ? new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: data.currency || "USD",
-          maximumFractionDigits: 0,
-        }).format(data.pipelineTotalValue)
-      : "No deals";
+      ? formatLocalizedCurrency(data.pipelineTotalValue, data.currency || "USD", locale)
+      : "—";
 
   return (
     <div className="space-y-6">
@@ -49,26 +50,22 @@ export function ManagerDashboard({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="outline" className="text-[11px]">
-              {data.role === "admin"
-                ? "Workspace Administrator"
-                : data.role === "finance"
-                ? "Finance Specialist"
-                : "Trade Manager"}
+              {dict.roles[data.role]}
             </Badge>
             <span className="text-xs text-text-muted">{organizationName}</span>
           </div>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-text-primary">
-            Export Desk Oversight — {userName}
+            {dict.dashboard.managerHeading} — {userName}
           </h2>
           <p className="text-sm text-text-secondary mt-1">
-            Cross-team pipeline statistics, unassigned leads queue, and operational audit trail.
+            {dict.dashboard.managerSubtitle}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Link href="/app/team">
             <Button variant="secondary" size="default" className="text-xs sm:text-sm">
               <UserPlus className="me-1.5 h-4 w-4" />
-              Invite Team Member
+              {dict.dashboard.inviteMember}
             </Button>
           </Link>
         </div>
@@ -77,35 +74,35 @@ export function ManagerDashboard({
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <DashboardMetricsCard
-          label="Total Org Contacts"
-          value={data.teamTotalContactsCount}
+          label={dict.dashboard.totalOrgContacts}
+          value={formatLocalizedNumber(data.teamTotalContactsCount, locale)}
           icon={Users}
           href="/app/contacts"
         />
         <DashboardMetricsCard
-          label="Unassigned Leads"
-          value={data.unassignedLeadsCount}
+          label={dict.dashboard.unassignedLeads}
+          value={formatLocalizedNumber(data.unassignedLeadsCount, locale)}
           icon={UserX}
-          badgeText={data.unassignedLeadsCount > 0 ? "Needs Owner" : undefined}
+          badgeText={data.unassignedLeadsCount > 0 ? dict.common.restricted : undefined}
           badgeVariant="warning"
           href="/app/contacts?filter=unassigned"
         />
         <DashboardMetricsCard
-          label="Team Overdue Tasks"
-          value={data.teamOverdueTasksCount}
+          label={dict.dashboard.teamOverdueTasks}
+          value={formatLocalizedNumber(data.teamOverdueTasksCount, locale)}
           icon={AlertTriangle}
-          badgeText={data.teamOverdueTasksCount > 0 ? "Overdue" : undefined}
+          badgeText={data.teamOverdueTasksCount > 0 ? dict.dashboard.overdueTasks : undefined}
           badgeVariant="danger"
           href="/app/tasks"
         />
         <DashboardMetricsCard
-          label="Active Pipeline Deals"
-          value={data.activePipelineDealsCount}
+          label={dict.dashboard.activeOrgDeals}
+          value={formatLocalizedNumber(data.activePipelineDealsCount, locale)}
           icon={Kanban}
           href="/app/pipeline"
         />
         <DashboardMetricsCard
-          label="Pipeline Total Value"
+          label={dict.dashboard.pipelineValue}
           value={formattedPipelineValue}
           icon={DollarSign}
           href="/app/pipeline"

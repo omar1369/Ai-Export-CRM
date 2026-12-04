@@ -1,0 +1,101 @@
+{
+  "brandName": "Dex AI",
+  "nav": {
+    "dashboard": "Dashboard",
+    "quickCapture": "Quick Capture",
+    "contacts": "Contacts",
+    "csvImport": "CSV Import",
+    "companies": "Companies",
+    "interactions": "Interactions",
+    "followUps": "Follow-ups",
+    "tasks": "Tasks",
+    "emailDrafts": "Email Drafts",
+    "knowledge": "Knowledge",
+    "samples": "Samples",
+    "quotations": "Quotations",
+    "artworks": "Artworks",
+    "orders": "Orders",
+    "shipments": "Shipments",
+    "payments": "Payments",
+    "pipeline": "Pipeline",
+    "teamSeats": "Team & Seats",
+    "settings": "Settings",
+    "more": "More",
+    "signOut": "Sign Out of Workspace",
+    "workspaceSection": "Workspace",
+    "adminSection": "Administration",
+    "skipToContent": "Skip to main content"
+  },
+  "topbar": {
+    "searchPlaceholder": "Search contacts, deals...",
+    "captureLead": "Capture Lead",
+    "switchLanguage": "Switch to Arabic"
+  },
+  "roles": {
+    "admin": "Administrator",
+    "manager": "Trade Manager",
+    "finance": "Finance Specialist",
+    "employee": "Export Representative"
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "openRecord": "Open Record",
+    "viewAll": "View All",
+    "owner": "Owner",
+    "nextAction": "Next Action",
+    "restricted": "Restricted",
+    "approved": "Approved",
+    "draft": "Draft"
+  },
+  "dashboard": {
+    "welcomeBack": "Welcome back",
+    "employeeSubtitle": "Review your assigned clients, priority trade tasks, and pending exhibition follow-ups.",
+    "quickLeadCapture": "Quick Lead Capture",
+    "managerHeading": "Export Desk Oversight",
+    "managerSubtitle": "Cross-team pipeline statistics, unassigned leads queue, and operational audit trail.",
+    "inviteMember": "Invite Team Member",
+    "assignedClients": "Assigned Clients",
+    "dueTodayFollowUps": "Due Today Follow-Ups",
+    "overdueTasks": "Overdue Tasks",
+    "activeOpportunities": "Active Opportunities",
+    "awaitingReplies": "Awaiting Replies",
+    "totalOrgContacts": "Total Org Contacts",
+    "unassignedLeads": "Unassigned Leads",
+    "teamOverdueTasks": "Team Overdue Tasks",
+    "activeOrgDeals": "Active Org Deals",
+    "pipelineValue": "Pipeline Value",
+    "oversightTitle": "Executive Operational Oversight (7 Action Queues)",
+    "oversightSubtitle": "Live export exceptions linking directly to owner, next required action, and source record.",
+    "slaTargetLabel": "Post-meeting SLA target",
+    "openSlaFollowUps": "Open SLA & Follow-Ups",
+    "financeLockTitle": "Finance Permission Required:",
+    "financeLockBody": "Overdue payment ledger items and remittance confirmations are strictly restricted to Finance and authorized Administrators.",
+    "noPendingExceptions": "No pending exceptions in",
+    "queues": {
+      "incompleteBriefsAndSla": "Briefs & SLA",
+      "samplesAwaitingAction": "Samples Queue",
+      "quotesAwaitingApprovalOrResponse": "Quotes Pending",
+      "artworkApprovalsPending": "Artwork Approvals",
+      "upcomingAndMissedMilestones": "Milestones Due/Missed",
+      "staleShipments": "Stale Shipments (>7d)",
+      "financeOverduePayments": "Overdue Payments"
+    }
+  },
+  "settings": {
+    "title": "Workspace Settings",
+    "subtitle": "Manage your personal profile, regional preferences, localization parameters, and organization settings.",
+    "tabs": {
+      "profile": "Profile",
+      "organization": "Organization",
+      "preferences": "Preferences",
+      "security": "Security",
+      "platformCms": "Public Site CMS"
+    },
+    "interfaceLanguage": "Interface Language",
+    "englishOption": "English (LTR Default)",
+    "arabicOption": "العربية (Arabic — Full RTL)",
+    "saveProfile": "Save Profile"
+  }
+}

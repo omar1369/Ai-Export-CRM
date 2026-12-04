@@ -157,6 +157,15 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  [dir="rtl"],
+  html[dir="rtl"] body {
+    font-family: var(--font-arabic), "Noto Sans Arabic", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  }
+
+  [dir="rtl"] .rtl-mirror {
+    transform: scaleX(-1);
+  }
 }
 
 /* Reduced Motion Compliance */

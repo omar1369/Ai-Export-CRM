@@ -1811,3 +1811,26 @@ Completed the full MVP + Pilot operational roadmap (**M0–M6**) for **Dex AI**:
 
 ### 3. Next Action
 - Ensure all SQL migrations (`01`–`13`, or combined [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) are executed in your target Supabase project, verify live browser flows, and approve when ready to begin **Track B2** (*Global Growth & External Integration Modules*: Full Arabic RTL, Single-Provider Inbox Sync, Buyer Portal, Discovery/Campaigns).
+
+---
+
+## Track B2-1 (Phase 12) — Full Arabic UI & RTL Experience
+
+**PHASE:** Track B2-1 (Phase 12)  
+**STATUS:** COMPLETE (Code, Parity Tests & Production Build Verified)  
+**DATE:** 2026-12-04  
+
+### 1. Summary
+Implemented full bilingual English (`en` / `LTR`) and Arabic (`ar` / `RTL`) support across the authenticated CRM workspace without altering static public marketing routes:
+1. **Typed Bilingual Dictionaries & Localized Formatters (`src/lib/i18n/en.json`, `src/lib/i18n/ar.json`, `src/lib/i18n/index.ts`):** Created compile-time key-matched `en` and `ar` translation dictionaries plus `formatLocalizedNumber`, `formatLocalizedCurrency`, and `formatLocalizedDate` helpers.
+2. **Locale Persistence, Provider & One-Click Topbar Switcher (`src/components/i18n/locale-provider.tsx`, `src/components/layout/locale-toggle.tsx`, `src/app/api/settings/locale/route.ts`):** Added DB (`profiles.locale`) + cookie (`dex_locale`) persistence, instant `dir="rtl"` / `lang="ar"` synchronization on `document.documentElement` and workspace wrappers, a one-click `عربي / EN` toggle in `CrmTopbar`, and profile save synchronization in `SettingsView`.
+3. **Arabic Typography (`Noto Sans Arabic`), RTL Icon Mirroring & Layout Updates (`src/app/layout.tsx`, `src/styles/globals.css`, `src/app/app/layout.tsx`, `src/components/layout/*`, `src/components/dashboard/*`):** Configured `Noto_Sans_Arabic` via `next/font/google`, added `[dir="rtl"]` CSS font-family & `.rtl-mirror` rules, added `rtl:rotate-180` on directional chevrons/arrows, and translated navigation, roles, dashboards, 7-View Executive Oversight Panel, and Workspace Settings tabs.
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`47` test files, `282` tests passed, `0` failures, `0` skipped — including [src/lib/i18n/i18n.test.ts](src/lib/i18n/i18n.test.ts))
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`56/56` static pages generated cleanly across full app route tree)
+
+### 3. Next Action
+- Reply **"proceed"** when ready to start **Track B2-2 (Phase 15A)**: *Validated Pilot Integrations & Single-Provider Inbox Sync (Gmail or Microsoft Outlook OAuth, Contact-Allowlist Sync, Source-of-Truth Import Mapping)*, and confirm whether you prefer **Gmail** or **Microsoft Outlook** as the primary pilot provider.

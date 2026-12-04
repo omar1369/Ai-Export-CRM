@@ -1,0 +1,101 @@
+{
+  "brandName": "ديكس إيه آي",
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "quickCapture": "التقاط سريع",
+    "contacts": "جهات الاتصال",
+    "csvImport": "استيراد CSV",
+    "companies": "الشركات",
+    "interactions": "الاجتماعات والتفاعل",
+    "followUps": "المتابعات",
+    "tasks": "المهام",
+    "emailDrafts": "مسودات البريد",
+    "knowledge": "قاعدة المعرفة",
+    "samples": "العينات",
+    "quotations": "عروض الأسعار",
+    "artworks": "ملفات التغليف",
+    "orders": "طلبات التصدير",
+    "shipments": "تتبع الشحنات",
+    "payments": "سجل المدفوعات",
+    "pipeline": "مسار الصفقات",
+    "teamSeats": "الفريق والصلاحيات",
+    "settings": "الإعدادات",
+    "more": "المزيد",
+    "signOut": "تسجيل الخروج",
+    "workspaceSection": "مساحة العمل",
+    "adminSection": "الإدارة",
+    "skipToContent": "انتقل إلى المحتوى الرئيسي"
+  },
+  "topbar": {
+    "searchPlaceholder": "ابحث في العملاء والصفقات...",
+    "captureLead": "التقاط عميل",
+    "switchLanguage": "التبديل إلى الإنجليزية"
+  },
+  "roles": {
+    "admin": "مدير النظام",
+    "manager": "مدير المبيعات والتصدير",
+    "finance": "مسؤول المالية",
+    "employee": "مندوب التصدير"
+  },
+  "common": {
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ...",
+    "cancel": "إلغاء",
+    "openRecord": "فتح السجل",
+    "viewAll": "عرض الكل",
+    "owner": "المسؤول",
+    "nextAction": "الإجراء التالي",
+    "restricted": "مقيد الصلاحية",
+    "approved": "معتمد",
+    "draft": "مسودة"
+  },
+  "dashboard": {
+    "welcomeBack": "مرحباً بعودتك",
+    "employeeSubtitle": "راجع العملاء المعينين لك ومهام التصدير ذات الأولوية ومتابعات المعارض المعلقة.",
+    "quickLeadCapture": "التقاط عميل سريع",
+    "managerHeading": "نظرة تنفيذية على التصدير",
+    "managerSubtitle": "إحصائيات مسار المبيعات، والعملاء غير المعينين، وسجل الرقابة التشغيلية.",
+    "inviteMember": "دعوة عضو فريق",
+    "assignedClients": "العملاء المعينون",
+    "dueTodayFollowUps": "متابعات مستحقة اليوم",
+    "overdueTasks": "مهام متأخرة",
+    "activeOpportunities": "الفرص النشطة",
+    "awaitingReplies": "بانتظار الرد",
+    "totalOrgContacts": "إجمالي عملاء المنشأة",
+    "unassignedLeads": "عملاء دون مسؤول",
+    "teamOverdueTasks": "مهام الفريق المتأخرة",
+    "activeOrgDeals": "صفقات المنشأة النشطة",
+    "pipelineValue": "قيمة الصفقات",
+    "oversightTitle": "لوحة الرقابة التشغيلية (7 مسارات عمل)",
+    "oversightSubtitle": "تنبيهات التصدير المباشرة مرتبطة بالمسؤول والإجراء المطلوب والسجل الفعلي.",
+    "slaTargetLabel": "هدف زمن المتابعة بعد الاجتماع",
+    "openSlaFollowUps": "فتح مركز المتابعات والالتزام الزمني",
+    "financeLockTitle": "يتطلب صلاحية المالية:",
+    "financeLockBody": "الدفعات المتأخرة وتأكيدات التحويل البنكي مقصورة حصرياً على فريق المالية أو مدير النظام المخول.",
+    "noPendingExceptions": "لا توجد استثناءات معلقة في",
+    "queues": {
+      "incompleteBriefsAndSla": "ملخصات ناقصة و SLA",
+      "samplesAwaitingAction": "طابور العينات",
+      "quotesAwaitingApprovalOrResponse": "عروض أسعار معلقة",
+      "artworkApprovalsPending": "اعتماد ملفات التغليف",
+      "upcomingAndMissedMilestones": "مراحل شحن قريبة/متأخرة",
+      "staleShipments": "شحنات دون تحديث (>7 أيام)",
+      "financeOverduePayments": "مدفوعات متأخرة"
+    }
+  },
+  "settings": {
+    "title": "إعدادات مساحة العمل",
+    "subtitle": "إدارة ملفك الشخصي وتفضيلات اللغة والمنطقة الزمنية وإعدادات الشركة.",
+    "tabs": {
+      "profile": "الملف الشخصي",
+      "organization": "المنشأة",
+      "preferences": "التفضيلات",
+      "security": "الأمان",
+      "platformCms": "محتوى الموقع العام"
+    },
+    "interfaceLanguage": "لغة الواجهة",
+    "englishOption": "English (الإنجليزية — يسار لليمين)",
+    "arabicOption": "العربية (دعم كامل من اليمين لليسار RTL)",
+    "saveProfile": "حفظ الملف الشخصي"
+  }
+}

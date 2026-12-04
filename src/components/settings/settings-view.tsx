@@ -15,10 +15,12 @@ import {
   Laptop,
   Lock,
 } from "lucide-react";
-import { Role } from "@/lib/auth/authorization";
+import { Role } from "@/lib/auth/permissions";
 import { OrganizationSettingsRecord, UserProfileAndPreferences } from "@/lib/services/settings";
 import { LegalContent, PricingContent } from "@/lib/validation/platform-content";
 import { PlatformCmsEditor } from "@/components/settings/platform-cms-editor";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { normalizeLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -62,6 +64,7 @@ export function SettingsView({
   initialPlatformContent,
 }: SettingsViewProps) {
   const isAdmin = currentUserRole === "admin";
+  const { dict, setLocale: setActiveLocale } = useLocale();
 
   // Tab State
   const [activeTab, setActiveTab] = React.useState("profile");
@@ -137,6 +140,7 @@ export function SettingsView({
         throw new Error(errJson.error || "Failed to update profile");
       }
 
+      await setActiveLocale(normalizeLocale(locale));
       setProfileSuccessMsg("Profile and preferences saved successfully.");
       setTimeout(() => setProfileSuccessMsg(null), 3000);
     } catch (err: unknown) {
@@ -194,10 +198,10 @@ export function SettingsView({
       <div>
         <div className="flex items-center gap-2">
           <Settings className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Workspace Settings</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">{dict.settings.title}</h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your personal profile, regional preferences, localization parameters, and organization settings.
+          {dict.settings.subtitle}
         </p>
       </div>
 
@@ -205,24 +209,24 @@ export function SettingsView({
         <TabsList className="flex flex-wrap w-full max-w-3xl h-auto gap-1">
           <TabsTrigger value="profile" className="gap-1.5">
             <User className="h-3.5 w-3.5" />
-            <span>Profile</span>
+            <span>{dict.settings.tabs.profile}</span>
           </TabsTrigger>
           <TabsTrigger value="organization" className="gap-1.5">
             <Building className="h-3.5 w-3.5" />
-            <span>Organization</span>
+            <span>{dict.settings.tabs.organization}</span>
           </TabsTrigger>
           <TabsTrigger value="preferences" className="gap-1.5">
             <Sliders className="h-3.5 w-3.5" />
-            <span>Preferences</span>
+            <span>{dict.settings.tabs.preferences}</span>
           </TabsTrigger>
           <TabsTrigger value="security" className="gap-1.5">
             <Shield className="h-3.5 w-3.5" />
-            <span>Security</span>
+            <span>{dict.settings.tabs.security}</span>
           </TabsTrigger>
           {isPlatformAdmin && initialPlatformContent && (
             <TabsTrigger value="platform-cms" className="gap-1.5">
               <Globe className="h-3.5 w-3.5" />
-              <span>Public Site CMS</span>
+              <span>{dict.settings.tabs.platformCms}</span>
             </TabsTrigger>
           )}
         </TabsList>
@@ -285,21 +289,21 @@ export function SettingsView({
                   </select>
                 </FormField>
 
-                <FormField label="Interface Language">
+                <FormField label={dict.settings.interfaceLanguage}>
                   <select
                     value={locale}
                     onChange={(e) => setLocale(e.target.value as "en" | "ar")}
                     className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
                   >
-                    <option value="en">English (Default)</option>
-                    <option value="ar">العربية (Arabic - Architecture Ready)</option>
+                    <option value="en">{dict.settings.englishOption}</option>
+                    <option value="ar">{dict.settings.arabicOption}</option>
                   </select>
                 </FormField>
               </div>
 
               <div className="flex justify-end pt-2 border-t">
                 <Button type="submit" disabled={isSavingProfile}>
-                  {isSavingProfile ? "Saving..." : "Save Profile"}
+                  {isSavingProfile ? dict.common.saving : dict.settings.saveProfile}
                 </Button>
               </div>
             </form>

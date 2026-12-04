@@ -30,10 +30,12 @@ import {
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Role, getRoleDisplayLabel } from "@/lib/auth/permissions";
+import { Role } from "@/lib/auth/permissions";
+import { useLocale } from "@/components/i18n/locale-provider";
+import type { Dictionary } from "@/lib/i18n";
 
 export interface NavItem {
-  title: string;
+  navKey: keyof Dictionary["nav"];
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
@@ -41,28 +43,28 @@ export interface NavItem {
 }
 
 const mainNavItems: NavItem[] = [
-  { title: "Dashboard", href: "/app", icon: LayoutDashboard },
-  { title: "Quick Capture", href: "/app/capture/new", icon: Camera, badge: "60s" },
-  { title: "Contacts", href: "/app/contacts", icon: Users },
-  { title: "CSV Import", href: "/app/imports", icon: FileSpreadsheet },
-  { title: "Companies", href: "/app/companies", icon: Building2 },
-  { title: "Interactions", href: "/app/interactions", icon: CalendarCheck2 },
-  { title: "Follow-ups", href: "/app/follow-ups", icon: CheckSquare },
-  { title: "Tasks", href: "/app/tasks", icon: CheckSquare },
-  { title: "Email Drafts", href: "/app/email-drafts", icon: Mail },
-  { title: "Knowledge", href: "/app/knowledge", icon: BookOpen },
-  { title: "Samples", href: "/app/samples", icon: PackageCheck },
-  { title: "Quotations", href: "/app/quotations", icon: FileText },
-  { title: "Artworks", href: "/app/artworks", icon: Layers },
-  { title: "Orders", href: "/app/orders", icon: Package },
-  { title: "Shipments", href: "/app/shipments", icon: Ship },
-  { title: "Payments", href: "/app/payments", icon: Landmark },
-  { title: "Pipeline", href: "/app/pipeline", icon: Kanban },
+  { navKey: "dashboard", href: "/app", icon: LayoutDashboard },
+  { navKey: "quickCapture", href: "/app/capture/new", icon: Camera, badge: "60s" },
+  { navKey: "contacts", href: "/app/contacts", icon: Users },
+  { navKey: "csvImport", href: "/app/imports", icon: FileSpreadsheet },
+  { navKey: "companies", href: "/app/companies", icon: Building2 },
+  { navKey: "interactions", href: "/app/interactions", icon: CalendarCheck2 },
+  { navKey: "followUps", href: "/app/follow-ups", icon: CheckSquare },
+  { navKey: "tasks", href: "/app/tasks", icon: CheckSquare },
+  { navKey: "emailDrafts", href: "/app/email-drafts", icon: Mail },
+  { navKey: "knowledge", href: "/app/knowledge", icon: BookOpen },
+  { navKey: "samples", href: "/app/samples", icon: PackageCheck },
+  { navKey: "quotations", href: "/app/quotations", icon: FileText },
+  { navKey: "artworks", href: "/app/artworks", icon: Layers },
+  { navKey: "orders", href: "/app/orders", icon: Package },
+  { navKey: "shipments", href: "/app/shipments", icon: Ship },
+  { navKey: "payments", href: "/app/payments", icon: Landmark },
+  { navKey: "pipeline", href: "/app/pipeline", icon: Kanban },
 ];
 
 const adminNavItems: NavItem[] = [
-  { title: "Team & Seats", href: "/app/team", icon: UsersRound, adminOnly: true },
-  { title: "Settings", href: "/app/settings", icon: Settings },
+  { navKey: "teamSeats", href: "/app/team", icon: UsersRound, adminOnly: true },
+  { navKey: "settings", href: "/app/settings", icon: Settings },
 ];
 
 interface CrmSidebarProps {
@@ -77,6 +79,7 @@ export function CrmSidebar({
   organizationName = "Export Workspace",
 }: CrmSidebarProps) {
   const pathname = usePathname();
+  const { dict } = useLocale();
   const [collapsed, setCollapsed] = React.useState(false);
 
   const initials = userFullName
@@ -86,7 +89,7 @@ export function CrmSidebar({
     .substring(0, 2)
     .toUpperCase() || "U";
 
-  const roleLabel = getRoleDisplayLabel(role);
+  const roleLabel = dict.roles[role];
 
   const filteredAdminItems = adminNavItems.filter((item) => {
     if (item.adminOnly) {
@@ -122,9 +125,9 @@ export function CrmSidebar({
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? (
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
           ) : (
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
           )}
         </button>
       </div>
@@ -135,11 +138,12 @@ export function CrmSidebar({
         <div className="space-y-1">
           {!collapsed && (
             <span className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-text-muted text-start block mb-1">
-              CRM Workspace
+              {dict.nav.workspaceSection}
             </span>
           )}
           {mainNavItems.map((item) => {
             const Icon = item.icon;
+            const title = dict.nav[item.navKey];
             const isActive = pathname === item.href;
             const isCapture = item.href === "/app/capture/new";
 
@@ -156,7 +160,7 @@ export function CrmSidebar({
                     : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
                   collapsed && "justify-center px-0"
                 )}
-                title={collapsed ? item.title : undefined}
+                title={collapsed ? title : undefined}
               >
                 <Icon
                   className={cn(
@@ -169,7 +173,7 @@ export function CrmSidebar({
                   )}
                 />
                 {!collapsed && (
-                  <span className="flex-1 text-start truncate">{item.title}</span>
+                  <span className="flex-1 text-start truncate">{title}</span>
                 )}
                 {!collapsed && item.badge && (
                   <Badge
@@ -189,11 +193,12 @@ export function CrmSidebar({
           <div className="space-y-1 pt-2 border-t border-border">
             {!collapsed && (
               <span className="px-2.5 text-[10px] font-bold uppercase tracking-wider text-text-muted text-start block mb-1">
-                Workspace Governance
+                {dict.nav.adminSection}
               </span>
             )}
             {filteredAdminItems.map((item) => {
               const Icon = item.icon;
+              const title = dict.nav[item.navKey];
               const isActive = pathname === item.href;
 
               return (
@@ -207,7 +212,7 @@ export function CrmSidebar({
                       : "text-text-secondary hover:bg-surface-muted hover:text-text-primary",
                     collapsed && "justify-center px-0"
                   )}
-                  title={collapsed ? item.title : undefined}
+                  title={collapsed ? title : undefined}
                 >
                   <Icon
                     className={cn(
@@ -216,7 +221,7 @@ export function CrmSidebar({
                     )}
                   />
                   {!collapsed && (
-                    <span className="flex-1 text-start truncate">{item.title}</span>
+                    <span className="flex-1 text-start truncate">{title}</span>
                   )}
                 </Link>
               );
@@ -251,10 +256,10 @@ export function CrmSidebar({
               window.location.href = "/login";
             }}
             className="p-1.5 rounded-control text-text-muted hover:text-danger hover:bg-surface-muted transition-colors"
-            title="Sign Out"
-            aria-label="Sign Out"
+            title={dict.nav.signOut}
+            aria-label={dict.nav.signOut}
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4 rtl:rotate-180" />
           </button>
         )}
       </div>

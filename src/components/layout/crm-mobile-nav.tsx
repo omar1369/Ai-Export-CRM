@@ -25,21 +25,23 @@ import {
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export function CrmMobileNav() {
   const pathname = usePathname();
+  const { dict } = useLocale();
   const [moreDrawerOpen, setMoreDrawerOpen] = React.useState(false);
 
   const mainItems = [
-    { title: "Dashboard", href: "/app", icon: LayoutDashboard },
-    { title: "Contacts", href: "/app/contacts", icon: Users },
+    { title: dict.nav.dashboard, href: "/app", icon: LayoutDashboard },
+    { title: dict.nav.contacts, href: "/app/contacts", icon: Users },
     {
-      title: "Capture",
+      title: dict.nav.quickCapture,
       href: "/app/capture/new",
       icon: Camera,
       isCenterAction: true,
     },
-    { title: "Follow-ups", href: "/app/follow-ups", icon: CalendarCheck2 },
+    { title: dict.nav.followUps, href: "/app/follow-ups", icon: CalendarCheck2 },
   ];
 
   return (
@@ -76,7 +78,7 @@ export function CrmMobileNav() {
           <div className="flex h-12 w-12 items-center justify-center rounded-pill bg-primary text-primary-foreground shadow-popover hover:bg-primary-hover active:scale-95 transition-all">
             <Camera className="h-6 w-6" />
           </div>
-          <span className="text-[10px] font-bold text-primary mt-1">Capture</span>
+          <span className="text-[10px] font-bold text-primary mt-1">{dict.nav.quickCapture}</span>
         </Link>
 
         {/* Follow-ups item */}
@@ -106,7 +108,7 @@ export function CrmMobileNav() {
           aria-label="Open more menu"
         >
           <Menu className="h-5 w-5 mb-0.5" />
-          <span>More</span>
+          <span>{dict.nav.more}</span>
         </button>
       </nav>
 
@@ -114,8 +116,8 @@ export function CrmMobileNav() {
       <Drawer
         open={moreDrawerOpen}
         onOpenChange={setMoreDrawerOpen}
-        title="Workspace Navigation"
-        description="Jump to additional CRM sections"
+        title={dict.nav.workspaceSection}
+        description={dict.nav.more}
         position="bottom"
       >
         <div className="grid grid-cols-2 gap-3 pb-6">
@@ -125,7 +127,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Kanban className="h-4 w-4 text-primary" />
-            <span>Pipeline</span>
+            <span>{dict.nav.pipeline}</span>
           </Link>
           <Link
             href="/app/tasks"
@@ -133,7 +135,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <CheckSquare className="h-4 w-4 text-primary" />
-            <span>Tasks</span>
+            <span>{dict.nav.tasks}</span>
           </Link>
           <Link
             href="/app/email-drafts"
@@ -141,7 +143,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Mail className="h-4 w-4 text-primary" />
-            <span>Email Drafts</span>
+            <span>{dict.nav.emailDrafts}</span>
           </Link>
           <Link
             href="/app/companies"
@@ -149,7 +151,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Building2 className="h-4 w-4 text-primary" />
-            <span>Companies</span>
+            <span>{dict.nav.companies}</span>
           </Link>
           <Link
             href="/app/team"
@@ -157,7 +159,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Users className="h-4 w-4 text-primary" />
-            <span>Team & Seats</span>
+            <span>{dict.nav.teamSeats}</span>
           </Link>
           <Link
             href="/app/settings"
@@ -165,7 +167,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Settings className="h-4 w-4 text-text-secondary" />
-            <span>Settings</span>
+            <span>{dict.nav.settings}</span>
           </Link>
           <Link
             href="/app/knowledge"
@@ -173,7 +175,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <BookOpen className="h-4 w-4 text-primary" />
-            <span>Knowledge Library</span>
+            <span>{dict.nav.knowledge}</span>
           </Link>
           <Link
             href="/app/imports"
@@ -181,7 +183,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <FileSpreadsheet className="h-4 w-4 text-primary" />
-            <span>CSV Import</span>
+            <span>{dict.nav.csvImport}</span>
           </Link>
           <Link
             href="/app/samples"
@@ -189,7 +191,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <PackageCheck className="h-4 w-4 text-primary" />
-            <span>Samples</span>
+            <span>{dict.nav.samples}</span>
           </Link>
           <Link
             href="/app/quotations"
@@ -197,7 +199,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <FileText className="h-4 w-4 text-primary" />
-            <span>Quotations</span>
+            <span>{dict.nav.quotations}</span>
           </Link>
           <Link
             href="/app/artworks"
@@ -205,7 +207,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Layers className="h-4 w-4 text-primary" />
-            <span>Artworks</span>
+            <span>{dict.nav.artworks}</span>
           </Link>
           <Link
             href="/app/orders"
@@ -213,7 +215,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Package className="h-4 w-4 text-primary" />
-            <span>Orders</span>
+            <span>{dict.nav.orders}</span>
           </Link>
           <Link
             href="/app/shipments"
@@ -221,7 +223,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Ship className="h-4 w-4 text-primary" />
-            <span>Shipments</span>
+            <span>{dict.nav.shipments}</span>
           </Link>
           <Link
             href="/app/payments"
@@ -229,7 +231,7 @@ export function CrmMobileNav() {
             className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
           >
             <Landmark className="h-4 w-4 text-primary" />
-            <span>Payments</span>
+            <span>{dict.nav.payments}</span>
           </Link>
           <button
             type="button"
@@ -240,7 +242,7 @@ export function CrmMobileNav() {
             }}
             className="col-span-2 flex items-center justify-center gap-2 p-3 rounded-control border border-border bg-danger/10 hover:bg-danger/20 text-xs font-semibold text-danger transition-colors"
           >
-            <span>Sign Out of Workspace</span>
+            <span>{dict.nav.signOut}</span>
           </button>
         </div>
       </Drawer>

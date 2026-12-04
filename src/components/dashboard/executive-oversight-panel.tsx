@@ -18,6 +18,8 @@ import {
   ExecutiveOversightSummary,
   OversightActionItem,
 } from "@/lib/services/oversight";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { formatLocalizedNumber } from "@/lib/i18n";
 
 interface ExecutiveOversightPanelProps {
   oversight: ExecutiveOversightSummary;
@@ -41,6 +43,7 @@ const SEVERITY_BADGE: Record<OversightActionItem["severity"], string> = {
 export function ExecutiveOversightPanel({
   oversight,
 }: ExecutiveOversightPanelProps) {
+  const { locale, dict } = useLocale();
   const views: Array<{
     key: OversightTabKey;
     label: string;
@@ -50,43 +53,43 @@ export function ExecutiveOversightPanel({
   }> = [
     {
       key: "incompleteBriefsAndSla",
-      label: "Briefs & SLA",
+      label: dict.dashboard.queues.incompleteBriefsAndSla,
       icon: AlertTriangle,
       items: oversight.incompleteBriefsAndSla,
     },
     {
       key: "samplesAwaitingAction",
-      label: "Samples Queue",
+      label: dict.dashboard.queues.samplesAwaitingAction,
       icon: PackageCheck,
       items: oversight.samplesAwaitingAction,
     },
     {
       key: "quotesAwaitingApprovalOrResponse",
-      label: "Quotes Pending",
+      label: dict.dashboard.queues.quotesAwaitingApprovalOrResponse,
       icon: FileText,
       items: oversight.quotesAwaitingApprovalOrResponse,
     },
     {
       key: "artworkApprovalsPending",
-      label: "Artwork Approvals",
+      label: dict.dashboard.queues.artworkApprovalsPending,
       icon: Layers,
       items: oversight.artworkApprovalsPending,
     },
     {
       key: "upcomingAndMissedMilestones",
-      label: "Milestones Due/Missed",
+      label: dict.dashboard.queues.upcomingAndMissedMilestones,
       icon: Ship,
       items: oversight.upcomingAndMissedMilestones,
     },
     {
       key: "staleShipments",
-      label: "Stale Shipments (>7d)",
+      label: dict.dashboard.queues.staleShipments,
       icon: Clock,
       items: oversight.staleShipments,
     },
     {
       key: "financeOverduePayments",
-      label: "Overdue Payments",
+      label: dict.dashboard.queues.financeOverduePayments,
       icon: Landmark,
       items: oversight.financeOverduePayments,
       locked: !oversight.canViewFinanceOversight,
@@ -104,18 +107,19 @@ export function ExecutiveOversightPanel({
       <div className="flex flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-base font-semibold text-slate-900">
-            Executive Operational Oversight (7 Action Queues)
+            {dict.dashboard.oversightTitle}
           </h3>
           <p className="text-xs text-slate-500">
-            Live export exceptions linking directly to owner, next required action, and source record. Post-meeting SLA target: {oversight.followupHours}h.
+            {dict.dashboard.oversightSubtitle} {dict.dashboard.slaTargetLabel}:{" "}
+            {formatLocalizedNumber(oversight.followupHours, locale)}h.
           </p>
         </div>
         <Link
           href="/app/follow-ups"
           className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
         >
-          Open SLA &amp; Follow-Ups
-          <ArrowRight className="h-3.5 w-3.5" />
+          {dict.dashboard.openSlaFollowUps}
+          <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
         </Link>
       </div>
 
@@ -170,13 +174,16 @@ export function ExecutiveOversightPanel({
         <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
           <Lock className="h-4 w-4 shrink-0 text-amber-700" />
           <div>
-            <strong>Finance Permission Required:</strong> Overdue payment ledger items and remittance confirmations are strictly restricted to Finance and authorized Administrators.
+            <strong>{dict.dashboard.financeLockTitle}</strong>{" "}
+            {dict.dashboard.financeLockBody}
           </div>
         </div>
       ) : activeView.items.length === 0 ? (
         <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 py-8 text-xs text-slate-500">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          <span>No pending exceptions in {activeView.label}.</span>
+          <span>
+            {dict.dashboard.noPendingExceptions} {activeView.label}.
+          </span>
         </div>
       ) : (
         <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
@@ -197,13 +204,14 @@ export function ExecutiveOversightPanel({
                   </span>
                   {item.ownerName && (
                     <span className="text-[11px] text-slate-500">
-                      Owner: <strong className="text-slate-700">{item.ownerName}</strong>
+                      {dict.common.owner}:{" "}
+                      <strong className="text-slate-700">{item.ownerName}</strong>
                     </span>
                   )}
                 </div>
                 <p className="text-slate-600">{item.subtitle}</p>
                 <p className="text-[11px] text-teal-800">
-                  <strong>Next Action:</strong> {item.nextAction}
+                  <strong>{dict.common.nextAction}:</strong> {item.nextAction}
                 </p>
               </div>
 
@@ -211,8 +219,8 @@ export function ExecutiveOversightPanel({
                 href={item.href}
                 className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-teal-600 hover:text-teal-800"
               >
-                Open Record
-                <ArrowRight className="h-3.5 w-3.5" />
+                {dict.common.openRecord}
+                <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
               </Link>
             </div>
           ))}

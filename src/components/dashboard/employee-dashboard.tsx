@@ -1,9 +1,13 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { EmployeeDashboardData } from "@/lib/types/dashboard";
 import { ExecutiveOversightSummary } from "@/lib/services/oversight";
 import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
+import { useLocale } from "@/components/i18n/locale-provider";
+import { formatLocalizedNumber } from "@/lib/i18n";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,22 +31,24 @@ interface EmployeeDashboardProps {
 }
 
 export function EmployeeDashboard({ data, userName, oversight }: EmployeeDashboardProps) {
+  const { locale, dict } = useLocale();
+
   return (
     <div className="space-y-6">
       {/* Welcome & Quick Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface p-5 sm:p-6 rounded-card border border-border shadow-subtle">
         <div>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-text-primary">
-            Welcome back, {userName}
+            {dict.dashboard.welcomeBack}, {userName}
           </h2>
           <p className="text-sm text-text-secondary mt-1">
-            Review your assigned clients, priority trade tasks, and pending exhibition follow-ups.
+            {dict.dashboard.employeeSubtitle}
           </p>
         </div>
         <Link href="/app/capture/new" className="shrink-0">
           <Button variant="default" size="default" className="w-full sm:w-auto font-semibold">
             <Camera className="me-2 h-4 w-4" />
-            Quick Lead Capture
+            {dict.dashboard.quickLeadCapture}
           </Button>
         </Link>
       </div>
@@ -50,36 +56,34 @@ export function EmployeeDashboard({ data, userName, oversight }: EmployeeDashboa
       {/* Metric Cards Row */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <DashboardMetricsCard
-          label="Assigned Clients"
-          value={data.assignedClientsCount}
+          label={dict.dashboard.assignedClients}
+          value={formatLocalizedNumber(data.assignedClientsCount, locale)}
           icon={Users}
           href="/app/contacts"
         />
         <DashboardMetricsCard
-          label="Due Today Follow-Ups"
-          value={data.dueTodayFollowUpsCount}
+          label={dict.dashboard.dueTodayFollowUps}
+          value={formatLocalizedNumber(data.dueTodayFollowUpsCount, locale)}
           icon={CalendarCheck2}
-          badgeText={data.dueTodayFollowUpsCount > 0 ? "Action Needed" : undefined}
           badgeVariant="warning"
           href="/app/follow-ups"
         />
         <DashboardMetricsCard
-          label="Overdue Tasks"
-          value={data.overdueTasksCount}
+          label={dict.dashboard.overdueTasks}
+          value={formatLocalizedNumber(data.overdueTasksCount, locale)}
           icon={AlertCircle}
-          badgeText={data.overdueTasksCount > 0 ? "Attention" : undefined}
           badgeVariant="danger"
           href="/app/tasks"
         />
         <DashboardMetricsCard
-          label="Active Opportunities"
-          value={data.activeOpportunitiesCount}
+          label={dict.dashboard.activeOpportunities}
+          value={formatLocalizedNumber(data.activeOpportunitiesCount, locale)}
           icon={Kanban}
           href="/app/pipeline"
         />
         <DashboardMetricsCard
-          label="Awaiting Replies"
-          value={data.awaitingRepliesCount}
+          label={dict.dashboard.awaitingReplies}
+          value={formatLocalizedNumber(data.awaitingRepliesCount, locale)}
           icon={Mail}
           href="/app/email-drafts"
         />

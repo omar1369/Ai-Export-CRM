@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { Search, Camera, Plus } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LocaleToggle } from "@/components/layout/locale-toggle";
+import { useLocale } from "@/components/i18n/locale-provider";
 import { Button } from "@/components/ui/button";
 import { GlobalSearchDialog } from "@/components/layout/global-search-dialog";
 import { NotificationsPopover } from "@/components/layout/notifications-popover";
@@ -29,6 +31,7 @@ export function CrmTopbar({
   currentOrgName = "Export Workspace",
   organizations = [],
 }: CrmTopbarProps) {
+  const { dict } = useLocale();
   const [searchOpen, setSearchOpen] = React.useState(false);
 
   return (
@@ -46,10 +49,10 @@ export function CrmTopbar({
             type="button"
             onClick={() => setSearchOpen(true)}
             className="hidden sm:flex h-9 items-center gap-2 rounded-control border border-input bg-surface-muted/50 px-3 text-xs text-text-muted hover:border-border-strong hover:text-text-primary transition-colors duration-fast w-48 sm:w-60 text-start"
-            aria-label="Open global search (Press Cmd+K)"
+            aria-label={dict.topbar.searchPlaceholder}
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="flex-1 truncate">Search contacts, deals...</span>
+            <span className="flex-1 truncate">{dict.topbar.searchPlaceholder}</span>
             <kbd className="hidden sm:inline-flex h-4 items-center rounded border border-border bg-surface px-1 text-[10px] font-mono text-text-muted">
               ⌘K
             </kbd>
@@ -69,13 +72,15 @@ export function CrmTopbar({
 
           <NotificationsPopover />
 
+          <LocaleToggle />
+
           <ThemeToggle />
 
           {/* Quick Capture Primary CTA */}
           <Link href="/app/capture/new">
             <Button size="sm" variant="default" className="hidden sm:flex items-center gap-1.5 font-semibold">
               <Camera className="h-4 w-4" />
-              <span>Capture Lead</span>
+              <span>{dict.topbar.captureLead}</span>
             </Button>
             <Button size="icon" variant="default" className="sm:hidden h-9 w-9">
               <Plus className="h-4 w-4" />
