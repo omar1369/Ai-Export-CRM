@@ -8,6 +8,7 @@ import { listSampleRequests } from "@/lib/services/samples";
 import { listQuotations } from "@/lib/services/quotations";
 import { listArtworks } from "@/lib/services/artworks";
 import { listOrders } from "@/lib/services/orders";
+import { listPortalLinksForDeal } from "@/lib/services/portal";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { DealDetailView } from "@/components/deals/deal-detail-view";
 
@@ -49,6 +50,7 @@ export default async function DealDetailPage({ params }: DealPageProps) {
       dealQuotations,
       dealArtworks,
       dealOrders,
+      dealPortalLinks,
     ] = await Promise.all([
       getDealById(authContext.organization.id, id),
       getBuyerBriefByDealId(authContext.organization.id, id).catch(() => null),
@@ -59,6 +61,7 @@ export default async function DealDetailPage({ params }: DealPageProps) {
       listQuotations(authContext.organization.id, { dealId: id }).catch(() => []),
       listArtworks(authContext.organization.id, { dealId: id }).catch(() => []),
       listOrders(authContext.organization.id, { dealId: id }).catch(() => []),
+      listPortalLinksForDeal(authContext.organization.id, id).catch(() => []),
     ]);
 
     const approvedProducts = knowledgeItems
@@ -87,6 +90,7 @@ export default async function DealDetailPage({ params }: DealPageProps) {
           initialQuotations={dealQuotations}
           initialArtworks={dealArtworks}
           initialOrders={dealOrders}
+          initialPortalLinks={dealPortalLinks}
           approvedProducts={approvedProducts}
           currentUserId={authContext.userId}
           currentUserRole={authContext.role}

@@ -38,6 +38,8 @@ import { SampleRequestSummary } from "@/lib/services/samples";
 import { QuotationSummary } from "@/lib/services/quotations";
 import { ArtworkRecord } from "@/lib/services/artworks";
 import { OrderSummary } from "@/lib/services/orders";
+import { BuyerPortalLinkRecord } from "@/lib/services/portal";
+import { DealPortalPanel } from "@/components/deals/deal-portal-panel";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -58,6 +60,7 @@ interface DealDetailViewProps {
   initialQuotations?: QuotationSummary[];
   initialArtworks?: ArtworkRecord[];
   initialOrders?: OrderSummary[];
+  initialPortalLinks?: BuyerPortalLinkRecord[];
   approvedProducts?: ApprovedProductChoice[];
   currentUserId: string;
   currentUserRole: Role;
@@ -87,6 +90,7 @@ export function DealDetailView({
   initialQuotations = [],
   initialArtworks = [],
   initialOrders = [],
+  initialPortalLinks = [],
   approvedProducts = [],
   currentUserId,
   currentUserRole,
@@ -514,6 +518,10 @@ export function DealDetailView({
             <Ship className="h-3.5 w-3.5" />
             <span>Orders &amp; Shipments ({initialOrders.length})</span>
           </TabsTrigger>
+          <TabsTrigger value="portal" className="gap-1.5">
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span>Buyer Portal ({initialPortalLinks.length})</span>
+          </TabsTrigger>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
@@ -819,6 +827,15 @@ export function DealDetailView({
               </div>
             )}
           </Card>
+        </TabsContent>
+
+        {/* TAB 1F: BUYER PORTAL LINKS */}
+        <TabsContent value="portal" className="space-y-4">
+          <DealPortalPanel
+            dealId={deal.id}
+            initialLinks={initialPortalLinks}
+            canManage={canEdit}
+          />
         </TabsContent>
 
         {/* TAB 1: OVERVIEW */}

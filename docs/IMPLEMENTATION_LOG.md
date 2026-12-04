@@ -1857,3 +1857,33 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 
 ### 3. Next Action Before Track B2-3
 - Run [20261204000014_b2_pilot_integrations_and_inbox_sync.sql](supabase/migrations/20261204000014_b2_pilot_integrations_and_inbox_sync.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and reply **"proceed"** when ready for **Track B2-3** (*Buyer-Facing Portal `/portal/[token]`*).
+
+---
+
+## Track B2-3 — Token-Scoped Buyer-Facing Portal (`/portal/[token]`) (2026-12-04)
+
+### 1. Database & Security Architecture
+- **[20261204000015_b2_buyer_portal.sql](supabase/migrations/20261204000015_b2_buyer_portal.sql)** & **[SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)** (`Migrations 01 through 15`):
+  - Added `buyer_portal_links` table storing `SHA-256` `token_hash` (never plaintext tokens), expiry and revocation timestamps (`expires_at`, `revoked_at`, `last_accessed_at`), granular `share_*` flags (`share_quotations`, `share_artworks`, `share_samples`, `share_shipments`), composite tenant foreign keys, `update_updated_at_column()` trigger, RLS policies, and grants.
+- **Zero-Leakage Buyer Projection (`src/lib/services/portal.ts` & API routes):**
+  - Strictly exposes only explicitly allowed deal artifacts: `approved` / `sent` / `accepted` quotations (using `includeInternalCosts: false`), `customer_review` / `approved` packaging artwork previews via 5-minute signed URLs, non-cancelled sample tracking links (`resolveCourierTrackingInfo` with normalized `CourierProvider`), and shipment milestone steppers.
+  - Excludes internal costs, margins, raw internal notes, payment ledger/disputes, and any cross-deal or cross-tenant records.
+
+### 2. Implementation & UI Routes
+- **[portal.ts (validation)](src/lib/validation/portal.ts)** (`CreateBuyerPortalLinkSchema`) & **[portal.ts (service)](src/lib/services/portal.ts)** (`hashPortalToken`, `buildBuyerSafePortalPayload`, `listPortalLinksForDeal`, `createBuyerPortalLink`, `revokeBuyerPortalLink`, `resolveBuyerPortalByToken`, `buildBuyerSafeQuotationPdf`, `getBuyerSafeArtworkSignedUrl`)
+- **API Endpoints:**
+  - [route.ts (`GET` / `POST` / `DELETE /api/deals/[id]/portal`)](src/app/api/deals/%5Bid%5D/portal/route.ts)
+  - [route.ts (`GET /api/portal/[token]/quotation-pdf`)](src/app/api/portal/%5Btoken%5D/quotation-pdf/route.ts)
+  - [route.ts (`GET /api/portal/[token]/artwork-preview`)](src/app/api/portal/%5Btoken%5D/artwork-preview/route.ts)
+- **Pages & Deal Workspace Integration:**
+  - Public buyer room: [page.tsx (`/portal/[token]`)](src/app/portal/%5Btoken%5D/page.tsx) & [buyer-portal-view.tsx](src/components/portal/buyer-portal-view.tsx)
+  - CRM Opportunity tab (**Buyer Portal** link generator & revoker): [deal-portal-panel.tsx](src/components/deals/deal-portal-panel.tsx), [page.tsx (`/app/deals/[id]`)](src/app/app/deals/%5Bid%5D/page.tsx), & [deal-detail-view.tsx](src/components/deals/deal-detail-view.tsx)
+
+### 3. Verification & Test Results (Executed After Final Edit)
+- **Typecheck (`npm run typecheck`):** PASS (`tsc --noEmit` exited 0)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Unit Tests (`npm test` / `vitest run`):** PASS — `49` test files passed (`49`), `287` tests passed (`287`), including [portal.test.ts](src/lib/services/portal.test.ts) (`2` tests)
+- **Production Build (`npm run build`):** PASS (`next build` compiled cleanly after outside-sandbox execution due to Windows `.next` sandbox `mkdir EPERM`; `61` static routes + dynamic `/portal/[token]`, `/api/deals/[id]/portal`, `/api/portal/[token]/quotation-pdf`, `/api/portal/[token]/artwork-preview`)
+
+### 4. Next Action Before Track B2-4
+- Run [20261204000015_b2_buyer_portal.sql](supabase/migrations/20261204000015_b2_buyer_portal.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and reply **"proceed"** when ready for **Track B2-4** (*Consent Outreach Campaigns & Verified Buyer Discovery*).
