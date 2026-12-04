@@ -22,6 +22,8 @@ import {
   Package,
   Ship,
   Landmark,
+  Send,
+  Globe2,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
@@ -232,6 +234,22 @@ export function CrmMobileNav() {
           >
             <Landmark className="h-4 w-4 text-primary" />
             <span>{dict.nav.payments}</span>
+          </Link>
+          <Link
+            href="/app/outreach"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Send className="h-4 w-4 text-primary" />
+            <span>{dict.nav.outreach}</span>
+          </Link>
+          <Link
+            href="/app/discovery"
+            onClick={() => setMoreDrawerOpen(false)}
+            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+          >
+            <Globe2 className="h-4 w-4 text-primary" />
+            <span>{dict.nav.discovery}</span>
           </Link>
           <button
             type="button"

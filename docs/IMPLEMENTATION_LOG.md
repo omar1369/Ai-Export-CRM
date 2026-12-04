@@ -1887,3 +1887,30 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 
 ### 4. Next Action Before Track B2-4
 - Run [20261204000015_b2_buyer_portal.sql](supabase/migrations/20261204000015_b2_buyer_portal.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and reply **"proceed"** when ready for **Track B2-4** (*Consent Outreach Campaigns & Verified Buyer Discovery*).
+
+---
+
+## Track B2-4 — Consent Outreach Campaigns & Verified Buyer Discovery (2026-12-04)
+
+### 1. Database Schema & Privacy Controls
+- **[20261204000016_b2_outreach_and_discovery.sql](supabase/migrations/20261204000016_b2_outreach_and_discovery.sql)** & **[SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)** (`Migrations 01 through 16`):
+  - Created `consent_records` (`SHA-256` `unsubscribe_token_hash`, AES-256-GCM `encrypted_unsubscribe_token`, status `'opted_in' | 'pending' | 'opted_out'`, consent source, evidence notes, revocation timestamp) and append-only `consent_audit_events` (`SELECT, INSERT` only).
+  - Created `outreach_campaigns` (enforcing `CHECK (require_explicit_consent = TRUE)` at DB level), `outreach_sequence_steps` (email / WhatsApp draft templates with optional approved buyer-safe Knowledge links), and `outreach_enrollments` tracking quarantined vs active enrollments.
+  - Created `discovered_buyers` and append-only `discovery_quota_ledger` with composite tenant FKs, RLS (`get_user_org_ids()`), `update_updated_at_column()` triggers, and least-privilege grants.
+
+### 2. Implementation, Guardrails & UI Routes
+- **Consent Gate & Outreach Engine:** [outreach.ts (validation)](src/lib/validation/outreach.ts), [outreach.ts (service)](src/lib/services/outreach.ts) (`evaluateConsentGate`, `upsertConsentRecord`, `enrollContactsInCampaign`, `prepareCampaignStepDraft`, `getPublicUnsubscribeInfo`, `processPublicUnsubscribe`), APIs ([consent](src/app/api/outreach/consent/route.ts), [campaigns](src/app/api/outreach/campaigns/route.ts), [campaign detail/actions](src/app/api/outreach/campaigns/%5Bid%5D/route.ts), [public unsubscribe API](src/app/api/unsubscribe/%5Btoken%5D/route.ts)), and UI ([/app/outreach](src/app/app/outreach/page.tsx), [OutreachWorkspaceView](src/components/outreach/outreach-workspace-view.tsx), [/unsubscribe/[token]](src/app/unsubscribe/%5Btoken%5D/page.tsx), [UnsubscribeView](src/components/outreach/unsubscribe-view.tsx)).
+  - Strictly blocks `pending` or `opted_out` contacts from draft generation (`ConsentBlockedError` HTTP `403`), enforces `approval_status = 'approved'` + `visibility = 'buyer_safe'` on referenced Knowledge items, appends permanent one-click `/unsubscribe/[token]` opt-out footers, and immediately pauses active enrollments on unsubscribe.
+- **Verified Buyer Discovery & Duplicate Guard:** [discovery.ts (validation)](src/lib/validation/discovery.ts), [trade-data-provider.ts](src/lib/integrations/trade-data-provider.ts) (`getTradeProviderStatus`, `executeTradeBuyerSearch`), [discovery.ts (service)](src/lib/services/discovery.ts) (`findCompanyDuplicateMatches`, `listDiscoveryOverview`, `searchAndRecordBuyers`, `addManualDiscoveredBuyer`, `importDiscoveredBuyerToCrm`), APIs ([search & manual add](src/app/api/discovery/search/route.ts), [duplicate-checked import](src/app/api/discovery/%5Bid%5D/import/route.ts)), and UI ([/app/discovery](src/app/app/discovery/page.tsx), [DiscoveryWorkspaceView](src/components/discovery/discovery-workspace-view.tsx)).
+  - Reports unconfigured provider credentials honestly (`0` billed units; zero hidden scraping), isolates sandbox schema fixtures so they cannot pollute live CRM contacts/companies, requires explicit duplicate review choices (`Skip` | `Link Existing Company` | `Create Separate`), and leaves newly imported contacts at `pending` consent until verified.
+- **Navigation & Bilingual i18n Parity:** Wired **Consent Outreach** and **Buyer Discovery** links into [crm-sidebar.tsx](src/components/layout/crm-sidebar.tsx), [crm-mobile-nav.tsx](src/components/layout/crm-mobile-nav.tsx), [en.json](src/lib/i18n/en.json), and [ar.json](src/lib/i18n/ar.json).
+
+### 3. Verification & Test Results (Executed After Final Code Edit)
+- **Typecheck (`npm run typecheck`):** PASS (`tsc --noEmit` exited 0)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Unit & Security Tests (`npm test` / `vitest run`):** PASS — `51` test files passed (`51`), `293` tests passed (`293`), including [outreach.test.ts](src/lib/services/outreach.test.ts) (`4` tests) and [discovery.test.ts](src/lib/services/discovery.test.ts) (`2` tests)
+- **Production Build (`npm run build`):** PASS (`next build` exited 0 outside sandbox after Windows `.next` sandbox `mkdir` EPERM; `64` static pages + dynamic `/app/outreach`, `/app/discovery`, `/unsubscribe/[token]`, `/api/outreach/campaigns`, `/api/outreach/campaigns/[id]`, `/api/outreach/consent`, `/api/unsubscribe/[token]`, `/api/discovery/search`, `/api/discovery/[id]/import`)
+
+### 4. Final Migration Step Before Live Use
+- Run [20261204000016_b2_outreach_and_discovery.sql](supabase/migrations/20261204000016_b2_outreach_and_discovery.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor.
+- Optionally configure `TRADE_DATA_API_URL` and `TRADE_DATA_API_KEY` (and `TRADE_DATA_PROVIDER`) in `.env.local` / deployment secrets to connect an authorized customs/trade buyer intelligence API.

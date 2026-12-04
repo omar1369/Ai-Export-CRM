@@ -26,6 +26,8 @@ import {
   Package,
   Ship,
   Landmark,
+  Send,
+  Globe2,
 } from "lucide-react";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +54,8 @@ const mainNavItems: NavItem[] = [
   { navKey: "followUps", href: "/app/follow-ups", icon: CheckSquare },
   { navKey: "tasks", href: "/app/tasks", icon: CheckSquare },
   { navKey: "emailDrafts", href: "/app/email-drafts", icon: Mail },
+  { navKey: "outreach", href: "/app/outreach", icon: Send },
+  { navKey: "discovery", href: "/app/discovery", icon: Globe2 },
   { navKey: "knowledge", href: "/app/knowledge", icon: BookOpen },
   { navKey: "samples", href: "/app/samples", icon: PackageCheck },
   { navKey: "quotations", href: "/app/quotations", icon: FileText },
