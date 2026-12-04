@@ -30,12 +30,14 @@ interface EmailDraftEditorViewProps {
   draft: EmailDraftDetail;
   currentUserId: string;
   currentUserRole: Role;
+  connectedGmailEmail?: string | null;
 }
 
 export function EmailDraftEditorView({
   draft: initialDraft,
   currentUserId,
   currentUserRole,
+  connectedGmailEmail = null,
 }: EmailDraftEditorViewProps) {
   const [draft, setDraft] = React.useState<EmailDraftDetail>(initialDraft);
 
@@ -62,6 +64,40 @@ export function EmailDraftEditorView({
   const [sentNotes, setSentNotes] = React.useState("");
   const [showReplyDialog, setShowReplyDialog] = React.useState(false);
   const [replyNotes, setReplyNotes] = React.useState("");
+  const [isSendingGmail, setIsSendingGmail] = React.useState(false);
+
+  const handleSendViaConnectedGmail = async () => {
+    setIsSendingGmail(true);
+    setFeedbackMsg(null);
+    try {
+      const res = await fetch("/api/integrations/email/send-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draft_id: draft.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setFeedbackMsg({
+          type: "danger",
+          text: json.error || "Failed to send via connected Gmail",
+        });
+        return;
+      }
+      setDraft((prev) => ({
+        ...prev,
+        status: "manually_sent",
+        sentAt: new Date().toISOString(),
+      }));
+      setFeedbackMsg({
+        type: "success",
+        text: `Sent via ${connectedGmailEmail} (Message ID: ${json.data.externalMessageId}).`,
+      });
+    } catch {
+      setFeedbackMsg({ type: "danger", text: "Network error sending email" });
+    } finally {
+      setIsSendingGmail(false);
+    }
+  };
 
   const isManagerOrAdmin = currentUserRole === "admin" || currentUserRole === "manager";
   const isOwner = draft.ownerUserId === currentUserId || draft.createdBy === currentUserId;
@@ -316,6 +352,23 @@ export function EmailDraftEditorView({
               Save Version
             </Button>
           )}
+
+          {canEdit &&
+            connectedGmailEmail &&
+            activeChannel !== "whatsapp" &&
+            draft.status !== "manually_sent" &&
+            draft.status !== "reply_recorded" && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={isSendingGmail}
+                onClick={handleSendViaConnectedGmail}
+                className="bg-teal-700 text-white text-xs font-semibold hover:bg-teal-800"
+              >
+                <Send className="h-3.5 w-3.5 mr-1" />
+                {isSendingGmail ? "Sending Gmail..." : "Send via Gmail"}
+              </Button>
+            )}
 
           {canEdit && draft.status !== "manually_sent" && draft.status !== "reply_recorded" && (
             <Button

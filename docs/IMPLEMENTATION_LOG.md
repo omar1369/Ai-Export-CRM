@@ -1834,3 +1834,26 @@ Implemented full bilingual English (`en` / `LTR`) and Arabic (`ar` / `RTL`) supp
 
 ### 3. Next Action
 - Reply **"proceed"** when ready to start **Track B2-2 (Phase 15A)**: *Validated Pilot Integrations & Single-Provider Inbox Sync (Gmail or Microsoft Outlook OAuth, Contact-Allowlist Sync, Source-of-Truth Import Mapping)*, and confirm whether you prefer **Gmail** or **Microsoft Outlook** as the primary pilot provider.
+
+---
+
+## Track B2-2 (Phase 15A) — Validated Pilot Integrations & Single-Provider OAuth 2.0 Inbox Sync
+
+**PHASE:** Track B2-2 (Phase 15A)  
+**STATUS:** COMPLETE (Code, Security Suites & Production Build Verified; Pending B2-2 SQL Migration Run in Supabase)  
+**DATE:** 2026-12-04  
+
+### 1. Summary
+Implemented encrypted single-provider email sync, contact-allowlist privacy enforcement, source-of-truth governance, and standardized CSV import templates:
+1. **Encrypted OAuth & Source-of-Truth Schema (`supabase/migrations/20261204000014_b2_pilot_integrations_and_inbox_sync.sql`):** Created `tenant_email_connections`, `tenant_source_of_truth_mappings`, and contact-scoped `synced_email_messages` tables with user-scoped RLS for OAuth credentials, Admin-only locks on source-of-truth config, and composite tenant FKs.
+2. **AES-256-GCM Token Crypto & Allowlist Privacy Guard (`src/lib/integrations/token-crypto.ts`, `src/lib/integrations/inbox-providers.ts`, `src/lib/services/integrations.ts`):** Encrypted OAuth access/refresh tokens at rest using `INTEGRATION_TOKEN_ENCRYPTION_KEY` / server secret derivation, dropped all personal/internal/non-CRM emails via `filterMessagesByContactAllowlist` prior to storage, enforced single active email provider (`gmail` primary pilot or `outlook` workspace switch), and exposed explicit human-triggered **Send via Connected Gmail** (`POST /api/integrations/email/send-draft`).
+3. **Settings Integrations Tab & Email Draft Integration (`src/components/settings/integrations-panel.tsx`, `src/components/settings/settings-view.tsx`, `src/components/email-drafts/email-draft-editor-view.tsx`):** Added OAuth consent flow (`/api/integrations/email/connect`, `/api/integrations/email/callback`), allowlist sync & token purge (`/api/integrations/email/sync`), ERP/CSV/Carrier source-of-truth matrix, and 3 downloadable CSV templates (`Contacts & Buyers`, `Price Lists`, `Logistics Milestones`).
+
+### 2. Commands & Verification Results
+- `npm run typecheck` (`tsc --noEmit`): PASS (`0` errors)
+- `npm run lint` (`next lint`): PASS (`0` warnings, `0` errors)
+- `npm test` (`vitest run`): PASS (`48` test files, `285` tests passed, `0` failures, `0` skipped — including [src/lib/services/integrations.test.ts](src/lib/services/integrations.test.ts))
+- `npm run build` (`next build`, `BypassSandbox: true`): PASS (`61/61` static pages generated cleanly across full app route tree)
+
+### 3. Next Action Before Track B2-3
+- Run [20261204000014_b2_pilot_integrations_and_inbox_sync.sql](supabase/migrations/20261204000014_b2_pilot_integrations_and_inbox_sync.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor and reply **"proceed"** when ready for **Track B2-3** (*Buyer-Facing Portal `/portal/[token]`*).

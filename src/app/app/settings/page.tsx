@@ -8,6 +8,7 @@ import {
   getPlatformSiteContent,
   isPlatformAdminEmail,
 } from "@/lib/services/platform-content";
+import { getTenantIntegrationsOverview } from "@/lib/services/integrations";
 import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata = {
@@ -21,11 +22,14 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  const profile = await getUserProfileAndPreferences(
-    authContext.userId,
-    authContext.email
-  );
-  const orgSettings = await getOrganizationSettings(authContext.organization.id);
+  const [profile, orgSettings, integrations] = await Promise.all([
+    getUserProfileAndPreferences(authContext.userId, authContext.email),
+    getOrganizationSettings(authContext.organization.id),
+    getTenantIntegrationsOverview(
+      authContext.organization.id,
+      authContext.userId
+    ).catch(() => null),
+  ]);
   const isPlatformAdmin = isPlatformAdminEmail(authContext.email);
 
   const platformContent = isPlatformAdmin
@@ -44,6 +48,7 @@ export default async function SettingsPage() {
         currentUserRole={authContext.role}
         isPlatformAdmin={isPlatformAdmin}
         initialPlatformContent={platformContent}
+        initialIntegrations={integrations}
       />
     </div>
   );

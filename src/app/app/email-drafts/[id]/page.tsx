@@ -1,6 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getEmailDraftById } from "@/lib/services/email-drafts";
+import { getTenantIntegrationsOverview } from "@/lib/services/integrations";
 import { EmailDraftEditorView } from "@/components/email-drafts/email-draft-editor-view";
 
 interface EmailDraftPageProps {
@@ -23,12 +24,25 @@ export default async function EmailDraftDetailPage({ params }: EmailDraftPagePro
 
   const { id } = await params;
   try {
-    const draft = await getEmailDraftById(authContext.organization.id, id);
+    const [draft, integrations] = await Promise.all([
+      getEmailDraftById(authContext.organization.id, id),
+      getTenantIntegrationsOverview(
+        authContext.organization.id,
+        authContext.userId
+      ).catch(() => null),
+    ]);
+    const connectedGmailEmail =
+      integrations?.connection?.provider === "gmail" &&
+      integrations.connection.status === "connected"
+        ? integrations.connection.accountEmail
+        : null;
+
     return (
       <EmailDraftEditorView
         draft={draft}
         currentUserId={authContext.userId}
         currentUserRole={authContext.role}
+        connectedGmailEmail={connectedGmailEmail}
       />
     );
   } catch {

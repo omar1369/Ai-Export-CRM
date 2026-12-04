@@ -14,11 +14,14 @@ import {
   Sun,
   Laptop,
   Lock,
+  Link2,
 } from "lucide-react";
 import { Role } from "@/lib/auth/permissions";
 import { OrganizationSettingsRecord, UserProfileAndPreferences } from "@/lib/services/settings";
 import { LegalContent, PricingContent } from "@/lib/validation/platform-content";
+import { TenantIntegrationsOverview } from "@/lib/services/integrations";
 import { PlatformCmsEditor } from "@/components/settings/platform-cms-editor";
+import { IntegrationsPanel } from "@/components/settings/integrations-panel";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { normalizeLocale } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -39,6 +42,7 @@ interface SettingsViewProps {
     privacy: LegalContent;
     terms: LegalContent;
   };
+  initialIntegrations?: TenantIntegrationsOverview | null;
 }
 
 const COMMON_TIMEZONES = [
@@ -62,6 +66,7 @@ export function SettingsView({
   currentUserRole,
   isPlatformAdmin = false,
   initialPlatformContent,
+  initialIntegrations = null,
 }: SettingsViewProps) {
   const isAdmin = currentUserRole === "admin";
   const { dict, setLocale: setActiveLocale } = useLocale();
@@ -223,6 +228,12 @@ export function SettingsView({
             <Shield className="h-3.5 w-3.5" />
             <span>{dict.settings.tabs.security}</span>
           </TabsTrigger>
+          {initialIntegrations && (
+            <TabsTrigger value="integrations" className="gap-1.5">
+              <Link2 className="h-3.5 w-3.5" />
+              <span>Integrations</span>
+            </TabsTrigger>
+          )}
           {isPlatformAdmin && initialPlatformContent && (
             <TabsTrigger value="platform-cms" className="gap-1.5">
               <Globe className="h-3.5 w-3.5" />
@@ -720,6 +731,16 @@ export function SettingsView({
             </div>
           </Card>
         </TabsContent>
+
+        {/* TAB 4B: INTEGRATIONS & INBOX SYNC */}
+        {initialIntegrations && (
+          <TabsContent value="integrations" className="space-y-4">
+            <IntegrationsPanel
+              initialOverview={initialIntegrations}
+              currentUserRole={currentUserRole}
+            />
+          </TabsContent>
+        )}
 
         {/* TAB 5: PLATFORM SITE CMS (OWNER ADMIN ONLY) */}
         {isPlatformAdmin && initialPlatformContent && (
