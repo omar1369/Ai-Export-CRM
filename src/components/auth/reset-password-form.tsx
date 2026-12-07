@@ -64,7 +64,7 @@ export function ResetPasswordForm() {
 
   if (isSuccess) {
     return (
-      <Card className="border-border bg-surface shadow-subtle text-center p-6 sm:p-8">
+      <Card className="border-0 bg-transparent shadow-none text-center p-6 sm:p-8">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
           <CheckCircle2 className="h-6 w-6" />
         </div>
@@ -87,7 +87,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <Card className="border-border bg-surface shadow-subtle">
+    <Card className="border-0 bg-transparent shadow-none">
       <CardHeader className="text-center pb-4">
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Key className="h-6 w-6" />

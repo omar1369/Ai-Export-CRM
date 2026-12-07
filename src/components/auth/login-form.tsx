@@ -7,18 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { AlertCircle, ArrowRight, Loader2, Lock } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Loader2, Lock } from "lucide-react";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rawReturnTo = searchParams.get("returnTo") || "/app";
-  const returnTo = rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") ? rawReturnTo : "/app";
+  const returnTo =
+    rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//")
+      ? rawReturnTo
+      : "/app";
   const urlError = searchParams.get("error");
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ [key: string]: string }>({});
   const [errorMessage, setErrorMessage] = React.useState<string | null>(
     urlError === "auth_callback_failed"
@@ -60,7 +63,6 @@ export function LoginForm() {
         return;
       }
 
-      // Success: redirect to target workspace
       router.push(returnTo);
       router.refresh();
     } catch {
@@ -71,54 +73,62 @@ export function LoginForm() {
   };
 
   return (
-    <Card className="border-border bg-surface shadow-subtle">
-      <CardHeader className="text-center pb-4">
-        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Lock className="h-6 w-6" />
-        </div>
-        <CardTitle className="font-serif text-2xl text-text-primary">
-          Sign In to Your Workspace
-        </CardTitle>
-        <CardDescription className="text-text-secondary text-sm">
-          Enter your export team credentials to access your organization workspace.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {errorMessage && (
-          <Alert variant="danger" className="mb-5">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Sign In Attention</AlertTitle>
-            <AlertDescription>{errorMessage}</AlertDescription>
-          </Alert>
-        )}
+    <div className="space-y-6">
+      <div className="text-center space-y-1.5">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
+          Welcome back
+        </h1>
+        <p className="text-sm text-text-secondary">
+          Sign in to access your export workspace.
+        </p>
+      </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <FormField
-            id="email"
-            label="Work Email"
-            required
-            error={fieldErrors.email}
-          >
-            <Input
-              type="email"
-              name="email"
-              placeholder="rep@exportcompany.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={Boolean(fieldErrors.email)}
-              autoComplete="email"
-              disabled={isLoading}
-            />
-          </FormField>
+      {errorMessage && (
+        <Alert variant="danger">
+          <AlertTitle>Sign In Attention</AlertTitle>
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
+      )}
 
-          <FormField
-            id="password"
-            label="Password"
-            required
-            error={fieldErrors.password}
-          >
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <FormField
+          id="email"
+          label="Work Email"
+          required
+          error={fieldErrors.email}
+        >
+          <Input
+            type="email"
+            name="email"
+            placeholder="rep@exportcompany.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={Boolean(fieldErrors.email)}
+            autoComplete="email"
+            disabled={isLoading}
+            className="bg-surface-subtle focus:bg-surface"
+          />
+        </FormField>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="password"
+              className="text-[13px] font-medium text-text-primary leading-none"
+            >
+              Password <span className="text-danger">*</span>
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-primary hover:text-primary-hover underline underline-offset-2"
+            >
+              Forgot password?
+            </Link>
+          </div>
+          <div className="relative">
             <Input
-              type="password"
+              id="password"
+              type={showPassword ? "text" : "password"}
               name="password"
               placeholder="••••••••••••"
               value={password}
@@ -126,53 +136,55 @@ export function LoginForm() {
               error={Boolean(fieldErrors.password)}
               autoComplete="current-password"
               disabled={isLoading}
+              className="pe-10 bg-surface-subtle focus:bg-surface"
             />
-          </FormField>
-
-          <div className="flex items-center justify-between text-xs pt-1">
-            <Link
-              href="/forgot-password"
-              className="text-primary hover:text-primary-hover underline underline-offset-2"
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute inset-y-0 inset-inline-end-0 flex items-center px-3 text-text-muted hover:text-text-primary transition-colors"
             >
-              Forgot password?
-            </Link>
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
           </div>
+          {fieldErrors.password && (
+            <p className="text-xs font-medium text-danger" role="alert">
+              {fieldErrors.password}
+            </p>
+          )}
+        </div>
 
-          <Button
-            type="submit"
-            variant="default"
-            size="lg"
-            className="w-full mt-2"
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                Signing In...
-              </>
-            ) : (
-              <>
-                Sign In
-                <ArrowRight className="ms-2 h-4 w-4" />
-              </>
-            )}
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2 border-t border-border pt-4 text-center text-xs text-text-secondary">
-        <p>
-          Need to create a new organization?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-primary hover:text-primary-hover underline underline-offset-2"
-          >
-            Register Workspace
-          </Link>
+        <Button
+          type="submit"
+          variant="default"
+          size="lg"
+          className="w-full mt-2 font-semibold"
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="me-2 h-4 w-4 animate-spin" />
+              Signing In...
+            </>
+          ) : (
+            <>
+              Sign In to Workspace
+              <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
+            </>
+          )}
+        </Button>
+      </form>
+
+      <div className="pt-4 border-t border-border text-center space-y-2 text-xs text-text-secondary">
+        <p className="inline-flex items-center justify-center gap-1.5 text-text-muted">
+          <Lock className="h-3.5 w-3.5" />
+          Protected by organization-level Row Security
         </p>
-        <p className="text-text-muted">
-          All workspace data is strictly isolated under PostgreSQL Row-Level Security.
-        </p>
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 }

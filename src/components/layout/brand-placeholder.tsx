@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 export interface BrandPlaceholderProps {
   collapsed?: boolean;
+  inverse?: boolean;
   className?: string;
 }
 
@@ -10,7 +11,11 @@ export interface BrandPlaceholderProps {
  * Official Dex AI Brand Lockup (Option 3 — Maritime Port & Horizon App Badge)
  * Styled in Deep Navy (#142A43) and Teal (#168C85) on Global Trade Desk surfaces.
  */
-export function BrandPlaceholder({ collapsed = false, className }: BrandPlaceholderProps) {
+export function BrandPlaceholder({
+  collapsed = false,
+  inverse = false,
+  className,
+}: BrandPlaceholderProps) {
   return (
     <div className={cn("flex items-center gap-2.5 select-none", className)}>
       {/* Option 3 Maritime Port & Horizon Rounded-Square Emblem */}
@@ -40,10 +45,20 @@ export function BrandPlaceholder({ collapsed = false, className }: BrandPlacehol
 
       {!collapsed && (
         <div className="flex flex-col text-start">
-          <span className="text-sm font-bold tracking-tight text-text-primary leading-tight">
+          <span
+            className={cn(
+              "text-sm font-bold tracking-tight leading-tight",
+              inverse ? "text-white" : "text-text-primary"
+            )}
+          >
             Dex AI
           </span>
-          <span className="text-[11px] text-text-secondary">
+          <span
+            className={cn(
+              "text-[11px]",
+              inverse ? "text-white/75" : "text-text-secondary"
+            )}
+          >
             Global Trade Desk
           </span>
         </div>

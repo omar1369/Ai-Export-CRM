@@ -1914,3 +1914,22 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 ### 4. Final Migration Step Before Live Use
 - Run [20261204000016_b2_outreach_and_discovery.sql](supabase/migrations/20261204000016_b2_outreach_and_discovery.sql) (or re-run [SETUP_FULL_DATABASE.sql](supabase/SETUP_FULL_DATABASE.sql)) in Supabase SQL Editor.
 - Optionally configure `TRADE_DATA_API_URL` and `TRADE_DATA_API_KEY` (and `TRADE_DATA_PROVIDER`) in `.env.local` / deployment secrets to connect an authorized customs/trade buyer intelligence API.
+
+---
+
+## Outer Pages Streamlining & Elevated Bento Auth Redesign (2026-12-07)
+
+### 1. Public Navigation & Home Redesign
+- **Removed `Features` from Public Navigation:** Updated [marketing-header.tsx](src/components/layout/marketing-header.tsx) and [marketing-footer.tsx](src/components/layout/marketing-footer.tsx) to show `How It Works` (`/#workflow`), `Pricing`, and `Contact`; replaced [features/page.tsx](src/app/(marketing)/features/page.tsx) with a clean redirect (`redirect("/#workflow")`) so bookmarked links remain non-404.
+- **Redesigned Home ([page.tsx](src/app/(marketing)/page.tsx)):** Built an architectural grid Global Trade Desk landing experience featuring a realistic Dex AI Workspace browser showcase centerpiece (OCR & Buyer Portal micro-cards + sample shipment milestone stepper) and a 6-card end-to-end Bento walkthrough (`60s Capture`, `Quotations & Artwork Locks`, `Orders & 6-Milestone Shipments`, `Finance-Locked Payments`, `Buyer Portal & Arabic RTL`, `Consent Outreach & Allowlist Sync`) plus 3 architectural trust cards.
+- **Unchanged Pages:** Left `/pricing`, `/contact`, `/privacy`, `/terms`, and [platform-content.ts](src/lib/services/platform-content.ts) untouched per product-owner instruction.
+
+### 2. Elevated Bento Auth Frame (`/login`, `/register`, Recovery & Invite)
+- Created [auth-bento-shell.tsx](src/components/auth/auth-bento-shell.tsx) and added optional `inverse` text styling to [brand-placeholder.tsx](src/components/layout/brand-placeholder.tsx).
+- Updated [login-form.tsx](src/components/auth/login-form.tsx), [login/page.tsx](src/app/(auth)/login/page.tsx), [register-form.tsx](src/components/auth/register-form.tsx), [register/page.tsx](src/app/(auth)/register/page.tsx), [forgot-password/page.tsx](src/app/(auth)/forgot-password/page.tsx), [forgot-password-form.tsx](src/components/auth/forgot-password-form.tsx), [reset-password/page.tsx](src/app/(auth)/reset-password/page.tsx), [reset-password-form.tsx](src/components/auth/reset-password-form.tsx), and [invite/[token]/page.tsx](src/app/(auth)/invite/%5Btoken%5D/page.tsx) with segmented `Sign In | Create Workspace` tabs, password visibility eye toggles, and a 4-bar registration password strength indicator.
+
+### 3. Verification (Executed After Final Edit)
+- **Typecheck (`npm run typecheck`):** PASS (`tsc --noEmit` exited 0)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Unit & Security Tests (`npm test` / `vitest run`):** PASS — `51` test files passed (`51`), `293` tests passed (`293`)
+- **Production Build (`npm run build`):** PASS (`next build` exited 0 outside sandbox after Windows `.next` `mkdir` EPERM; `64` static/app routes compiled cleanly)

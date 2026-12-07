@@ -21,10 +21,10 @@ export function MarketingHeader() {
         {/* Desktop Nav Links */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-text-secondary">
           <Link
-            href="/features"
+            href="/#workflow"
             className="hover:text-text-primary transition-colors duration-fast"
           >
-            Features
+            How It Works
           </Link>
           <Link
             href="/pricing"
@@ -74,11 +74,11 @@ export function MarketingHeader() {
         <div className="md:hidden border-b border-border bg-surface px-4 py-4 space-y-3 animate-in slide-in-from-top-2 text-start">
           <nav className="flex flex-col space-y-2 text-sm font-medium text-text-primary">
             <Link
-              href="/features"
+              href="/#workflow"
               onClick={() => setMobileMenuOpen(false)}
               className="py-1.5 hover:text-primary"
             >
-              Features
+              How It Works
             </Link>
             <Link
               href="/pricing"

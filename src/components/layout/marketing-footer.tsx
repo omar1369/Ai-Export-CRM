@@ -22,8 +22,8 @@ export function MarketingFooter() {
             </h4>
             <ul className="space-y-1.5">
               <li>
-                <Link href="/features" className="hover:text-text-primary">
-                  Features
+                <Link href="/#workflow" className="hover:text-text-primary">
+                  How It Works
                 </Link>
               </li>
               <li>
