@@ -117,6 +117,7 @@ export function PipelineBoardView({
   const [board, setBoard] = React.useState<PipelineBoardData>(initialBoard);
   const [search, setSearch] = React.useState("");
   const [filterOwner, setFilterOwner] = React.useState<"all" | "mine">("all");
+  const [viewMode, setViewMode] = React.useState<"board" | "list">("board");
   const [mobileActiveStage, setMobileActiveStage] = React.useState<DealStage>("new_contact");
   const [, setIsLoading] = React.useState(false);
 
@@ -350,16 +351,16 @@ export function PipelineBoardView({
       {/* Filter and Search Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border bg-card p-3 shadow-sm">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search deals by name..."
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center rounded-md border bg-muted p-1 text-xs">
             <button
               type="button"
@@ -382,6 +383,31 @@ export function PipelineBoardView({
               }`}
             >
               My Deals
+            </button>
+          </div>
+
+          <div className="hidden lg:flex items-center rounded-md border bg-muted p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("board")}
+              className={`rounded px-3 py-1 font-medium transition-colors ${
+                viewMode === "board"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`rounded px-3 py-1 font-medium transition-colors ${
+                viewMode === "list"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              List
             </button>
           </div>
         </div>
@@ -462,9 +488,86 @@ export function PipelineBoardView({
         </div>
       </div>
 
+      {/* DESKTOP LIST VIEW */}
+      {viewMode === "list" && (
+        <div className="hidden lg:block">
+          <Card className="overflow-hidden border-border bg-surface">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-start">
+                <thead className="bg-surface-muted/50 text-text-muted uppercase text-[10px] border-b border-border">
+                  <tr>
+                    <th className="py-3 px-4 text-start">Deal</th>
+                    <th className="py-3 px-4 text-start">Buyer</th>
+                    <th className="py-3 px-4 text-start">Stage</th>
+                    <th className="py-3 px-4 text-end">Value</th>
+                    <th className="py-3 px-4 text-start">Owner</th>
+                    <th className="py-3 px-4 text-end">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {DEAL_STAGES.flatMap((stg) => board.stages[stg].deals).map((deal) => {
+                    const hasQuote =
+                      deal.latestQuoteTotal !== null && deal.latestQuoteTotal !== undefined;
+                    const primaryVal = hasQuote
+                      ? formatCurrency(
+                          deal.latestQuoteTotal ?? null,
+                          deal.latestQuoteCurrency || deal.currencyCode
+                        )
+                      : formatCurrency(deal.expectedValue, deal.currencyCode);
+                    return (
+                      <tr key={deal.id} className="hover:bg-surface-subtle/60">
+                        <td className="py-3 px-4 font-semibold text-foreground">
+                          <Link href={`/app/deals/${deal.id}`} className="hover:text-primary hover:underline">
+                            {deal.name}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground">
+                          {deal.companyName || "—"}
+                        </td>
+                        <td className="py-3 px-4">
+                          <Badge variant={STAGE_CONFIG[deal.stage].badgeVariant} className="text-[10px]">
+                            {deal.stageLabel}
+                          </Badge>
+                        </td>
+                        <td className="py-3 px-4 text-end font-semibold tabular-nums">
+                          {primaryVal || "—"}
+                        </td>
+                        <td className="py-3 px-4 text-muted-foreground">
+                          {deal.ownerName || "Unassigned"}
+                        </td>
+                        <td className="py-3 px-4 text-end">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openMoveStage(deal)}
+                            className="h-7 px-2.5 text-[11px]"
+                          >
+                            Move Stage
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
       {/* DESKTOP 7-COLUMN KANBAN BOARD (Visible on screens >= lg) */}
-      <div className="hidden lg:block">
-        <div className="flex gap-4 overflow-x-auto pb-6">
+      <div className={viewMode === "board" ? "hidden lg:block space-y-2" : "hidden"}>
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+          <span>Showing all 7 export stages</span>
+          <span className="inline-flex items-center gap-1">
+            Scroll sideways to see all stages
+            <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+          </span>
+        </div>
+        <div className="relative">
+          <div className="pointer-events-none absolute inset-y-0 end-0 w-10 bg-gradient-to-l rtl:bg-gradient-to-r from-canvas to-transparent z-10" />
+          <div className="flex gap-4 overflow-x-auto pb-6">
           {DEAL_STAGES.map((stg) => {
             const col = board.stages[stg];
             const cfg = STAGE_CONFIG[stg];
@@ -516,6 +619,7 @@ export function PipelineBoardView({
               </div>
             );
           })}
+          </div>
         </div>
       </div>
 

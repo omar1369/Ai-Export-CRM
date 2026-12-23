@@ -1,5 +1,34 @@
 import { redirect } from "next/navigation";
+import { getAuthContext } from "@/lib/auth/authorization";
+import { getExportReports, ReportRangeKey } from "@/lib/services/reports";
+import { ReportsView } from "@/components/reports/reports-view";
 
-export default function ReportsRedirectPage() {
-  redirect("/app");
+export const metadata = {
+  title: "Reports",
+  description: "Win rate, quote-to-order conversion, pipeline by country and product.",
+};
+
+const VALID_RANGES: ReportRangeKey[] = ["30d", "90d", "12m", "all"];
+
+export default async function ReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string }>;
+}) {
+  const authContext = await getAuthContext();
+  if (!authContext || !authContext.organization) {
+    redirect("/login");
+  }
+
+  // Sales reps do not access org-wide owner reports
+  if (authContext.role === "employee") {
+    redirect("/app");
+  }
+
+  const params = await searchParams;
+  const rawRange = (params.range || "90d") as ReportRangeKey;
+  const range: ReportRangeKey = VALID_RANGES.includes(rawRange) ? rawRange : "90d";
+
+  const reports = await getExportReports(authContext.organization.id, range);
+  return <ReportsView reports={reports} />;
 }
