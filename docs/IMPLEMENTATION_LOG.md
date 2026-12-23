@@ -1993,3 +1993,23 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 - **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
 - **Tests:** `crm-nav.test.ts` (`7/7`), `i18n.test.ts` (`3/3`), `phase1-hygiene.test.ts` (`7/7`) — PASS (`17/17`). Confirmed zero marketing imports inside `src/app/app` or `src/components/layout/crm-*`.
 - **Migrations & Env Vars:** None added.
+
+
+---
+
+## Walkthrough Phase 4 — New Core Modules & Merged Views (2026-12-23)
+
+### 1. Summary
+- **Today (`/app/today`):** Replaced temporary redirect with full action workspace ([today-workspace-view.tsx](src/components/today/today-workspace-view.tsx), [page.tsx](src/app/app/today/page.tsx)) combining overdue SLA leads, overdue/due-today tasks (with inline **Done** button), drafts ready to send, waiting-for-reply messages, and quotes expiring within 7 days.
+- **Products (`/app/products`):** Built unified catalogue ([products-catalogue-view.tsx](src/components/products/products-catalogue-view.tsx), [page.tsx](src/app/app/products/page.tsx)) uniting product specs, certificates, and currency-specific price lists (reusing existing `knowledge_items` and `price_lists`; internal unit costs gated strictly to authorized roles).
+- **Reports (`/app/reports`):** Built pure multi-currency metrics engine [reports.ts](src/lib/services/reports.ts) + [reports-view.tsx](src/components/reports/reports-view.tsx) + role-gated [page.tsx](src/app/app/reports/page.tsx) (`admin`, `manager`, `finance` only) with Win Rate, Quote-to-Order Rate, Avg Days to Order, Active Pipeline (never summing mixed currencies), Pipeline by Country (with flags via [country.ts](src/lib/utils/country.ts)), and Quotes by Product. Date range filters: `30d / 90d / 12m / All`.
+- **Help (`/app/help`):** Interactive Getting-Started checklist ([page.tsx](src/app/app/help/page.tsx)) auto-ticked from real workspace counts (products, buyers, deals, approved quotes) with support contact card.
+- **Buyers (`/app/buyers`):** Merged Companies & Contacts tabs ([buyers-workspace-view.tsx](src/components/buyers/buyers-workspace-view.tsx), [page.tsx](src/app/app/buyers/page.tsx)) with country flags, secondary **Import CSV** button, and single primary **Capture Lead** CTA.
+- **Shipments (`/app/shipments`):** Added [orders-and-shipments-panel.tsx](src/components/shipments/orders-and-shipments-panel.tsx) above `ShipmentsView` showing each order with its shipments underneath.
+- **Deals (`/app/pipeline`):** Added **Board | List** toggle, visible horizontal scroll hint with fade edge for all 7 stages, and fixed `left-3`/`pl-9` → `start-3`/`ps-9` in [pipeline-board-view.tsx](src/components/pipeline/pipeline-board-view.tsx).
+
+### 2. Verification
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Tests:** `reports.test.ts` (`2/2`), `crm-nav.test.ts` (`7/7`), `deal.test.ts` (`5/5`), `status.test.ts` (`4/4`), `phase1-hygiene.test.ts` (`7/7`) — PASS (`25/25`).
+- **Migrations & Env Vars:** None added (reused existing Supabase schema).
