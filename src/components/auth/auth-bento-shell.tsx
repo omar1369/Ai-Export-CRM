@@ -81,7 +81,7 @@ export function AuthBentoShell({
                 <div className="rounded-[14px] border border-white/15 bg-[#203D59]/80 p-4 space-y-3 shadow-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-white leading-snug">
-                      Workspace Provisioned · Admin + Manager + Finance + Sales
+                      Roles Ready · Admin, Manager, Finance &amp; Sales
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -141,7 +141,7 @@ export function AuthBentoShell({
           </div>
 
           {/* Right White Form Pane */}
-          <div className="lg:col-span-7 flex flex-col justify-center px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
+          <main className="lg:col-span-7 flex flex-col justify-center px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
             {showAuthTabs && (
               <div className="mx-auto mb-6 grid w-full max-w-xs grid-cols-2 rounded-pill border border-border bg-surface-muted p-1">
                 <Link
@@ -170,7 +170,7 @@ export function AuthBentoShell({
             )}
 
             <div className="w-full max-w-md mx-auto">{children}</div>
-          </div>
+          </main>
         </div>
       </div>
     </div>

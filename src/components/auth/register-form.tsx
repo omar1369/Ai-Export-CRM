@@ -162,22 +162,24 @@ export function RegisterForm() {
           </FormField>
         </div>
 
-        <FormField
-          id="password"
-          label="Password"
-          required
-          error={fieldErrors.password}
-          description="Min 8 chars with uppercase, lowercase, and a number."
-        >
+        <div className="space-y-1.5 w-full text-start">
+          <label
+            htmlFor="register-password"
+            className="text-xs font-semibold tracking-wide text-text-primary select-none flex items-center gap-1"
+          >
+            Password
+            <span className="text-danger" aria-hidden="true">*</span>
+          </label>
           <div className="space-y-2">
             <Input
-              id="password"
+              id="register-password"
               type="password"
               name="password"
               placeholder="••••••••••••"
               value={formData.password}
               onChange={handleChange}
               error={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? "register-password-err" : "register-password-desc"}
               autoComplete="new-password"
               disabled={isLoading}
               className="bg-surface-subtle focus:bg-surface"
@@ -189,13 +191,36 @@ export function RegisterForm() {
                   key={level}
                   className={cn(
                     "h-1 rounded-pill transition-colors",
-                    passwordScore >= level ? "bg-primary" : "bg-border"
+                    passwordScore >= level
+                      ? passwordScore <= 1
+                        ? "bg-danger"
+                        : passwordScore <= 2
+                        ? "bg-warning"
+                        : "bg-success"
+                      : "bg-border"
                   )}
                 />
               ))}
             </div>
+            {formData.password.length > 0 && (
+              <p className="text-[11px] text-text-secondary">
+                Strength:{" "}
+                <strong className="font-semibold">
+                  {passwordScore <= 1 ? "Weak" : passwordScore === 2 ? "Fair" : passwordScore === 3 ? "Good" : "Strong"}
+                </strong>
+              </p>
+            )}
           </div>
-        </FormField>
+          {fieldErrors.password ? (
+            <p id="register-password-err" className="text-xs text-danger font-medium" role="alert">
+              {fieldErrors.password}
+            </p>
+          ) : (
+            <p id="register-password-desc" className="text-xs text-text-secondary">
+              Min 8 chars with uppercase, lowercase, and a number.
+            </p>
+          )}
+        </div>
 
         <Button
           type="submit"

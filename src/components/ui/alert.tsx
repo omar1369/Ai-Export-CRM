@@ -52,9 +52,9 @@ export function Alert({
     >
       <IconComponent className="h-5 w-5" aria-hidden="true" />
       {title && (
-        <h5 className="mb-1 text-sm font-semibold leading-none tracking-tight">
+        <p className="mb-1 text-sm font-semibold leading-none tracking-tight">
           {title}
-        </h5>
+        </p>
       )}
       <div className="text-xs text-text-secondary leading-relaxed">{children}</div>
     </div>
@@ -64,9 +64,9 @@ export function Alert({
 export function AlertTitle({
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <h5
+    <p
       className={cn("mb-1 text-sm font-semibold leading-none tracking-tight", className)}
       {...props}
     />

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
@@ -93,13 +93,14 @@ export default async function PricingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Link href={`/contact?plan=${tier.id}`} className="w-full">
-                  <Button
-                    variant={tier.highlighted ? "default" : "outline"}
-                    className="w-full justify-center font-semibold"
-                  >
-                    {tier.ctaLabel}
-                  </Button>
+                <Link
+                  href={`/contact?plan=${tier.id}`}
+                  className={buttonVariants({
+                    variant: tier.highlighted ? "default" : "outline",
+                    className: "w-full justify-center font-semibold",
+                  })}
+                >
+                  {tier.ctaLabel}
                 </Link>
               </CardFooter>
             </Card>
@@ -152,11 +153,12 @@ export default async function PricingPage() {
             Contact our export software architects to receive a tailored commercial proposal for your sales department.
           </p>
           <div className="pt-2">
-            <Link href="/contact">
-              <Button size="lg" className="font-semibold shadow-sm">
-                Get a Custom Quote
-                <ArrowRight className="ms-2 h-4 w-4" />
-              </Button>
+            <Link
+              href="/contact"
+              className={buttonVariants({ size: "lg", className: "font-semibold shadow-sm" })}
+            >
+              Get a Custom Quote
+              <ArrowRight className="ms-2 h-4 w-4" />
             </Link>
           </div>
         </div>

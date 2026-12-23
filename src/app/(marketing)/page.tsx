@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -59,7 +59,7 @@ export default function HomePage() {
             </Badge>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-[#142A43] leading-[1.08]">
+          <h1 className="text-3xl sm:text-5xl md:text-[56px] font-extrabold tracking-tight text-text-primary leading-[1.08]">
             Turn Exhibition Leads Into Delivered Export Orders.
           </h1>
 
@@ -68,23 +68,25 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link href="/contact">
-              <Button
-                size="lg"
-                className="font-semibold shadow-sm text-sm md:text-base px-6 rounded-pill"
-              >
-                Request Product Demo
-                <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
-              </Button>
+            <Link
+              href="/contact"
+              className={buttonVariants({
+                size: "lg",
+                className: "font-semibold shadow-sm text-sm md:text-base px-6 rounded-pill",
+              })}
+            >
+              Request Product Demo
+              <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
             </Link>
-            <Link href="/login">
-              <Button
-                variant="outline"
-                size="lg"
-                className="text-sm md:text-base rounded-pill bg-surface"
-              >
-                Sign In to Workspace
-              </Button>
+            <Link
+              href="/login"
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "text-sm md:text-base rounded-pill bg-surface",
+              })}
+            >
+              Sign In to Workspace
             </Link>
           </div>
         </div>
@@ -163,7 +165,7 @@ export default function HomePage() {
                     <p className="text-xs font-medium text-text-muted uppercase tracking-wider">
                       Active Export Opportunity (Sample Illustration)
                     </p>
-                    <h2 className="text-lg sm:text-xl font-bold text-[#142A43] mt-0.5">
+                    <h2 className="text-lg sm:text-xl font-bold text-text-primary mt-0.5">
                       Sample Importer GmbH · Germany
                     </h2>
                     <p className="text-xs text-text-secondary tabular-nums">
@@ -175,10 +177,10 @@ export default function HomePage() {
 
                 {/* Shipment Stepper Ribbon */}
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-control bg-primary px-3 py-2 text-center text-xs font-semibold text-white">
+                  <div className="rounded-control bg-primary px-3 py-2 text-center text-xs font-semibold text-primary-foreground">
                     1. Ready at Factory
                   </div>
-                  <div className="rounded-control bg-primary px-3 py-2 text-center text-xs font-semibold text-white">
+                  <div className="rounded-control bg-primary px-3 py-2 text-center text-xs font-semibold text-primary-foreground">
                     2. Dispatched to Port
                   </div>
                   <div className="rounded-control border border-border bg-surface-muted px-3 py-2 text-center text-xs font-medium text-text-secondary">
@@ -232,7 +234,7 @@ export default function HomePage() {
       <section id="workflow" className="container max-w-6xl space-y-10">
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge variant="secondary">Complete Export Workflow</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#142A43]">
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-text-primary">
             One Trade Desk From Booth Meeting to Paid Shipment
           </h2>
           <p className="text-sm sm:text-base text-text-secondary">
@@ -250,7 +252,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="success" className="text-[10px]">Step 1 · Field</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 60s Card Capture &amp; AI Review
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -274,7 +276,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="secondary" className="text-[10px]">Step 2 · Commercial</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 Quotations, Samples &amp; Artwork Locks
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -298,7 +300,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="secondary" className="text-[10px]">Step 3 · Logistics</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 Export Orders &amp; 6-Milestone Shipments
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -322,7 +324,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="outline" className="text-[10px]">Step 4 · Finance</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 Finance-Locked Payment Visibility
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -346,7 +348,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="success" className="text-[10px]">Portals &amp; RTL</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 Buyer Portal &amp; Full Arabic RTL
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -370,7 +372,7 @@ export default function HomePage() {
                 </div>
                 <Badge variant="outline" className="text-[10px]">Growth &amp; Sync</Badge>
               </div>
-              <CardTitle className="text-base text-[#142A43]">
+              <CardTitle className="text-base text-text-primary">
                 Follow-Up Drafts &amp; Optional Gmail Connect
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
@@ -395,7 +397,7 @@ export default function HomePage() {
               <div className="flex h-9 w-9 items-center justify-center rounded-control bg-primary/10 text-primary">
                 <UserCheck className="h-4.5 w-4.5" />
               </div>
-              <h3 className="text-sm font-bold text-[#142A43]">
+              <h3 className="text-sm font-bold text-text-primary">
                 Human-Triggered Sending Only
               </h3>
             </div>
@@ -409,7 +411,7 @@ export default function HomePage() {
               <div className="flex h-9 w-9 items-center justify-center rounded-control bg-primary/10 text-primary">
                 <ShieldCheck className="h-4.5 w-4.5" />
               </div>
-              <h3 className="text-sm font-bold text-[#142A43]">
+              <h3 className="text-sm font-bold text-text-primary">
                 No Web Scraping or Spam Blasts
               </h3>
             </div>
@@ -423,7 +425,7 @@ export default function HomePage() {
               <div className="flex h-9 w-9 items-center justify-center rounded-control bg-primary/10 text-primary">
                 <Database className="h-4.5 w-4.5" />
               </div>
-              <h3 className="text-sm font-bold text-[#142A43]">
+              <h3 className="text-sm font-bold text-text-primary">
                 PostgreSQL RLS Tenant Isolation
               </h3>
             </div>
@@ -448,20 +450,25 @@ export default function HomePage() {
             Schedule a guided walkthrough with our solutions team or inspect workspace tiers tailored to your export operation.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link href="/contact">
-              <Button size="lg" className="font-semibold shadow-sm rounded-pill">
-                Request a Product Walkthrough
-                <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
-              </Button>
+            <Link
+              href="/contact"
+              className={buttonVariants({
+                size: "lg",
+                className: "font-semibold shadow-sm rounded-pill",
+              })}
+            >
+              Request a Product Walkthrough
+              <ArrowRight className="ms-2 h-4 w-4 rtl:rotate-180" />
             </Link>
-            <Link href="/pricing">
-              <Button
-                variant="outline"
-                size="lg"
-                className="rounded-pill border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              >
-                View Pricing Tiers
-              </Button>
+            <Link
+              href="/pricing"
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "rounded-pill border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white",
+              })}
+            >
+              View Pricing Tiers
             </Link>
           </div>
         </div>

@@ -4,7 +4,7 @@ import { constructMetadata } from "@/lib/metadata";
 import { getPlatformSiteContent } from "@/lib/services/platform-content";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,7 @@ export default async function TermsOfServicePage() {
           <span className="text-xs text-text-muted">{doc.versionLabel}</span>
         </div>
 
-        <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-text-primary">
           {doc.title}
         </h1>
         <p className="mt-4 text-base sm:text-lg text-text-secondary leading-relaxed">
@@ -34,8 +34,7 @@ export default async function TermsOfServicePage() {
         </p>
 
         {doc.showDraftNotice && doc.draftNoticeBody && (
-          <Alert variant="warning" className="my-8">
-            <AlertTriangle className="h-4 w-4" />
+          <Alert variant="warning" className="my-8" role="note">
             <AlertTitle>{doc.draftNoticeTitle || "Legal Review Notice"}</AlertTitle>
             <AlertDescription>{doc.draftNoticeBody}</AlertDescription>
           </Alert>
@@ -44,7 +43,7 @@ export default async function TermsOfServicePage() {
         <div className="mt-8 space-y-10 text-text-secondary text-sm sm:text-base leading-relaxed">
           {doc.sections.map((section, idx) => (
             <section key={idx} className="space-y-3">
-              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-text-primary">
+              <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
                 {section.heading}
               </h2>
               {section.paragraphs.map((p, pIdx) => (
@@ -54,7 +53,7 @@ export default async function TermsOfServicePage() {
           ))}
 
           <section className="space-y-3 pt-4 border-t border-border">
-            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-text-primary">
+            <h2 className="text-xl sm:text-2xl font-bold text-text-primary">
               Inquiries Regarding Commercial Terms
             </h2>
             <p>

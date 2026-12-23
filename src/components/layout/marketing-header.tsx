@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { BrandPlaceholder } from "@/components/layout/brand-placeholder";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 
 export function MarketingHeader() {
@@ -43,15 +43,11 @@ export function MarketingHeader() {
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-3">
           <ThemeToggle />
-          <Link href="/login">
-            <Button variant="ghost" size="sm">
-              Sign In
-            </Button>
+          <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            Sign In
           </Link>
-          <Link href="/contact">
-            <Button size="sm">
-              Request Demo
-            </Button>
+          <Link href="/contact" className={buttonVariants({ size: "sm" })}>
+            Request Demo
           </Link>
         </div>
 
@@ -63,6 +59,7 @@ export function MarketingHeader() {
             size="icon"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -96,15 +93,19 @@ export function MarketingHeader() {
             </Link>
           </nav>
           <div className="pt-3 border-t border-border flex flex-col gap-2">
-            <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-              <Button variant="outline" className="w-full justify-center">
-                Sign In
-              </Button>
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className={buttonVariants({ variant: "outline", className: "w-full justify-center" })}
+            >
+              Sign In
             </Link>
-            <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>
-              <Button className="w-full justify-center">
-                Request Demo
-              </Button>
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className={buttonVariants({ className: "w-full justify-center" })}
+            >
+              Request Demo
             </Link>
           </div>
         </div>

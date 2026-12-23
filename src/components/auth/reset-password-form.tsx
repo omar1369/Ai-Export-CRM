@@ -22,8 +22,20 @@ export function ResetPasswordForm() {
     setErrorMessage(null);
     setFieldErrors({});
 
-    if (password !== confirmPassword) {
-      setFieldErrors({ confirm_password: "Passwords do not match" });
+    // Client-side validation prevents unnecessary HTTP 400 calls on empty submit
+    const nextErrors: { [key: string]: string } = {};
+    if (!password) {
+      nextErrors.password = "Password is required";
+    } else if (password.length < 8) {
+      nextErrors.password = "Password must be at least 8 characters";
+    }
+    if (!confirmPassword) {
+      nextErrors.confirm_password = "Please confirm your password";
+    } else if (password && password !== confirmPassword) {
+      nextErrors.confirm_password = "Passwords do not match";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
 
@@ -68,7 +80,7 @@ export function ResetPasswordForm() {
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
           <CheckCircle2 className="h-6 w-6" />
         </div>
-        <CardTitle className="font-serif text-2xl text-text-primary">
+        <CardTitle className="text-2xl font-bold tracking-tight text-text-primary">
           Password Updated
         </CardTitle>
         <CardDescription className="mt-2 text-sm text-text-secondary max-w-sm mx-auto">
@@ -92,9 +104,9 @@ export function ResetPasswordForm() {
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Key className="h-6 w-6" />
         </div>
-        <CardTitle className="font-serif text-2xl text-text-primary">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
           Set New Password
-        </CardTitle>
+        </h1>
         <CardDescription className="text-text-secondary text-sm">
           Please enter and confirm your new secure password.
         </CardDescription>
@@ -163,6 +175,14 @@ export function ResetPasswordForm() {
             )}
           </Button>
         </form>
+        <div className="mt-5 pt-4 border-t border-border text-center">
+          <Link
+            href="/login"
+            className="text-xs font-medium text-primary hover:text-primary-hover underline underline-offset-2"
+          >
+            Back to Sign In
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

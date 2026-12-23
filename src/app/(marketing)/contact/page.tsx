@@ -58,7 +58,7 @@ export default function ContactPage() {
             <Badge variant="outline">Enterprise & Team Inquiries</Badge>
             <span className="text-xs text-text-muted">Direct Solutions Team</span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-text-primary">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-text-primary">
             Speak With an Export Solutions Architect
           </h1>
           <p className="mt-4 text-lg text-text-secondary">

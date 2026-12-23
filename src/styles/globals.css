@@ -12,11 +12,11 @@
 
     --text-primary: #172B3D;
     --text-secondary: #526270;
-    --text-muted: #667684;
+    --text-muted: #586978;
     --text-inverse: #FFFFFF;
 
-    --primary: #168C85;
-    --primary-hover: #0F716C;
+    --primary: #0F716C;
+    --primary-hover: #0B5955;
     --primary-foreground: #FFFFFF;
 
     --accent: #D49A4B;
@@ -26,9 +26,9 @@
     --border: #E1E5E7;
     --border-strong: #C7D0D4;
     --input: #E1E5E7;
-    --ring: #168C85;
+    --ring: #0F716C;
 
-    --success: #25846B;
+    --success: #1D6E59;
     --success-foreground: #FFFFFF;
     --warning: #A96D19;
     --warning-foreground: #FFFFFF;

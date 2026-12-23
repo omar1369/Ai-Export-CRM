@@ -87,8 +87,9 @@ describe("Phase 1 Security, SEO & Branding Hygiene", () => {
   it("exports sitemap.xml with public marketing routes only", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
-    expect(urls.some((u) => u.endsWith("/features"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/features"))).toBe(false);
     expect(urls.some((u) => u.endsWith("/pricing"))).toBe(true);
+    expect(urls.some((u) => u.endsWith("/contact"))).toBe(true);
     expect(urls.some((u) => u.includes("/app"))).toBe(false);
     expect(urls.some((u) => u.includes("/portal"))).toBe(false);
   });

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardHeader, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { AlertCircle, CheckCircle2, ArrowLeft, Loader2, KeyRound } from "lucide-react";
 
 export function ForgotPasswordForm() {
@@ -20,6 +20,12 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     setErrorMessage(null);
     setFieldError(null);
+
+    if (!email.trim()) {
+      setFieldError("Please enter your work email address.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -54,9 +60,9 @@ export function ForgotPasswordForm() {
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
           <CheckCircle2 className="h-6 w-6" />
         </div>
-        <CardTitle className="font-serif text-2xl text-text-primary">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
           Check Your Work Email
-        </CardTitle>
+        </h1>
         <CardDescription className="mt-2 text-sm text-text-secondary max-w-sm mx-auto">
           If an account exists for <span className="font-semibold text-text-primary">{email}</span>, we have dispatched a secure password reset link.
         </CardDescription>
@@ -81,9 +87,9 @@ export function ForgotPasswordForm() {
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
           <KeyRound className="h-6 w-6" />
         </div>
-        <CardTitle className="font-serif text-2xl text-text-primary">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">
           Reset Your Password
-        </CardTitle>
+        </h1>
         <CardDescription className="text-text-secondary text-sm">
           Enter your registered work email and we will dispatch a secure recovery link.
         </CardDescription>

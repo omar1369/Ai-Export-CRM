@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { resolveBuyerPortalByToken } from "@/lib/services/portal";
 import { BuyerPortalView } from "@/components/portal/buyer-portal-view";
+
+export const metadata: Metadata = {
+  title: "Private Buyer Portal",
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 

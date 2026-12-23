@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { getPublicUnsubscribeInfo } from "@/lib/services/outreach";
 import { UnsubscribeView } from "@/components/outreach/unsubscribe-view";
+
+export const metadata: Metadata = {
+  title: "Email Preferences",
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 

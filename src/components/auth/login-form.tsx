@@ -35,6 +35,15 @@ export function LoginForm() {
     e.preventDefault();
     setErrorMessage(null);
     setFieldErrors({});
+
+    const nextErrors: { [key: string]: string } = {};
+    if (!email.trim()) nextErrors.email = "Please enter your work email address";
+    if (!password) nextErrors.password = "Password is required";
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -115,7 +124,7 @@ export function LoginForm() {
               htmlFor="password"
               className="text-[13px] font-medium text-text-primary leading-none"
             >
-              Password <span className="text-danger">*</span>
+              Password <span className="text-danger" aria-hidden="true">*</span>
             </label>
             <Link
               href="/forgot-password"

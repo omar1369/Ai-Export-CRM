@@ -17,54 +17,54 @@ export function MarketingFooter() {
 
           {/* Product Links */}
           <div className="space-y-2">
-            <h4 className="font-semibold text-text-primary text-xs uppercase tracking-wider">
+            <p className="font-semibold text-text-primary text-xs uppercase tracking-wider">
               Product
-            </h4>
-            <ul className="space-y-1.5">
+            </p>
+            <ul className="space-y-1">
               <li>
-                <Link href="/#workflow" className="hover:text-text-primary">
+                <Link href="/#workflow" className="inline-flex min-h-6 items-center hover:text-text-primary">
                   How It Works
                 </Link>
               </li>
               <li>
-                <Link href="/pricing" className="hover:text-text-primary">
+                <Link href="/pricing" className="inline-flex min-h-6 items-center hover:text-text-primary">
                   Pricing
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-text-primary">
+                <Link href="/contact" className="inline-flex min-h-6 items-center hover:text-text-primary">
                   Request Demo
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Solutions Links */}
+          {/* Capabilities */}
           <div className="space-y-2">
-            <h4 className="font-semibold text-text-primary text-xs uppercase tracking-wider">
-              Solutions
-            </h4>
-            <ul className="space-y-1.5">
+            <p className="font-semibold text-text-primary text-xs uppercase tracking-wider">
+              Capabilities
+            </p>
+            <ul className="space-y-1.5 text-text-muted">
               <li>Tradeshow Lead Capture</li>
               <li>Buyer Requirement Specs</li>
-              <li>Follow-up Email Grounding</li>
-              <li>Multi-Tenant Isolation</li>
+              <li>Export Quotations &amp; PDFs</li>
+              <li>Private Buyer Portals</li>
             </ul>
           </div>
 
           {/* Legal & Governance */}
           <div className="space-y-2">
-            <h4 className="font-semibold text-text-primary text-xs uppercase tracking-wider">
+            <p className="font-semibold text-text-primary text-xs uppercase tracking-wider">
               Legal
-            </h4>
-            <ul className="space-y-1.5">
+            </p>
+            <ul className="space-y-1">
               <li>
-                <Link href="/privacy" className="hover:text-text-primary">
+                <Link href="/privacy" className="inline-flex min-h-6 items-center hover:text-text-primary">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-text-primary">
+                <Link href="/terms" className="inline-flex min-h-6 items-center hover:text-text-primary">
                   Terms of Service
                 </Link>
               </li>
@@ -74,7 +74,7 @@ export function MarketingFooter() {
 
         <div className="mt-8 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-text-muted">
           <p>© 2026 Dex AI. All rights reserved.</p>
-          <p>Built with Next.js App Router, Supabase &amp; Gemini.</p>
+          <p>Export Sales &amp; Trade Operations Platform</p>
         </div>
       </div>
     </footer>
