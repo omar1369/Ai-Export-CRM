@@ -134,6 +134,9 @@ describe("Tasks Service & Role Authorization", () => {
   const mgr = "user-mgr";
 
   beforeEach(() => {
+    const now = Date.now();
+    const daysFromNow = (days: number) => new Date(now + days * 24 * 60 * 60 * 1000).toISOString();
+
     db.tasks = [
       {
         id: "t-1",
@@ -142,7 +145,7 @@ describe("Tasks Service & Role Authorization", () => {
         description: "500g spaghetti box",
         priority: "high",
         status: "pending",
-        due_at: "2026-11-29T18:00:00Z", // Due today in test
+        due_at: daysFromNow(0), // Due today
         assigned_to: emp1,
         created_by: emp1,
         completed_at: null,
@@ -157,7 +160,7 @@ describe("Tasks Service & Role Authorization", () => {
         description: "Discuss private label",
         priority: "medium",
         status: "pending",
-        due_at: "2026-11-25T10:00:00Z", // Overdue in test
+        due_at: daysFromNow(-4), // Overdue
         assigned_to: emp2,
         created_by: emp2,
         completed_at: null,
@@ -172,7 +175,7 @@ describe("Tasks Service & Role Authorization", () => {
         description: "Prepare presentation",
         priority: "low",
         status: "pending",
-        due_at: "2026-12-10T10:00:00Z", // Upcoming in test
+        due_at: daysFromNow(10), // Upcoming
         assigned_to: emp1,
         created_by: mgr,
         completed_at: null,

@@ -118,30 +118,40 @@ export function DropdownMenuItem({
   onClick,
   children,
   destructive = false,
+  disabled = false,
+  title,
 }: {
   className?: string;
   onClick?: () => void;
   children: React.ReactNode;
   destructive?: boolean;
+  disabled?: boolean;
+  title?: string;
 }) {
   const { setOpen } = React.useContext(DropdownContext);
 
   return (
     <div
       role="menuitem"
-      tabIndex={0}
+      aria-disabled={disabled || undefined}
+      title={title}
+      tabIndex={disabled ? -1 : 0}
       onClick={() => {
+        if (disabled) return;
         onClick?.();
         setOpen(false);
       }}
       onKeyDown={(e) => {
+        if (disabled) return;
         if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
           onClick?.();
           setOpen(false);
         }
       }}
       className={cn(
         "relative flex cursor-pointer select-none items-center rounded-sm px-2.5 py-1.5 text-xs outline-none transition-colors hover:bg-surface-muted focus:bg-surface-muted",
+        disabled && "opacity-50 cursor-not-allowed pointer-events-none",
         destructive && "text-danger hover:bg-danger/10 focus:bg-danger/10",
         className
       )}

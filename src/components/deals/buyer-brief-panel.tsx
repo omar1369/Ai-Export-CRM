@@ -306,53 +306,7 @@ export function BuyerBriefPanel({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <FormField label="Brief Title">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              disabled={!canEdit}
-              className="text-xs"
-            />
-          </FormField>
-
-          <FormField label="Buying Priority">
-            <select
-              value={buyingPriority}
-              onChange={(e) => setBuyingPriority(e.target.value as BuyingPriority)}
-              disabled={!canEdit}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
-            >
-              {BUYING_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p.toUpperCase()}
-                </option>
-              ))}
-            </select>
-          </FormField>
-
-          <FormField label="Next Action (Control Strip)">
-            <Input
-              value={nextAction}
-              onChange={(e) => setNextAction(e.target.value)}
-              disabled={!canEdit}
-              placeholder="e.g. Confirm carton specs & FOB price"
-              className="text-xs"
-            />
-          </FormField>
-
-          <FormField label="Next Action Deadline">
-            <Input
-              type="date"
-              value={nextActionDueDate}
-              onChange={(e) => setNextActionDueDate(e.target.value)}
-              disabled={!canEdit}
-              className="text-xs tabular-nums"
-            />
-          </FormField>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           <FormField label="Destination Country (ISO 2-letter)">
             <Input
               value={destinationCountry}
@@ -394,99 +348,154 @@ export function BuyerBriefPanel({
               <option value="DDP">DDP</option>
             </select>
           </FormField>
-
-          <FormField label="Requested Shipping Timing">
-            <Input
-              value={requestedShippingTiming}
-              onChange={(e) => setRequestedShippingTiming(e.target.value)}
-              disabled={!canEdit}
-              placeholder="e.g. Q1 trial, monthly containers"
-              className="text-xs"
-            />
-          </FormField>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <FormField label="Current Supplier (Optional)">
-            <Input
-              value={currentSupplier}
-              onChange={(e) => setCurrentSupplier(e.target.value)}
-              disabled={!canEdit}
-              placeholder="Existing exporter / origin if buyer shared"
-              className="text-xs"
-            />
-          </FormField>
+        {/* Progressive disclosure: keep the 5 core items scannable, tuck the rest under More details */}
+        <details className="rounded-control border border-border/70 bg-surface-subtle/40 px-4 py-3 text-xs space-y-4">
+          <summary className="cursor-pointer select-none font-semibold text-text-primary hover:text-primary">
+            More details (shipping window, supplier context, missing info &amp; notes)
+          </summary>
 
-          <FormField label="Reason for Considering Switch (Optional)">
-            <Input
-              value={reasonForSwitch}
-              onChange={(e) => setReasonForSwitch(e.target.value)}
-              disabled={!canEdit}
-              placeholder="e.g. Lead time, private-label support, pricing"
-              className="text-xs"
-            />
-          </FormField>
-        </div>
+          <div className="pt-3 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <FormField label="Brief Title">
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  disabled={!canEdit}
+                  className="text-xs"
+                />
+              </FormField>
 
-        {/* Missing Information Checklist */}
-        <div className="space-y-2 pt-2 border-t">
-          <label className="text-xs font-semibold text-text-primary block">
-            Missing Critical Info Checklist ({missingInfo.length} open gaps)
-          </label>
-          <div className="flex flex-wrap gap-1.5">
-            {missingInfo.length === 0 ? (
-              <span className="text-[11px] text-success font-medium">
-                No missing commercial requirements flagged.
-              </span>
-            ) : (
-              missingInfo.map((tag) => (
-                <Badge key={tag} variant="warning" className="text-[11px] gap-1.5">
-                  <span>{tag}</span>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => setMissingInfo((prev) => prev.filter((x) => x !== tag))}
-                      className="hover:text-danger font-bold"
-                      aria-label={`Remove ${tag}`}
-                    >
-                      &times;
-                    </button>
-                  )}
-                </Badge>
-              ))
-            )}
-          </div>
-          {canEdit && (
-            <div className="flex gap-2 max-w-md pt-1">
-              <Input
-                value={newMissingInput}
-                onChange={(e) => setNewMissingInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddMissingTag();
-                  }
-                }}
-                placeholder="Add missing info gap (e.g. Port of discharge, Barcode EAN)..."
-                className="text-xs h-8"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={handleAddMissingTag} className="h-8 text-xs">
-                Add Gap
-              </Button>
+              <FormField label="Buying Priority">
+                <select
+                  value={buyingPriority}
+                  onChange={(e) => setBuyingPriority(e.target.value as BuyingPriority)}
+                  disabled={!canEdit}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs"
+                >
+                  {BUYING_PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              <FormField label="Next Action">
+                <Input
+                  value={nextAction}
+                  onChange={(e) => setNextAction(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="e.g. Confirm carton specs & FOB price"
+                  className="text-xs"
+                />
+              </FormField>
+
+              <FormField label="Next Action Deadline">
+                <Input
+                  type="date"
+                  value={nextActionDueDate}
+                  onChange={(e) => setNextActionDueDate(e.target.value)}
+                  disabled={!canEdit}
+                  className="text-xs tabular-nums"
+                />
+              </FormField>
             </div>
-          )}
-        </div>
 
-        <FormField label="General Inquiry Notes">
-          <Textarea
-            rows={2}
-            value={generalNotes}
-            onChange={(e) => setGeneralNotes(e.target.value)}
-            disabled={!canEdit}
-            placeholder="Overall commercial context or palletization constraints..."
-            className="text-xs"
-          />
-        </FormField>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <FormField label="Requested Shipping Timing">
+                <Input
+                  value={requestedShippingTiming}
+                  onChange={(e) => setRequestedShippingTiming(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="e.g. Q1 trial, monthly containers"
+                  className="text-xs"
+                />
+              </FormField>
+
+              <FormField label="Current Supplier (Optional)">
+                <Input
+                  value={currentSupplier}
+                  onChange={(e) => setCurrentSupplier(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="Existing exporter / origin if buyer shared"
+                  className="text-xs"
+                />
+              </FormField>
+
+              <FormField label="Reason for Considering Switch (Optional)">
+                <Input
+                  value={reasonForSwitch}
+                  onChange={(e) => setReasonForSwitch(e.target.value)}
+                  disabled={!canEdit}
+                  placeholder="e.g. Lead time, private-label support, pricing"
+                  className="text-xs"
+                />
+              </FormField>
+            </div>
+
+            {/* Missing Information Checklist */}
+            <div className="space-y-2 pt-2 border-t border-border/60">
+              <label className="text-xs font-semibold text-text-primary block">
+                Missing Info Checklist ({missingInfo.length} open gaps)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {missingInfo.length === 0 ? (
+                  <span className="text-[11px] text-success font-medium">
+                    No missing commercial requirements flagged.
+                  </span>
+                ) : (
+                  missingInfo.map((tag) => (
+                    <Badge key={tag} variant="warning" className="text-[11px] gap-1.5">
+                      <span>{tag}</span>
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={() => setMissingInfo((prev) => prev.filter((x) => x !== tag))}
+                          className="hover:text-danger font-bold"
+                          aria-label={`Remove ${tag}`}
+                        >
+                          &times;
+                        </button>
+                      )}
+                    </Badge>
+                  ))
+                )}
+              </div>
+              {canEdit && (
+                <div className="flex gap-2 max-w-md pt-1">
+                  <Input
+                    value={newMissingInput}
+                    onChange={(e) => setNewMissingInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddMissingTag();
+                      }
+                    }}
+                    placeholder="Add missing info gap (e.g. Port of discharge, Barcode EAN)..."
+                    className="text-xs h-8"
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={handleAddMissingTag} className="h-8 text-xs">
+                    Add Gap
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <FormField label="General Inquiry Notes">
+              <Textarea
+                rows={2}
+                value={generalNotes}
+                onChange={(e) => setGeneralNotes(e.target.value)}
+                disabled={!canEdit}
+                placeholder="Overall commercial context or palletization constraints..."
+                className="text-xs"
+              />
+            </FormField>
+          </div>
+        </details>
       </Card>
 
       {/* Multi-Product SKU Lines */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ManagerDashboardData } from "@/lib/types/dashboard";
 import { ExecutiveOversightSummary } from "@/lib/services/oversight";
 import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
+import { HomeActionCards } from "@/components/dashboard/home-action-cards";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { formatLocalizedCurrency, formatLocalizedNumber } from "@/lib/i18n";
@@ -71,6 +72,19 @@ export function ManagerDashboard({
         </div>
       </div>
 
+      {/* 3 Calm Action Cards: What do I do now? */}
+      <HomeActionCards
+        followUpsDueCount={
+          data.teamOverdueTasksCount + (oversight?.incompleteBriefsAndSla.length ?? 0)
+        }
+        quotesWaitingCount={oversight?.quotesAwaitingApprovalOrResponse.length ?? 0}
+        shipmentsMovedCount={
+          (oversight?.upcomingAndMissedMilestones.length ?? 0) +
+          (oversight?.staleShipments.length ?? 0)
+        }
+        hasDeals={data.activePipelineDealsCount > 0}
+      />
+
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <DashboardMetricsCard
@@ -117,7 +131,7 @@ export function ManagerDashboard({
             <div>
               <CardTitle className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <UserX className="h-4 w-4 text-warning" />
-                Unassigned Leads Queue
+                {dict.dashboard.unassignedLeadsQueue}
               </CardTitle>
               <CardDescription className="text-xs text-text-secondary mt-0.5">
                 New leads that still need an owner assigned
@@ -171,7 +185,7 @@ export function ManagerDashboard({
             <div>
               <CardTitle className="text-base font-semibold text-text-primary flex items-center gap-2">
                 <Activity className="h-4 w-4 text-primary" />
-                Team Activity & Audit Trail
+                {dict.dashboard.teamActivityTitle}
               </CardTitle>
               <CardDescription className="text-xs text-text-secondary mt-0.5">
                 Recent contact updates, meeting logs, and stage transitions

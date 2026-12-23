@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmployeeDashboardData } from "@/lib/types/dashboard";
 import { ExecutiveOversightSummary } from "@/lib/services/oversight";
 import { ExecutiveOversightPanel } from "@/components/dashboard/executive-oversight-panel";
+import { HomeActionCards } from "@/components/dashboard/home-action-cards";
 import { DashboardMetricsCard } from "@/components/dashboard/dashboard-metrics-card";
 import { useLocale } from "@/components/i18n/locale-provider";
 import { formatLocalizedNumber } from "@/lib/i18n";
@@ -52,6 +53,17 @@ export function EmployeeDashboard({ data, userName, oversight }: EmployeeDashboa
           </Button>
         </Link>
       </div>
+
+      {/* 3 Calm Action Cards: What do I do now? */}
+      <HomeActionCards
+        followUpsDueCount={data.dueTodayFollowUpsCount + data.overdueTasksCount}
+        quotesWaitingCount={oversight?.quotesAwaitingApprovalOrResponse.length ?? 0}
+        shipmentsMovedCount={
+          (oversight?.upcomingAndMissedMilestones.length ?? 0) +
+          (oversight?.staleShipments.length ?? 0)
+        }
+        hasDeals={data.activeOpportunitiesCount > 0}
+      />
 
       {/* Metric Cards Row */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">

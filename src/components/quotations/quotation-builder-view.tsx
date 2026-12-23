@@ -19,7 +19,15 @@ import {
   ExternalLink,
   ShieldCheck,
   X,
+  MoreHorizontal,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import {
   Role,
   MemberPermissions,
@@ -38,6 +46,7 @@ import {
   QuotationChargeType,
 } from "@/lib/validation/quotations";
 import { calculateAlternativeSummary } from "@/lib/pricing/quotation-math";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface QuotationBuilderViewProps {
   initialQuotation: QuotationDetail;
@@ -134,6 +143,7 @@ export function QuotationBuilderView({
   currentUserPermissions,
 }: QuotationBuilderViewProps) {
   const router = useRouter();
+  const { dict } = useLocale();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const canViewCosts = canViewInternalCosts(currentUserRole, currentUserPermissions);
@@ -591,16 +601,15 @@ export function QuotationBuilderView({
           </p>
         </div>
 
-        {/* Action Strip */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowVersionHistory((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <History className="h-3.5 w-3.5" />
-            Versions ({quotation.versions.length})
-          </button>
+        {/* Action Strip — One Primary Action + Secondary Actions in More Menu */}
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
+            onChange={handleUploadExternalPdf}
+            className="hidden"
+          />
 
           {(() => {
             const isApprovedForBuyer = ["approved", "sent", "accepted"].includes(
@@ -609,78 +618,75 @@ export function QuotationBuilderView({
             const hasLinkedContact = Boolean(quotation.contactId);
             const customerActionsReady = isApprovedForBuyer && hasLinkedContact;
             const disabledReason = !isApprovedForBuyer
-              ? "Approve this quotation first before generating Customer PDF or Cover Email."
+              ? dict.quotationBuilder.approveFirstHint
               : !hasLinkedContact
-              ? "Link a buyer contact to this quotation first."
+              ? dict.quotationBuilder.linkContactHint
               : undefined;
 
             return (
-              <>
-                {customerActionsReady ? (
-                  <a
-                    href={`/api/quotations/${quotation.id}/pdf`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    <FileDown className="h-3.5 w-3.5 text-teal-700" />
-                    Customer PDF
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
+                    <MoreHorizontal className="h-4 w-4" />
+                    {dict.quotationBuilder.moreActions}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem
+                    onClick={() => setShowVersionHistory((v) => !v)}
+                    className="gap-2 text-xs"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                    {dict.quotationBuilder.versions} ({quotation.versions.length})
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={!customerActionsReady}
+                    onClick={() => {
+                      if (customerActionsReady) {
+                        window.open(`/api/quotations/${quotation.id}/pdf`, "_blank", "noopener,noreferrer");
+                      }
+                    }}
                     title={disabledReason}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-medium text-slate-400 cursor-not-allowed"
+                    className="gap-2 text-xs"
                   >
-                    <FileDown className="h-3.5 w-3.5" />
-                    Customer PDF
-                  </button>
-                )}
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="application/pdf"
-                  onChange={handleUploadExternalPdf}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingPdf}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploadingPdf ? "Uploading..." : "Attach External PDF"}
-                </button>
-
-                {quotation.externalPdfPath && (
-                  <button
-                    type="button"
-                    onClick={handleOpenExternalPdf}
-                    className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800 hover:bg-sky-100"
+                    <FileDown className="h-3.5 w-3.5 text-teal-700" />
+                    {dict.quotationBuilder.customerPdf}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={draftingEmail || !customerActionsReady}
+                    onClick={() => {
+                      if (customerActionsReady) handleDraftEmail();
+                    }}
+                    title={disabledReason}
+                    className="gap-2 text-xs"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    {quotation.externalPdfName || "External PDF"}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleDraftEmail}
-                  disabled={draftingEmail || !customerActionsReady}
-                  title={disabledReason}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium ${
-                    customerActionsReady
-                      ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                      : "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
-                  }`}
-                >
-                  <Mail className={`h-3.5 w-3.5 ${customerActionsReady ? "text-teal-700" : ""}`} />
-                  {draftingEmail ? "Drafting..." : "Draft Cover Email"}
-                </button>
-              </>
+                    <Mail className="h-3.5 w-3.5 text-teal-700" />
+                    {draftingEmail ? "Drafting..." : dict.quotationBuilder.draftCoverEmail}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={uploadingPdf}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="gap-2 text-xs"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingPdf ? "Uploading..." : dict.quotationBuilder.attachExternalPdf}
+                  </DropdownMenuItem>
+                  {quotation.externalPdfPath && (
+                    <DropdownMenuItem
+                      onClick={handleOpenExternalPdf}
+                      className="gap-2 text-xs text-sky-800"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {quotation.externalPdfName || "External PDF"}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             );
           })()}
 
@@ -688,10 +694,10 @@ export function QuotationBuilderView({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? "Saving..." : "Save Version"}
+            {saving ? dict.quotationBuilder.saving : dict.quotationBuilder.saveVersion}
           </button>
         </div>
       </div>

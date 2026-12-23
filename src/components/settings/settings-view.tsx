@@ -677,7 +677,7 @@ export function SettingsView({
                 <span>Localization & RTL Architecture Readiness</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                English is the launch language. The platform is architected with semantic CSS logical properties (`margin-inline-start`, `inset-inline-end`, etc.) to support seamless right-to-left (RTL) Arabic layout. In accordance with strict engineering guidelines, machine-translated placeholders are omitted until verified professional translations are supplied.
+                Dex AI supports English (LTR) and Arabic (full RTL) using logical start/end spacing utilities so the sidebar, cards, menus, and forms mirror cleanly when switching languages.
               </p>
             </div>
 

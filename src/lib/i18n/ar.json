@@ -92,7 +92,39 @@
       "upcomingAndMissedMilestones": "مراحل شحن قريبة/متأخرة",
       "staleShipments": "شحنات دون تحديث (>7 أيام)",
       "financeOverduePayments": "مدفوعات متأخرة"
+    },
+    "unassignedLeadsQueue": "العملاء غير المعينين",
+    "teamActivityTitle": "نشاط الفريق وسجل التغييرات",
+    "homeCards": {
+      "followUpsDueTitle": "متابعات مستحقة اليوم",
+      "followUpsDueSubtitle": "المهام المستحقة والمتأخرة والعملاء بانتظار أول متابعة.",
+      "quotesWaitingTitle": "عروض أسعار بانتظار المشتري",
+      "quotesWaitingSubtitle": "عروض مرسلة أو بانتظار الاعتماد قبل الإرسال.",
+      "shipmentsMovedTitle": "شحنات تحتاج متابعة",
+      "shipmentsMovedSubtitle": "مراحل شحن قريبة أو متأخرة أو دون تحديث.",
+      "gettingStartedTitle": "مساحة عمل جديدة؟ أكمل قائمة الإعداد",
+      "gettingStartedSubtitle": "أضف منتجاً، والتقط مشترياً، وأرسل أول عرض سعر.",
+      "openChecklist": "فتح قائمة الإعداد"
+    },
+    "dealStepper": {
+      "brief": "الملخص",
+      "sample": "العينة",
+      "quote": "عرض السعر",
+      "order": "الطلب",
+      "shipped": "الشحن",
+      "paid": "السداد"
     }
+  },
+  "quotationBuilder": {
+    "moreActions": "المزيد",
+    "saveVersion": "حفظ النسخة",
+    "saving": "جارٍ الحفظ...",
+    "versions": "النسخ",
+    "customerPdf": "ملف PDF للعميل",
+    "draftCoverEmail": "مسودة بريد العرض",
+    "attachExternalPdf": "إرفاق PDF خارجي",
+    "approveFirstHint": "اعتمد عرض السعر أولاً قبل إنشاء ملف PDF للعميل أو مسودة البريد.",
+    "linkContactHint": "اربط جهة اتصال مشتري حقيقية بعرض السعر أولاً."
   },
   "settings": {
     "title": "إعدادات مساحة العمل",

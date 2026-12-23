@@ -92,7 +92,39 @@
       "upcomingAndMissedMilestones": "Milestones Due/Missed",
       "staleShipments": "Stale Shipments (>7d)",
       "financeOverduePayments": "Overdue Payments"
+    },
+    "unassignedLeadsQueue": "Unassigned Leads Queue",
+    "teamActivityTitle": "Team Activity & Audit Trail",
+    "homeCards": {
+      "followUpsDueTitle": "Follow-ups due today",
+      "followUpsDueSubtitle": "Due today, overdue tasks, and leads waiting on first contact.",
+      "quotesWaitingTitle": "Quotes waiting on the buyer",
+      "quotesWaitingSubtitle": "Offers sent or pending approval before sending.",
+      "shipmentsMovedTitle": "Shipments that moved",
+      "shipmentsMovedSubtitle": "Upcoming, delayed, or stale shipping milestones.",
+      "gettingStartedTitle": "New workspace? Complete your setup checklist",
+      "gettingStartedSubtitle": "Add a product, capture a buyer, and send your first quote.",
+      "openChecklist": "Open checklist"
+    },
+    "dealStepper": {
+      "brief": "Brief",
+      "sample": "Sample",
+      "quote": "Quote",
+      "order": "Order",
+      "shipped": "Shipped",
+      "paid": "Paid"
     }
+  },
+  "quotationBuilder": {
+    "moreActions": "More",
+    "saveVersion": "Save Version",
+    "saving": "Saving...",
+    "versions": "Versions",
+    "customerPdf": "Customer PDF",
+    "draftCoverEmail": "Draft Cover Email",
+    "attachExternalPdf": "Attach External PDF",
+    "approveFirstHint": "Approve this quotation first before generating Customer PDF or Cover Email.",
+    "linkContactHint": "Link a buyer contact to this quotation first."
   },
   "settings": {
     "title": "Workspace Settings",

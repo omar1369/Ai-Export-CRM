@@ -2013,3 +2013,41 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 - **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
 - **Tests:** `reports.test.ts` (`2/2`), `crm-nav.test.ts` (`7/7`), `deal.test.ts` (`5/5`), `status.test.ts` (`4/4`), `phase1-hygiene.test.ts` (`7/7`) — PASS (`25/25`).
 - **Migrations & Env Vars:** None added (reused existing Supabase schema).
+
+
+---
+
+## Walkthrough Phase 5 — UX Simplification, Full Arabic/RTL & Responsive Polish (2026-12-23)
+
+### 1. Summary
+- **One Primary Action on Quote Builder:** Collapsed secondary actions (`Versions`, `Customer PDF`, `Draft Cover Email`, `Attach External PDF`, `External PDF`) into a clean **More** dropdown menu in [quotation-builder-view.tsx](src/components/quotations/quotation-builder-view.tsx) next to the single primary **Save Version** button; added `disabled`/`title` support to [dropdown-menu.tsx](src/components/ui/dropdown-menu.tsx).
+- **Home Action Trio ("What do I do now?"):** Created [home-action-cards.tsx](src/components/dashboard/home-action-cards.tsx) and placed it at the top of both [employee-dashboard.tsx](src/components/dashboard/employee-dashboard.tsx) and [manager-dashboard.tsx](src/components/dashboard/manager-dashboard.tsx) (*Follow-ups due today*, *Quotes waiting on the buyer*, *Shipments that moved*), plus a Getting-Started checklist banner when a workspace has 0 deals. Localized `Unassigned Leads Queue` and `Team Activity & Audit Trail`.
+- **Deal Progress Stepper:** Created bilingual [deal-progress-stepper.tsx](src/components/deals/deal-progress-stepper.tsx) (`Brief → Sample → Quote → Order → Shipped → Paid`) derived from real sub-records and rendered at the top of [deal-detail-view.tsx](src/components/deals/deal-detail-view.tsx).
+- **Shorter Buyer Brief Form:** Kept core destination/Incoterm fields visible by default in [buyer-brief-panel.tsx](src/components/deals/buyer-brief-panel.tsx) and placed secondary logistics, supplier context, missing-info checklist, and notes inside a collapsible **More details** panel.
+- **Responsive Topbar & RTL Polish:** Updated [crm-topbar.tsx](src/components/layout/crm-topbar.tsx) to keep search compact at `1024 px`, prevent clipping of **Capture Lead**, and fit mobile header icons cleanly at `375 px` (hiding theme toggle inside compact viewport). Updated outdated RTL note in [settings-view.tsx](src/components/settings/settings-view.tsx).
+- **Build-Time Arabic Parity Gate:** Expanded [en.json](src/lib/i18n/en.json) and [ar.json](src/lib/i18n/ar.json) to **120 matched non-empty keys**, added [check-i18n.mjs](scripts/check-i18n.mjs), and wired `npm run check:i18n && next build` in [package.json](package.json).
+
+### 2. Verification
+- **i18n Check (`npm run check:i18n`):** PASS (`120` EN keys matched by `120` non-empty AR keys)
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Tests:** `i18n.test.ts` (`3/3`), `reports.test.ts` (`2/2`), `crm-nav.test.ts` (`7/7`), `deal.test.ts` (`5/5`), `status.test.ts` (`4/4`), `phase1-hygiene.test.ts` (`7/7`) — PASS (`28/28`).
+- **Migrations & Env Vars:** None added.
+
+
+---
+
+## Walkthrough Phase 6 — Release Audit, Demo Seed & Demo Script (2026-12-23)
+
+### 1. Summary
+- **Fixed Date Drift in Tasks Tests:** Replaced hardcoded Nov/Dec 2026 dates in [tasks.test.ts](src/lib/services/tasks.test.ts) with relative `Date.now()` offsets so the full test suite stays permanently deterministic.
+- **Checklist 2 Release Safety Audit:** Added [checklist-2-audit.test.ts](src/lib/security/checklist-2-audit.test.ts) verifying zero internal cost/margin/COGS leakage in generated Customer PDF buffers, 1,000-row hard cap in `StageImportBatchSchema`, immutable `original_planned_date` preservation in `shipments.ts`, approved/buyer-safe/non-expired AI knowledge grounding, and forced `employee` role stripping on the Customer PDF route.
+- **Isolated Demo Seed Script:** Added opt-in [seed-demo-workspace.mjs](scripts/seed-demo-workspace.mjs) (requires `DEMO_SEED_CONFIRM=yes`, `DEMO_ORG_ID`, `DEMO_USER_ID`; marks every record `[DEMO]`) seeding 5 buyers across 5 countries (`DE`, `AE`, `GB`, `SA`, `EG`), approved frozen vegetables / canned goods / certificates, 5 deals across stages, 3 quotes (`accepted`, `approved`, `draft`) with internal costs for margin reveal, and open follow-ups due today.
+- **5-Minute Demo Script & Manual QA Guide:** Added [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) covering the single-deal walkthrough, margin-vs-Customer-PDF reveal, Arabic RTL showcase, 90-second landing-page recording shot list, and manual release checks (real EN/AR/ZH card OCR, 2-workspace IDOR test, throttled mobile capture `<60s`, dashboard `<2s`).
+
+### 2. Verification
+- **i18n Check (`npm run check:i18n`):** PASS (`120` EN keys matched by `120` non-empty AR keys)
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Full Test Suite (`npm test`):** PASS — **57/57 test files, 324/324 tests passed**
+- **Migrations & Env Vars:** None added.

@@ -41,6 +41,7 @@ import { ArtworkRecord } from "@/lib/services/artworks";
 import { OrderSummary } from "@/lib/services/orders";
 import { BuyerPortalLinkRecord } from "@/lib/services/portal";
 import { DealPortalPanel } from "@/components/deals/deal-portal-panel";
+import { DealProgressStepper } from "@/components/deals/deal-progress-stepper";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -363,6 +364,24 @@ export function DealDetailView({
           </div>
         </div>
       </Card>
+
+      {/* Deal Progress Stepper (Brief → Sample → Quote → Order → Shipped → Paid) */}
+      <DealProgressStepper
+        hasBrief={Boolean(brief)}
+        briefComplete={briefStatus.isComplete}
+        hasSample={initialSamples.length > 0}
+        hasQuote={initialQuotations.length > 0}
+        hasApprovedQuote={initialQuotations.some((q) =>
+          ["approved", "sent", "accepted"].includes(q.status)
+        )}
+        hasOrder={initialOrders.length > 0}
+        isShipped={initialOrders.some(
+          (o) =>
+            o.shipmentSummaryStatus === "partially_shipped" ||
+            o.shipmentSummaryStatus === "fully_shipped"
+        )}
+        isPaid={initialOrders.some((o) => o.paymentSummaryStatus === "paid")}
+      />
 
       {/* Main Deal Header Card */}
       <Card className="p-6">
