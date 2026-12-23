@@ -10,7 +10,7 @@ interface TaskPageProps {
 export async function generateMetadata({ params }: TaskPageProps) {
   const { id } = await params;
   return {
-    title: `Task Details | AI Export CRM`,
+    title: "Task Details",
     description: `Task management and tracking for task ${id}`,
   };
 }

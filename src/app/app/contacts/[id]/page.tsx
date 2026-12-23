@@ -13,12 +13,12 @@ export async function generateMetadata({ params }: ContactPageProps): Promise<Me
   const { id } = await params;
   const authContext = await getAuthContext();
   if (!authContext || !authContext.organization) {
-    return { title: "Contact Profile | AI Export CRM" };
+    return { title: "Contact Profile" };
   }
 
   const contact = await getContactById(authContext.organization.id, id);
   return {
-    title: contact ? `${contact.fullName} | AI Export CRM` : "Contact Profile | AI Export CRM",
+    title: contact ? contact.fullName : "Contact Profile",
   };
 }
 

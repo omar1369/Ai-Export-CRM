@@ -20,16 +20,16 @@ export async function generateMetadata({ params }: DealPageProps): Promise<Metad
   const { id } = await params;
   const authContext = await getAuthContext();
   if (!authContext || !authContext.organization) {
-    return { title: "Deal Details | Dex AI" };
+    return { title: "Deal Details" };
   }
 
   try {
     const deal = await getDealById(authContext.organization.id, id);
     return {
-      title: deal ? `${deal.name} | Pipeline | Dex AI` : "Deal Details | Dex AI",
+      title: deal ? `${deal.name} · Deals` : "Deal Details",
     };
   } catch {
-    return { title: "Deal Details | Dex AI" };
+    return { title: "Deal Details" };
   }
 }
 

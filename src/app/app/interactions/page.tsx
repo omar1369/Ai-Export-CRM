@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { InteractionsListView } from "@/components/interactions/interactions-list-view";
 
 export const metadata: Metadata = {
-  title: "Meeting & Interaction Log | AI Export CRM",
+  title: "Meeting & Interaction Log",
   description: "Chronological log of exhibition discussions, meetings, and client discussions.",
 };
 

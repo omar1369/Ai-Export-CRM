@@ -82,7 +82,7 @@ export function DialogContent({
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="absolute inset-inline-end-4 top-4 rounded-button p-1 text-text-muted hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-ring"
+          className="absolute end-4 top-4 rounded-button p-1 text-text-muted hover:text-text-primary focus:outline-none focus:ring-2 focus:ring-ring"
           aria-label="Close dialog"
         >
           <X className="h-4 w-4" />

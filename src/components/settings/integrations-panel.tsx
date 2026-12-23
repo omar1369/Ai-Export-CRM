@@ -227,11 +227,7 @@ export function IntegrationsPanel({
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
-              <strong>OAuth Client Credentials Required:</strong> Add{" "}
-              <code className="font-mono font-semibold">
-                {overview.oauthReadiness.missingEnvVars.join(", ")}
-              </code>{" "}
-              in your server environment to enable live user consent redirect.
+              <strong>Email Connection Not Enabled Yet:</strong> Your workspace administrator needs to finish configuring email provider credentials before team members can connect their inbox. Manual copy &amp; send remains available.
             </div>
           </div>
         )}

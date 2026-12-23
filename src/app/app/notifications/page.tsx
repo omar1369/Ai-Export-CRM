@@ -4,7 +4,7 @@ import { listNotifications } from "@/lib/services/notifications";
 import { NotificationsView } from "@/components/notifications/notifications-view";
 
 export const metadata = {
-  title: "Notifications | AI Export CRM",
+  title: "Notifications",
   description: "In-app activity alerts for assigned leads, due follow-ups, and workspace events.",
 };
 

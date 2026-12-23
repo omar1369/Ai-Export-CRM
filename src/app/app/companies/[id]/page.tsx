@@ -13,12 +13,12 @@ export async function generateMetadata({ params }: CompanyPageProps): Promise<Me
   const { id } = await params;
   const authContext = await getAuthContext();
   if (!authContext || !authContext.organization) {
-    return { title: "Company Profile | AI Export CRM" };
+    return { title: "Company Profile" };
   }
 
   const company = await getCompanyById(authContext.organization.id, id);
   return {
-    title: company ? `${company.name} | AI Export CRM` : "Company Profile | AI Export CRM",
+    title: company ? company.name : "Company Profile",
   };
 }
 

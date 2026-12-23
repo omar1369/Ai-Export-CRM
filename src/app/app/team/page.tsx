@@ -4,7 +4,7 @@ import { listTeamMembers, listPendingInvitations, PendingInvitationItem } from "
 import { TeamDirectoryView } from "@/components/team/team-directory-view";
 
 export const metadata = {
-  title: "Team & Seats | AI Export CRM",
+  title: "Team & Seats",
   description: "Organization team directory, seat allocation, and administrative role management.",
 };
 

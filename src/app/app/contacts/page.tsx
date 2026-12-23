@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { ContactsListView } from "@/components/contacts/contacts-list-view";
 
 export const metadata: Metadata = {
-  title: "Contacts Directory | AI Export CRM",
+  title: "Contacts Directory",
   description: "Search and manage buyer contacts, exhibition leads, and relationship records.",
 };
 

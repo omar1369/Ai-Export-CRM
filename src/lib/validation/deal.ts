@@ -25,8 +25,12 @@ export const STAGE_LABELS: Record<DealStage, string> = {
 export const CreateDealSchema = z.object({
   name: z.string().min(1, "Deal name is required").max(200, "Name is too long"),
   stage: z.enum(DEAL_STAGES).default("new_contact"),
-  external_company_id: z.string().uuid("Invalid company ID").nullable().optional(),
-  contact_ids: z.array(z.string().uuid()).default([]),
+  external_company_id: z
+    .string({ message: "Please select a buyer company before saving the deal" })
+    .uuid("Please select a valid buyer company"),
+  contact_ids: z
+    .array(z.string().uuid("Invalid contact ID"))
+    .min(1, "Please link at least one buyer contact before saving the deal"),
   owner_user_id: z.string().uuid("Invalid owner ID").optional(),
   expected_value: z.number().positive("Value must be positive").nullable().optional(),
   currency_code: z.string().length(3, "Currency code must be 3 letters (e.g. USD)").default("USD"),

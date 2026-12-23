@@ -63,24 +63,8 @@ If a referenced file is missing, report it. Do not infer its contents.
 - Clearly distinguish original notes, employee-entered data, AI extraction, AI summaries and AI suggestions.
 - Do not invent confidence scores, prices, quotas, testimonials, stats or plan limits.
 
-## Required completion report for every phase
+## Phase completion updates
 
-```text
-PHASE:
-STATUS: COMPLETE / PARTIAL / BLOCKED
-SUMMARY:
-FILES CREATED:
-FILES MODIFIED:
-DATABASE MIGRATIONS:
-ENVIRONMENT VARIABLES:
-COMMANDS RUN:
-TESTS RUN:
-TEST RESULTS: PASS / FAIL / NOT RUN (with reasons)
-SECURITY / PERMISSION CHECKS:
-KNOWN ISSUES:
-MANUAL VERIFICATION STEPS:
-ACCEPTANCE CRITERIA: PASS / FAIL per item
-NEXT PHASE READINESS:
-```
-
-Stop at the end of every phase and wait for explicit approval.
+- Keep phase updates concise, scannable, and written in normal Markdown (short summary bullets, verification results, any known issues or migrations, and what's next).
+- **Never** send completion reports as a raw `text` code block with `PHASE:/STATUS:/FILES CREATED:/FILES MODIFIED:` key-value dumps.
+- Stop at the end of every phase and wait for explicit approval.

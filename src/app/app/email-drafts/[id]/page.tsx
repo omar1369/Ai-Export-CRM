@@ -11,7 +11,7 @@ interface EmailDraftPageProps {
 export async function generateMetadata({ params }: EmailDraftPageProps) {
   const { id } = await params;
   return {
-    title: `Draft Editor | Dex AI`,
+    title: "Draft Editor",
     description: `Email and WhatsApp draft editor and manual communication tracking for ${id}`,
   };
 }

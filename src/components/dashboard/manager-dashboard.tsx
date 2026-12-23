@@ -120,7 +120,7 @@ export function ManagerDashboard({
                 Unassigned Leads Queue
               </CardTitle>
               <CardDescription className="text-xs text-text-secondary mt-0.5">
-                Exhibition leads awaiting owner assignment under Option B governance
+                New leads that still need an owner assigned
               </CardDescription>
             </div>
             <Link href="/app/contacts?filter=unassigned">

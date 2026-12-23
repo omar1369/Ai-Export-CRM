@@ -42,8 +42,8 @@ export function Drawer({
   if (!open) return null;
 
   const positionClasses = {
-    right: "inset-y-0 inset-inline-end-0 w-full max-w-md border-s",
-    left: "inset-y-0 inset-inline-start-0 w-full max-w-md border-e",
+    right: "inset-y-0 end-0 w-full max-w-md border-s",
+    left: "inset-y-0 start-0 w-full max-w-md border-e",
     bottom: "inset-x-0 bottom-0 max-h-[85vh] rounded-t-panel border-t",
   };
 

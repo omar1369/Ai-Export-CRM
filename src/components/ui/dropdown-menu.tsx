@@ -94,8 +94,8 @@ export function DropdownMenuContent({
   if (!open) return null;
 
   const alignClasses = {
-    start: "inset-inline-start-0",
-    end: "inset-inline-end-0",
+    start: "start-0",
+    end: "end-0",
     center: "left-1/2 -translate-x-1/2",
   };
 

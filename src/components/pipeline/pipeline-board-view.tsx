@@ -27,10 +27,24 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
+interface CompanyOption {
+  id: string;
+  name: string;
+}
+
+interface ContactOption {
+  id: string;
+  fullName: string;
+  companyId: string | null;
+  companyName: string | null;
+}
+
 interface PipelineBoardViewProps {
   initialBoard: PipelineBoardData;
   currentUserId: string;
   isManagerOrAdmin?: boolean;
+  companyOptions?: CompanyOption[];
+  contactOptions?: ContactOption[];
 }
 
 const STAGE_CONFIG: Record<
@@ -97,6 +111,8 @@ const STAGE_CONFIG: Record<
 export function PipelineBoardView({
   initialBoard,
   currentUserId,
+  companyOptions = [],
+  contactOptions = [],
 }: PipelineBoardViewProps) {
   const [board, setBoard] = React.useState<PipelineBoardData>(initialBoard);
   const [search, setSearch] = React.useState("");
@@ -113,6 +129,7 @@ export function PipelineBoardView({
   const [createCloseDate, setCreateCloseDate] = React.useState("");
   const [createDescription, setCreateDescription] = React.useState("");
   const [createCompanyId, setCreateCompanyId] = React.useState("");
+  const [createContactId, setCreateContactId] = React.useState("");
   const [createError, setCreateError] = React.useState<string | null>(null);
   const [isSubmittingCreate, setIsSubmittingCreate] = React.useState(false);
 
@@ -159,6 +176,14 @@ export function PipelineBoardView({
       setCreateError("Deal name is required.");
       return;
     }
+    if (!createCompanyId) {
+      setCreateError("Please select a buyer company before saving the deal.");
+      return;
+    }
+    if (!createContactId) {
+      setCreateError("Please link a buyer contact before saving the deal.");
+      return;
+    }
 
     setIsSubmittingCreate(true);
     setCreateError(null);
@@ -171,7 +196,8 @@ export function PipelineBoardView({
         currency_code: createCurrency.trim().toUpperCase() || "USD",
         expected_close_date: createCloseDate || null,
         description: createDescription.trim() || null,
-        external_company_id: createCompanyId || null,
+        external_company_id: createCompanyId,
+        contact_ids: [createContactId],
       };
 
       const res = await fetch("/api/deals", {
@@ -192,6 +218,7 @@ export function PipelineBoardView({
       setCreateCloseDate("");
       setCreateDescription("");
       setCreateCompanyId("");
+      setCreateContactId("");
       setIsCreateOpen(false);
       await refreshBoard();
     } catch (err: unknown) {
@@ -514,6 +541,65 @@ export function PipelineBoardView({
                 />
               </FormField>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Buyer Company" required>
+                  <select
+                    value={createCompanyId}
+                    onChange={(e) => {
+                      const nextCompanyId = e.target.value;
+                      setCreateCompanyId(nextCompanyId);
+                      const matchingContact = contactOptions.find(
+                        (c) => c.companyId === nextCompanyId
+                      );
+                      setCreateContactId(matchingContact ? matchingContact.id : "");
+                    }}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    required
+                  >
+                    <option value="">Select a company...</option>
+                    {companyOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField label="Primary Contact" required>
+                  <select
+                    value={createContactId}
+                    onChange={(e) => setCreateContactId(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                    required
+                  >
+                    <option value="">Select a contact...</option>
+                    {(createCompanyId &&
+                    contactOptions.some((c) => c.companyId === createCompanyId)
+                      ? contactOptions.filter((c) => c.companyId === createCompanyId)
+                      : contactOptions
+                    ).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.fullName}
+                        {c.companyName ? ` (${c.companyName})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
+              {(companyOptions.length === 0 || contactOptions.length === 0) && (
+                <p className="text-[11px] text-warning">
+                  Need a buyer first?{" "}
+                  <Link href="/app/capture/new" className="underline font-medium">
+                    Capture a lead
+                  </Link>{" "}
+                  or add a{" "}
+                  <Link href="/app/companies" className="underline font-medium">
+                    company &amp; contact
+                  </Link>{" "}
+                  before creating a deal.
+                </p>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <FormField label="Initial Stage" required>
                   <select
@@ -691,7 +777,15 @@ function DealCard({
   onMoveStage: () => void;
   formatCurrency: (amount: number | null, currency?: string) => string | null;
 }) {
-  const formattedVal = formatCurrency(deal.expectedValue, deal.currencyCode);
+  const hasQuote =
+    deal.latestQuoteTotal !== null && deal.latestQuoteTotal !== undefined;
+  const formattedQuoteVal = hasQuote
+    ? formatCurrency(
+        deal.latestQuoteTotal ?? null,
+        deal.latestQuoteCurrency || deal.currencyCode
+      )
+    : null;
+  const formattedEstVal = formatCurrency(deal.expectedValue, deal.currencyCode);
 
   return (
     <Card className="p-3 text-xs shadow-sm hover:shadow transition-shadow border-border/80 bg-card group">
@@ -713,10 +807,27 @@ function DealCard({
         </div>
       )}
 
-      {/* Expected Value & Close Date */}
+      {/* Quote Value / Expected Value & Close Date */}
       <div className="mt-2.5 flex items-center justify-between border-t border-border/40 pt-2">
-        <div className="font-semibold text-foreground">
-          {formattedVal ? formattedVal : <span className="text-muted-foreground font-normal">No value set</span>}
+        <div className="min-w-0">
+          {formattedQuoteVal ? (
+            <>
+              <div className="font-semibold text-foreground truncate">
+                {formattedQuoteVal}
+              </div>
+              {formattedEstVal && (
+                <div className="text-[10px] text-muted-foreground truncate">
+                  Est. {formattedEstVal}
+                </div>
+              )}
+            </>
+          ) : formattedEstVal ? (
+            <div className="font-semibold text-foreground truncate">
+              {formattedEstVal}
+            </div>
+          ) : (
+            <span className="text-muted-foreground font-normal">No value set</span>
+          )}
         </div>
 
         {deal.expectedCloseDate && (

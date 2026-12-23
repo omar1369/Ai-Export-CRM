@@ -25,13 +25,15 @@ export function constructMetadata({
   path = "",
   noIndex = false,
 }: MetadataOptions = {}): Metadata {
-  const formattedTitle = title ? `${title} | Dex AI` : DEFAULT_TITLE;
+  const cleanTitle = title?.replace(/\s*(?:\||—|-)\s*Dex AI\s*$/i, "").trim();
+  const formattedTitle = cleanTitle ? `${cleanTitle} | Dex AI` : DEFAULT_TITLE;
   const canonicalUrl = path || "/";
   const baseUrl = getSafeBaseUrl();
 
   return {
     metadataBase: new URL(baseUrl),
-    title: formattedTitle,
+    // Return plain page title so root layout template ("%s | Dex AI") applies exactly once
+    title: cleanTitle || DEFAULT_TITLE,
     description,
     alternates: {
       canonical: canonicalUrl,

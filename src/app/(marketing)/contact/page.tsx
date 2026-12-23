@@ -10,7 +10,7 @@ import { ShieldCheck, Clock, Mail, CheckCircle, FileText } from "lucide-react";
 export const metadata = constructMetadata({
   title: "Contact Sales & Request a Quote",
   description:
-    "Request custom commercial pricing, discuss private tenant hosting, or inquire about team onboarding for AI Export CRM.",
+    "Request custom commercial pricing, discuss private tenant hosting, or inquire about team onboarding for Dex AI.",
   path: "/contact",
 });
 

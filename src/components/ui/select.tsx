@@ -23,7 +23,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         >
           {children}
         </select>
-        <div className="absolute inset-inline-end-3 pointer-events-none flex items-center text-text-muted">
+        <div className="absolute end-3 pointer-events-none flex items-center text-text-muted">
           <ChevronDown className="h-4 w-4" />
         </div>
       </div>

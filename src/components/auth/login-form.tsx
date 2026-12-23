@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { ArrowRight, Loader2, Lock } from "lucide-react";
 
 export function LoginForm() {
   const router = useRouter();
@@ -21,7 +21,6 @@ export function LoginForm() {
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [showPassword, setShowPassword] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ [key: string]: string }>({});
   const [errorMessage, setErrorMessage] = React.useState<string | null>(
     urlError === "auth_callback_failed"
@@ -125,32 +124,18 @@ export function LoginForm() {
               Forgot password?
             </Link>
           </div>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="••••••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={Boolean(fieldErrors.password)}
-              autoComplete="current-password"
-              disabled={isLoading}
-              className="pe-10 bg-surface-subtle focus:bg-surface"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute inset-y-0 inset-inline-end-0 flex items-center px-3 text-text-muted hover:text-text-primary transition-colors"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
+          <Input
+            id="password"
+            type="password"
+            name="password"
+            placeholder="••••••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={Boolean(fieldErrors.password)}
+            autoComplete="current-password"
+            disabled={isLoading}
+            className="bg-surface-subtle focus:bg-surface"
+          />
           {fieldErrors.password && (
             <p className="text-xs font-medium text-danger" role="alert">
               {fieldErrors.password}

@@ -5,7 +5,7 @@ import { TasksListView } from "@/components/tasks/tasks-list-view";
 import { CheckSquare } from "lucide-react";
 
 export const metadata = {
-  title: "Tasks | AI Export CRM",
+  title: "Tasks",
   description: "Track trade tasks, sample shipments, and client follow-ups",
 };
 

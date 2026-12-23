@@ -29,14 +29,22 @@ describe("Auth Validation Schemas", () => {
       }
     });
 
-    it("fails when password is too short", () => {
+    it("accepts any non-empty password on sign-in without enforcing 8-char signup rule", () => {
       const res = loginSchema.safeParse({
         email: "rep@exportco.com",
         password: "short",
       });
+      expect(res.success).toBe(true);
+    });
+
+    it("fails when password is empty on sign-in", () => {
+      const res = loginSchema.safeParse({
+        email: "rep@exportco.com",
+        password: "",
+      });
       expect(res.success).toBe(false);
       if (!res.success) {
-        expect(res.error.issues[0].message).toContain("at least 8 characters");
+        expect(res.error.issues[0].message).toContain("Password is required");
       }
     });
   });

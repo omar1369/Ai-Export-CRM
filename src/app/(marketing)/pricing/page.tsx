@@ -10,7 +10,7 @@ import { Check, ArrowRight, ShieldCheck, HelpCircle } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export const metadata = createMarketingMetadata({
-  title: "Pricing Plans & Quotes — Dex AI",
+  title: "Pricing Plans & Quotes",
   description:
     "Explore tailored pricing tiers for export sales teams. Custom quotes or published plans based on your team size and exhibition schedule.",
   path: "/pricing",

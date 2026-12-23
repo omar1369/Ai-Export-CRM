@@ -27,6 +27,27 @@ export async function GET(
       callerPermissions: null,
     });
 
+    // Gate: Customer PDF requires an approved/sent/accepted quotation AND a real linked contact
+    if (!["approved", "sent", "accepted"].includes(quotation.status)) {
+      return NextResponse.json(
+        {
+          error:
+            "Customer PDF is available only after this quotation is approved.",
+        },
+        { status: 422 }
+      );
+    }
+
+    if (!quotation.contactId) {
+      return NextResponse.json(
+        {
+          error:
+            "Link a real buyer contact to this quotation before downloading the Customer PDF.",
+        },
+        { status: 422 }
+      );
+    }
+
     const payload: CustomerQuotationPdfPayload = {
       quoteNumber: quotation.quoteNumber,
       version: quotation.currentVersion,

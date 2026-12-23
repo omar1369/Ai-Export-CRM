@@ -254,7 +254,7 @@ export function ContactProfileView({
           <CardHeader className="p-0 pb-4 border-b border-border mb-4">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
               <Edit2 className="h-4 w-4 text-primary" />
-              Edit Contact Information (Option B Authorized)
+              Edit Contact Information
             </CardTitle>
           </CardHeader>
           <form onSubmit={handleSaveContact} className="space-y-4">

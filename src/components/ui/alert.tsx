@@ -4,7 +4,7 @@ import { Info, CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "relative w-full rounded-card border p-4 text-start [&>svg~*]:ps-7 [&>svg]:absolute [&>svg]:inset-inline-start-4 [&>svg]:top-4",
+  "relative w-full rounded-card border p-4 text-start [&>svg~*]:ps-7 [&>svg]:absolute [&>svg]:start-4 [&>svg]:top-4",
   {
     variants: {
       variant: {

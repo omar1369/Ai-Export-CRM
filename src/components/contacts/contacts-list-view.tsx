@@ -255,7 +255,7 @@ export function ContactsListView({
                   <th className="py-3 px-4 text-start">Country</th>
                   <th className="py-3 px-4 text-start">Lead Source</th>
                   <th className="py-3 px-4 text-start">Status</th>
-                  <th className="py-3 px-4 text-start">Access (Option B)</th>
+                  <th className="py-3 px-4 text-start">Access</th>
                   <th className="py-3 px-4 text-end">Action</th>
                 </tr>
               </thead>

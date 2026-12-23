@@ -570,7 +570,12 @@ export async function prepareSampleFollowupDraft(
           .join("\n")
       : "No formal buyer feedback recorded yet; following up on evaluation progress.";
 
-  const recipientEmail = sample.recipientEmail || "partner@exportbuyer.com";
+  const recipientEmail = sample.recipientEmail ? sample.recipientEmail.trim() : "";
+  if (!recipientEmail || !recipientEmail.includes("@")) {
+    throw new Error(
+      "The sample recipient contact does not have a valid email address. Add an email address before drafting a follow-up."
+    );
+  }
   let subject = `Sample Follow-up (${sample.referenceCode}) — ${sample.recipientCompany || sample.recipientName}`;
   let fullBody = `Dear ${sample.recipientName},\n\nFollowing up regarding sample dispatch ${sample.referenceCode}${
     sample.trackingNumber ? ` (${sample.courierProvider.toUpperCase()} #${sample.trackingNumber})` : ""

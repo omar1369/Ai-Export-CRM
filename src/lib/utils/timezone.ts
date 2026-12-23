@@ -1,5 +1,5 @@
 /**
- * Timezone and Date Utilities for AI Export CRM Tasks & Follow-ups
+ * Timezone and Date Utilities for Dex AI Tasks & Follow-ups
  * Handles international export sales date/time calculations, calendar day grouping,
  * and edge cases (UTC, Dubai UTC+4, Tokyo UTC+9, New York UTC-5, midnight boundaries, leap years).
  */

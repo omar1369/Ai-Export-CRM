@@ -19,7 +19,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="relative flex items-center w-full">
         {startIcon && (
-          <div className="absolute inset-inline-start-3 flex items-center pointer-events-none text-text-muted">
+          <div className="absolute start-3 flex items-center pointer-events-none text-text-muted">
             {startIcon}
           </div>
         )}
@@ -39,9 +39,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {isPassword ? (
           <button
             type="button"
-            className="absolute inset-inline-end-3 flex items-center text-text-muted hover:text-text-primary focus:outline-none"
+            className="absolute end-0 inset-y-0 flex items-center px-3 text-text-muted hover:text-text-primary focus:outline-none focus-visible:text-text-primary"
             onClick={() => setShowPassword(!showPassword)}
-            tabIndex={-1}
             aria-label={showPassword ? "Hide password" : "Show password"}
           >
             {showPassword ? (
@@ -52,7 +51,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </button>
         ) : (
           endIcon && (
-            <div className="absolute inset-inline-end-3 flex items-center pointer-events-none text-text-muted">
+            <div className="absolute end-3 flex items-center pointer-events-none text-text-muted">
               {endIcon}
             </div>
           )

@@ -350,7 +350,7 @@ export default function HomePage() {
                 Buyer Portal &amp; Full Arabic RTL
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Generate SHA-256 token-scoped <code>/portal/[token]</code> rooms sharing only approved quotes, artworks, samples, and milestones, with one-click EN / العربية RTL switching.
+                Share private buyer links (<code>/portal/[token]</code>) showing only approved quotes, artworks, samples, and milestones, with one-click EN / العربية RTL switching.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
@@ -371,10 +371,10 @@ export default function HomePage() {
                 <Badge variant="outline" className="text-[10px]">Growth &amp; Sync</Badge>
               </div>
               <CardTitle className="text-base text-[#142A43]">
-                Consent Outreach &amp; Allowlist Inbox Sync
+                Follow-Up Drafts &amp; Optional Gmail Connect
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Sync CRM-allowlisted Gmail or Outlook threads safely, manage GDPR opt-in outreach sequences with <code>/unsubscribe/[token]</code> links, and stage verified HS-code buyers.
+                Prepare buyer-ready email and WhatsApp drafts for human review and manual send by default. Admins can optionally enable Gmail connection when configured.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">

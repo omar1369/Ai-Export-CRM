@@ -119,7 +119,7 @@ export function getTradeProviderStatus(): TradeProviderStatus {
     configured: Boolean(apiUrl && apiKey),
     missingEnvVars,
     docsNote:
-      "Connect an authorized B2B customs/trade intelligence provider (e.g. ImportYeti, Panjiva, or UN Comtrade endpoint) via TRADE_DATA_API_URL and TRADE_DATA_API_KEY.",
+      "Connect an authorized B2B customs or trade intelligence provider (e.g. ImportYeti, Panjiva, or UN Comtrade) in your workspace admin setup.",
   };
 }
 

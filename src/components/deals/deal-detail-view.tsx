@@ -34,6 +34,7 @@ import { Role } from "@/lib/auth/permissions";
 import { DEAL_STAGES, DealStage, STAGE_LABELS } from "@/lib/validation/deal";
 import { DealDetail } from "@/lib/services/deals";
 import { BuyerBriefRecord } from "@/lib/services/buyer-briefs";
+import { evaluateBuyerBriefStatus } from "@/lib/buyer-briefs/status";
 import { SampleRequestSummary } from "@/lib/services/samples";
 import { QuotationSummary } from "@/lib/services/quotations";
 import { ArtworkRecord } from "@/lib/services/artworks";
@@ -272,12 +273,15 @@ export function DealDetailView({
     brief?.nextAction || nextPendingTask?.title || "Complete Buyer Brief & define next step";
   const controlDeadlineIso = brief?.nextActionDueAt || nextPendingTask?.dueAt || null;
   const controlUrgency = controlDeadlineIso ? getTaskUrgency(controlDeadlineIso, "UTC") : "no_due_date";
-  const outstandingGapsCount = brief?.missingInfo.length ?? 0;
   const latestUpdateIso =
     [deal.updatedAt, brief?.updatedAt, deal.stageHistory[0]?.createdAt]
       .filter((x): x is string => Boolean(x))
       .sort()
       .reverse()[0] || deal.updatedAt;
+
+  const briefStatus = evaluateBuyerBriefStatus(
+    brief ? { itemCount: brief.items.length, missingInfo: brief.missingInfo } : null
+  );
 
   return (
     <div className="space-y-6">
@@ -335,10 +339,20 @@ export function DealDetailView({
           </div>
           <div>
             <span className="text-[10px] uppercase tracking-wider text-text-muted block">
-              Open Gaps / Approvals
+              Brief Status
             </span>
-            <Badge variant={outstandingGapsCount > 0 ? "warning" : "success"} className="text-[10px] mt-0.5 tabular-nums">
-              {outstandingGapsCount > 0 ? `${outstandingGapsCount} Missing Info` : "Brief Complete"}
+            <Badge
+              variant={
+                briefStatus.isComplete
+                  ? "success"
+                  : briefStatus.status === "missing"
+                  ? "danger"
+                  : "warning"
+              }
+              className="text-[10px] mt-0.5 tabular-nums"
+              title={briefStatus.missingInfo.join(" · ") || undefined}
+            >
+              {briefStatus.label}
             </Badge>
           </div>
           <div>
@@ -437,15 +451,26 @@ export function DealDetailView({
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 border-t pt-4">
           <div className="rounded-md bg-muted/40 p-3">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Expected Deal Value
+              {deal.latestQuoteTotal !== null && deal.latestQuoteTotal !== undefined
+                ? `Latest Quote (${deal.latestQuoteNumber || "Active"})`
+                : "Expected Deal Value"}
             </div>
             <div className="mt-1 text-lg font-bold text-foreground">
-              {deal.expectedValue !== null ? (
+              {deal.latestQuoteTotal !== null && deal.latestQuoteTotal !== undefined ? (
+                formatCurrency(deal.latestQuoteTotal, deal.latestQuoteCurrency || deal.currencyCode)
+              ) : deal.expectedValue !== null ? (
                 formatCurrency(deal.expectedValue, deal.currencyCode)
               ) : (
                 <span className="text-sm font-normal text-muted-foreground">Unspecified</span>
               )}
             </div>
+            {deal.latestQuoteTotal !== null &&
+              deal.latestQuoteTotal !== undefined &&
+              deal.expectedValue !== null && (
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  Est. deal value: {formatCurrency(deal.expectedValue, deal.currencyCode)}
+                </div>
+              )}
           </div>
 
           <div className="rounded-md bg-muted/40 p-3">

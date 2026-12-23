@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Role } from "@/lib/auth/authorization";
 import { SampleRequestSummary, listSampleRequests } from "@/lib/services/samples";
 import { STAGE_LABELS, DealStage } from "@/lib/validation/deal";
+import { evaluateBuyerBriefStatus } from "@/lib/buyer-briefs/status";
 
 export interface PostMeetingSlaAlert {
   contactId: string;
@@ -147,33 +148,18 @@ export async function getFollowUpOperationalAlerts(
         const owner = d.owner as { full_name?: string } | null;
         const stageLabel = STAGE_LABELS[d.stage as DealStage] || d.stage;
         const info = briefByDeal.get(d.id);
+        const evaluated = evaluateBuyerBriefStatus(
+          info ? { itemCount: info.itemCount, missingInfo: info.missingInfo } : null
+        );
 
-        if (!info) {
+        if (!evaluated.isComplete && evaluated.issueType) {
           incompleteBriefs.push({
             dealId: d.id,
             dealName: d.name,
             stageLabel,
             ownerName: owner?.full_name || null,
-            issueType: "missing_brief",
-            missingInfo: ["No structured Buyer Brief created yet"],
-          });
-        } else if (info.itemCount === 0) {
-          incompleteBriefs.push({
-            dealId: d.id,
-            dealName: d.name,
-            stageLabel,
-            ownerName: owner?.full_name || null,
-            issueType: "missing_products",
-            missingInfo: ["No SKU product lines entered"],
-          });
-        } else if (info.missingInfo.length > 0) {
-          incompleteBriefs.push({
-            dealId: d.id,
-            dealName: d.name,
-            stageLabel,
-            ownerName: owner?.full_name || null,
-            issueType: "open_gaps",
-            missingInfo: info.missingInfo,
+            issueType: evaluated.issueType,
+            missingInfo: evaluated.missingInfo,
           });
         }
       }

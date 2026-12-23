@@ -1933,3 +1933,45 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 - **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
 - **Unit & Security Tests (`npm test` / `vitest run`):** PASS — `51` test files passed (`51`), `293` tests passed (`293`)
 - **Production Build (`npm run build`):** PASS (`next build` exited 0 outside sandbox after Windows `.next` `mkdir` EPERM; `64` static/app routes compiled cleanly)
+
+
+---
+
+## Walkthrough Phase 1 — Security, Auth, SEO, Branding & Copy Alignment (2026-12-23)
+
+### 1. Summary
+- **Security Headers:** Added `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy` in [next.config.ts](next.config.ts).
+- **Auth & Input Fixes:** Removed duplicate password visibility buttons in [login-form.tsx](src/components/auth/login-form.tsx) and [register-form.tsx](src/components/auth/register-form.tsx), fixed invalid Tailwind v3 `inset-inline-*` utilities across 8 UI/layout components (replaced with `start-*` / `end-*`), and updated `loginSchema` in [auth.ts](src/lib/validation/auth.ts) to require a non-empty password on Sign In instead of the 8-character signup rule.
+- **Branding & Page Titles:** Removed all legacy `"AI Export CRM"` references across `src/` and fixed double `| Dex AI` suffixes via [metadata.ts](src/lib/metadata.ts) so root layout's `"%s | Dex AI"` template applies exactly once.
+- **SEO & Portal 404:** Added [robots.ts](src/app/robots.ts) (disallowing `/app/`, `/api/`, `/portal/`, `/unsubscribe/`, `/design-system/`), [sitemap.ts](src/app/sitemap.ts) (public routes only), and updated [portal/[token]/page.tsx](src/app/portal/%5Btoken%5D/page.tsx) to return HTTP `404` via `notFound()` with [not-found.tsx](src/app/portal/%5Btoken%5D/not-found.tsx).
+- **Env Leaks, Email Copy & Plain Language:** Removed raw `missingEnvVars` names from Buyer Discovery, Integrations Panel, and [trade-data-provider.ts](src/lib/integrations/trade-data-provider.ts); aligned landing page and Email Drafts copy (*manual send by default, optional Gmail connect when configured by an admin*); replaced spec jargon (`Option B governance`, `7 Action Queues`, `deterministic pricing`, `SHA-256`) with plain exporter wording in UI components, [en.json](src/lib/i18n/en.json), and [ar.json](src/lib/i18n/ar.json).
+
+### 2. Verification
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Targeted Tests (`metadata.test.ts`, `phase1-hygiene.test.ts`, `auth.test.ts`):** PASS (`25/25`)
+- **Full Test Suite (`npm test`):** `299/301` passed; 1 pre-existing hardcoded Nov 2026 date-drift failure in [tasks.test.ts](src/lib/services/tasks.test.ts) (`getFollowUpBuckets` line 297) left untouched.
+- **Production Build (`npm run build`):** PASS (`66` routes compiled cleanly)
+- **Live Server Probe:** `/` (`200`, all 5 security headers, single `| Dex AI` title), `/pricing` (`200`, `Pricing Plans & Quotes | Dex AI`), `/login` (`200`, `Workspace Sign In | Dex AI`), `/robots.txt` (`200`), `/sitemap.xml` (`200`), `/portal/invalid-test-token` (`404`).
+
+### 3. Migrations & Env Vars
+- Database migrations: None
+- Environment variables added: None
+
+
+---
+
+## Walkthrough Phase 2 — Data Integrity & Workflow Truth (2026-12-23)
+
+### 1. Summary
+- **Require Buyer Company & Contact on Deals:** Updated `CreateDealSchema` in [deal.ts](src/lib/validation/deal.ts) to require both `external_company_id` and at least one contact in `contact_ids`; passed org companies/contacts from [pipeline/page.tsx](src/app/app/pipeline/page.tsx) into the Create Deal modal in [pipeline-board-view.tsx](src/components/pipeline/pipeline-board-view.tsx) with an inline shortcut when no buyers exist yet.
+- **Deal Value vs. Latest Quote Total (Option A):** Added batched `getLatestQuoteSummariesForDeals` in [deals.ts](src/lib/services/deals.ts) (prioritizing `accepted > sent > approved > pending_approval > draft`, picking buyer-selected or first option, never summing across currencies) and displayed both values clearly on pipeline cards and in the deal header bar in [deal-detail-view.tsx](src/components/deals/deal-detail-view.tsx).
+- **Single Source of Truth for Brief Status:** Created pure helper [status.ts](src/lib/buyer-briefs/status.ts) (`evaluateBuyerBriefStatus`) and wired it into both [follow-ups.ts](src/lib/services/follow-ups.ts) and [deal-detail-view.tsx](src/components/deals/deal-detail-view.tsx) so the deal header can no longer report `"Brief Complete"` when a brief is missing or has no products.
+- **Notifications Bell Synced with Queues:** Extended `GET /api/notifications` in [route.ts](src/app/api/notifications/route.ts) to include live open items from `getExecutiveOversight` (role-gated, Finance/Admin only for overdue payments), updated [notifications-popover.tsx](src/components/layout/notifications-popover.tsx) to show open follow-ups & alerts instead of `"All Caught Up"` when queues have items, and switched `right-*` classes to `end-*` for RTL.
+- **Quote PDF & Cover Email Gating + Placeholder Removal:** Gated both `GET /api/quotations/[id]/pdf` ([route.ts](src/app/api/quotations/%5Bid%5D/pdf/route.ts)) and `prepareQuotationAccompanyingDraft` ([quotations.ts](src/lib/services/quotations.ts)) on `approved`/`sent`/`accepted` status and a real linked contact (plus valid email for drafts); disabled both buttons with helper tooltips in [quotation-builder-view.tsx](src/components/quotations/quotation-builder-view.tsx). Removed all 4 hardcoded `"partner@exportbuyer.com"` fallbacks across [quotations.ts](src/lib/services/quotations.ts), [email-drafts.ts](src/lib/services/email-drafts.ts), and [samples.ts](src/lib/services/samples.ts).
+
+### 2. Verification
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Tests (`npm test`):** `53/54` files (`309/310` tests) passed — including new [status.test.ts](src/lib/buyer-briefs/status.test.ts) (`4/4`) and [deal.test.ts](src/lib/validation/deal.test.ts) (`5/5`). 1 unrelated pre-existing hardcoded Nov 2026 date-drift failure in [tasks.test.ts](src/lib/services/tasks.test.ts) (`line 297`).
+- **Migrations & Env Vars:** None added.

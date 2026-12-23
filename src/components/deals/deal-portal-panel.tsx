@@ -105,7 +105,7 @@ export function DealPortalPanel({
       {freshPortalUrl && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs space-y-2">
           <div className="font-semibold text-emerald-950">
-            Buyer Portal Link Created (Copy now — token is SHA-256 hashed in DB):
+            Private buyer link created (copy it now — we only show it once for security):
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <code className="flex-1 truncate rounded border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-slate-900">

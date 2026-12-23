@@ -24,6 +24,133 @@ export interface DealItem {
   closedAt: string | null;
   contactsCount: number;
   contactNames: string[];
+  latestQuoteTotal?: number | null;
+  latestQuoteCurrency?: string | null;
+  latestQuoteNumber?: string | null;
+  latestQuoteStatus?: string | null;
+}
+
+const QUOTE_STATUS_PRIORITY: Record<string, number> = {
+  accepted: 5,
+  sent: 4,
+  approved: 3,
+  pending_approval: 2,
+  draft: 1,
+};
+
+export interface DealLatestQuoteSummary {
+  quoteNumber: string;
+  status: string;
+  currencyCode: string;
+  total: number;
+}
+
+/**
+ * Fetches the most relevant active quotation total for each deal ID.
+ * Prioritizes accepted > sent > approved > pending_approval > draft, then latest update.
+ * Never sums across different currencies.
+ */
+async function getLatestQuoteSummariesForDeals(
+  orgId: string,
+  dealIds: string[]
+): Promise<Map<string, DealLatestQuoteSummary>> {
+  const result = new Map<string, DealLatestQuoteSummary>();
+  if (dealIds.length === 0) return result;
+
+  try {
+    const supabase = await createClient();
+    const { data: quotes } = await supabase
+      .from("quotations")
+      .select("id, deal_id, quote_number, status, current_version, currency_code, updated_at")
+      .eq("organization_id", orgId)
+      .in("deal_id", dealIds);
+
+    if (!quotes || quotes.length === 0) return result;
+
+    // Select one winning quote per deal
+    const chosenByDeal = new Map<string, Record<string, unknown>>();
+    for (const q of quotes as Array<Record<string, unknown>>) {
+      const status = String(q.status || "");
+      const rank = QUOTE_STATUS_PRIORITY[status] || 0;
+      if (rank === 0) continue; // ignore rejected/expired/superseded when active quotes exist
+
+      const dealId = String(q.deal_id);
+      const prev = chosenByDeal.get(dealId);
+      if (!prev) {
+        chosenByDeal.set(dealId, q);
+        continue;
+      }
+      const prevRank = QUOTE_STATUS_PRIORITY[String(prev.status || "")] || 0;
+      const qTime = new Date(String(q.updated_at || 0)).getTime();
+      const prevTime = new Date(String(prev.updated_at || 0)).getTime();
+      if (rank > prevRank || (rank === prevRank && qTime > prevTime)) {
+        chosenByDeal.set(dealId, q);
+      }
+    }
+
+    const chosenQuotes = Array.from(chosenByDeal.values());
+    if (chosenQuotes.length === 0) return result;
+
+    const chosenIds = chosenQuotes.map((q) => String(q.id));
+    const [{ data: alts }, { data: lines }, { data: charges }] = await Promise.all([
+      supabase
+        .from("quotation_alternatives")
+        .select("id, quotation_id, version_number, is_selected_by_buyer, sort_order")
+        .eq("organization_id", orgId)
+        .in("quotation_id", chosenIds),
+      supabase
+        .from("quotation_line_items")
+        .select("alternative_id, version_number, line_total")
+        .eq("organization_id", orgId)
+        .in("quotation_id", chosenIds),
+      supabase
+        .from("quotation_charges")
+        .select("alternative_id, version_number, handling_status, amount")
+        .eq("organization_id", orgId)
+        .in("quotation_id", chosenIds),
+    ]);
+
+    for (const q of chosenQuotes) {
+      const qId = String(q.id);
+      const ver = Number(q.current_version) || 1;
+      const qAlts = ((alts || []) as Array<Record<string, unknown>>)
+        .filter((a) => String(a.quotation_id) === qId && Number(a.version_number) === ver)
+        .sort((a, b) => {
+          if (Boolean(a.is_selected_by_buyer) !== Boolean(b.is_selected_by_buyer)) {
+            return a.is_selected_by_buyer ? -1 : 1;
+          }
+          return (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+        });
+
+      const primaryAlt = qAlts[0];
+      if (!primaryAlt) continue;
+
+      const altId = String(primaryAlt.id);
+      const linesSum = ((lines || []) as Array<Record<string, unknown>>)
+        .filter((l) => String(l.alternative_id) === altId && Number(l.version_number) === ver)
+        .reduce((acc, l) => acc + (Number(l.line_total) || 0), 0);
+
+      const chargesSum = ((charges || []) as Array<Record<string, unknown>>)
+        .filter(
+          (c) =>
+            String(c.alternative_id) === altId &&
+            Number(c.version_number) === ver &&
+            String(c.handling_status) === "separate"
+        )
+        .reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
+
+      result.set(String(q.deal_id), {
+        quoteNumber: String(q.quote_number),
+        status: String(q.status),
+        currencyCode: String(q.currency_code || "USD"),
+        total: Math.round((linesSum + chargesSum) * 100) / 100,
+      });
+    }
+  } catch {
+    // Gracefully degrade if quote tables are unavailable in partial mocks
+  }
+
+  return result;
 }
 
 export interface DealContactItem {
@@ -217,6 +344,9 @@ export async function listDeals(
   }
 
   const rawDeals = (data || []) as unknown as Array<Record<string, unknown>>;
+  const rawDealsIds = rawDeals.map((d) => String(d.id));
+  const quoteMap = await getLatestQuoteSummariesForDeals(orgId, rawDealsIds);
+
   const deals: DealItem[] = rawDeals.map((d) => {
     const company = d.external_companies as { id?: string; name?: string } | null;
     const owner = d.owner as { id?: string; full_name?: string } | null;
@@ -231,6 +361,7 @@ export async function listDeals(
       .filter((name): name is string => Boolean(name));
 
     const stageKey = d.stage as DealStage;
+    const latestQuote = quoteMap.get(String(d.id));
 
     return {
       id: String(d.id),
@@ -254,6 +385,10 @@ export async function listDeals(
       closedAt: d.closed_at ? String(d.closed_at) : null,
       contactsCount: dealContacts.length,
       contactNames,
+      latestQuoteTotal: latestQuote?.total ?? null,
+      latestQuoteCurrency: latestQuote?.currencyCode ?? null,
+      latestQuoteNumber: latestQuote?.quoteNumber ?? null,
+      latestQuoteStatus: latestQuote?.status ?? null,
     };
   });
 
@@ -346,6 +481,11 @@ export async function getPipelineBoard(
   let totalPipelineValue = 0;
 
   const rawDeals = (data || []) as unknown as Array<Record<string, unknown>>;
+  const boardQuoteMap = await getLatestQuoteSummariesForDeals(
+    orgId,
+    rawDeals.map((d) => String(d.id))
+  );
+
   for (const d of rawDeals) {
     const rawStage = String(d.stage) as DealStage;
     if (!DEAL_STAGES.includes(rawStage)) continue;
@@ -360,6 +500,8 @@ export async function getPipelineBoard(
     const contactNames = dealContacts
       .map((dc) => dc.contacts?.full_name)
       .filter((name): name is string => Boolean(name));
+
+    const latestQuote = boardQuoteMap.get(String(d.id));
 
     const dealItem: DealItem = {
       id: String(d.id),
@@ -383,6 +525,10 @@ export async function getPipelineBoard(
       closedAt: d.closed_at ? String(d.closed_at) : null,
       contactsCount: dealContacts.length,
       contactNames,
+      latestQuoteTotal: latestQuote?.total ?? null,
+      latestQuoteCurrency: latestQuote?.currencyCode ?? null,
+      latestQuoteNumber: latestQuote?.quoteNumber ?? null,
+      latestQuoteStatus: latestQuote?.status ?? null,
     };
 
     stagesRecord[rawStage].deals.push(dealItem);
@@ -637,6 +783,9 @@ export async function getDealById(orgId: string, dealId: string): Promise<DealDe
     }));
   }
 
+  const detailQuoteMap = await getLatestQuoteSummariesForDeals(orgId, [String(d.id)]);
+  const detailLatestQuote = detailQuoteMap.get(String(d.id));
+
   return {
     id: String(d.id),
     organizationId: String(d.organization_id),
@@ -659,6 +808,10 @@ export async function getDealById(orgId: string, dealId: string): Promise<DealDe
     closedAt: d.closed_at ? String(d.closed_at) : null,
     contactsCount: contacts.length,
     contactNames: contacts.map((c) => c.fullName),
+    latestQuoteTotal: detailLatestQuote?.total ?? null,
+    latestQuoteCurrency: detailLatestQuote?.currencyCode ?? null,
+    latestQuoteNumber: detailLatestQuote?.quoteNumber ?? null,
+    latestQuoteStatus: detailLatestQuote?.status ?? null,
     contacts,
     stageHistory,
     tasks,

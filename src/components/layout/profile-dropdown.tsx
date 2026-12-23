@@ -66,7 +66,7 @@ export function ProfileDropdown({ fullName, email, role }: ProfileDropdownProps)
       </button>
 
       {isOpen && (
-        <div className="absolute inset-inline-end-0 mt-2 w-64 rounded-card border border-border bg-surface p-2 shadow-subtle z-50 text-start animate-in fade-in-50 zoom-in-95">
+        <div className="absolute end-0 mt-2 w-64 rounded-card border border-border bg-surface p-2 shadow-subtle z-50 text-start animate-in fade-in-50 zoom-in-95">
           {/* User Info Header */}
           <div className="px-3 py-2 border-b border-border space-y-1">
             <p className="text-xs font-bold text-text-primary truncate">

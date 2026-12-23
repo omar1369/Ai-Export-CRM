@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function getPasswordStrength(pw: string): number {
@@ -28,7 +28,6 @@ export function RegisterForm() {
     email: "",
     password: "",
   });
-  const [showPassword, setShowPassword] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<{ [key: string]: string }>({});
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -171,31 +170,17 @@ export function RegisterForm() {
           description="Min 8 chars with uppercase, lowercase, and a number."
         >
           <div className="space-y-2">
-            <div className="relative">
-              <Input
-                type={showPassword ? "text" : "password"}
-                name="password"
-                placeholder="••••••••••••"
-                value={formData.password}
-                onChange={handleChange}
-                error={Boolean(fieldErrors.password)}
-                autoComplete="new-password"
-                disabled={isLoading}
-                className="pe-10 bg-surface-subtle focus:bg-surface"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 inset-inline-end-0 flex items-center px-3 text-text-muted hover:text-text-primary transition-colors"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
+            <Input
+              type="password"
+              name="password"
+              placeholder="••••••••••••"
+              value={formData.password}
+              onChange={handleChange}
+              error={Boolean(fieldErrors.password)}
+              autoComplete="new-password"
+              disabled={isLoading}
+              className="bg-surface-subtle focus:bg-surface"
+            />
             {/* Slim 4-bar strength indicator */}
             <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
               {[1, 2, 3, 4].map((level) => (

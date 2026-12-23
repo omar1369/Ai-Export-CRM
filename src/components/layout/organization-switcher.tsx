@@ -71,7 +71,7 @@ export function OrganizationSwitcher({
       </button>
 
       {isOpen && hasMultiple && (
-        <div className="absolute inset-inline-start-0 mt-1.5 w-60 rounded-card border border-border bg-surface p-1.5 shadow-subtle z-50 text-start animate-in fade-in-50 zoom-in-95">
+        <div className="absolute start-0 mt-1.5 w-60 rounded-card border border-border bg-surface p-1.5 shadow-subtle z-50 text-start animate-in fade-in-50 zoom-in-95">
           <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">
             Switch Organization
           </div>

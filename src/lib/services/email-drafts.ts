@@ -291,7 +291,7 @@ export async function generateEmailDraft(
       const prompt = buildEmailDraftPrompt({
         contactName: contact.full_name,
         contactTitle: contact.job_title,
-        contactEmail: contact.email || "partner@exportbuyer.com",
+        contactEmail: contact.email || "",
         companyName: comp?.name,
         companyCountry: contact.country_code,
         exhibitionName: exhibition,
@@ -424,7 +424,7 @@ function createGroundedFallbackDraft(
   return {
     schema_version: "1.0.0",
     recipient_name: contact.full_name,
-    recipient_email: contact.email || "partner@exportbuyer.com",
+    recipient_email: contact.email || "",
     subject: `${contextSubject} — ${companyName || "Export Inquiry"}`,
     greeting: `Dear ${contact.full_name},`,
     body: `Thank you for taking the time to meet and discuss opportunities regarding our export products${exhibitionName ? ` during ${exhibitionName}` : ""}.\n\nWe noted your interest in ${reqObj?.productName || "our commercial range"}${reqObj?.packaging ? ` with ${reqObj.packaging}` : ""}.\n\nAs agreed, we have prepared our product specifications. Please find our pricing and shipping terms details below:\n- Pricing: [Attach Formal Price Quotation PDF]\n- Incoterms: [Specify Delivery Incoterms & Destination Port]\n- Estimated Lead Time: [Specify Lead Time in Weeks]${certSentence}\n\nPlease let us know if you require product samples or further documentation.`,

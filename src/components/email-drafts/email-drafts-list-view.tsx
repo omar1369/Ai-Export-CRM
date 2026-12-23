@@ -105,7 +105,7 @@ export function EmailDraftsListView({
       <div className="p-3 rounded-card border border-border bg-surface-muted/20 flex items-start gap-2 text-xs text-text-secondary">
         <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
         <p>
-          <strong>Manual Tracking Model:</strong> AI Export CRM never connects to your mailbox or automatically fires emails. All emails are copied or opened via your external email client, and transmission/reply dates are recorded manually by team members.
+          <strong>Human-Reviewed Sending:</strong> Dex AI never sends emails automatically. Copy drafts or send from your own email client by default, and log sent/reply dates here. Workspaces can optionally enable Gmail sending in Settings → Integrations when configured by an administrator.
         </p>
       </div>
 

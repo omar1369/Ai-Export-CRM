@@ -12,7 +12,7 @@ import { getTenantIntegrationsOverview } from "@/lib/services/integrations";
 import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata = {
-  title: "Workspace Settings | Dex AI",
+  title: "Workspace Settings",
   description: "User profile, organization configurations, regional timezones, and display preferences.",
 };
 

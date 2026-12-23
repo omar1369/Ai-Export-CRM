@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { CompaniesListView } from "@/components/companies/companies-list-view";
 
 export const metadata: Metadata = {
-  title: "Company Accounts | AI Export CRM",
+  title: "Company Accounts",
   description: "Directory of international buyers, distributors, and trading accounts.",
 };
 

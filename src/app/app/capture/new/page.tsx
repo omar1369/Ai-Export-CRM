@@ -6,7 +6,7 @@ import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { CaptureLeadFlow } from "@/components/capture/capture-lead-flow";
 
 export const metadata: Metadata = {
-  title: "Quick Lead Capture | Dex AI",
+  title: "Quick Lead Capture",
   description: "Capture business cards, organize meeting notes, and extract export buyer requirements with AI.",
 };
 

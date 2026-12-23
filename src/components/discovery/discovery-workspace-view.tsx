@@ -189,13 +189,11 @@ export function DiscoveryWorkspaceView({
 
       {!overview.providerStatus.configured && (
         <Alert variant="warning">
-          <AlertTitle>External TradeDataProvider Credentials Not Configured</AlertTitle>
+          <AlertTitle>Trade Data Provider Not Connected</AlertTitle>
           <AlertDescription className="text-xs space-y-1">
             <p>{overview.providerStatus.docsNote}</p>
             <p>
-              Missing env vars:{" "}
-              <code>{overview.providerStatus.missingEnvVars.join(", ")}</code>. No
-              unverified web scraping is performed.
+              Ask your workspace administrator to finish connecting a verified trade data provider before running live searches. No unverified web scraping is performed.
             </p>
           </AlertDescription>
         </Alert>

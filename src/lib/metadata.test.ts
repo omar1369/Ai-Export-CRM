@@ -10,9 +10,10 @@ describe("constructMetadata", () => {
     expect((meta.openGraph as Record<string, unknown>)?.type).toBe("website");
   });
 
-  it("appends title suffix when custom title is provided", () => {
+  it("returns clean title for root layout template without double Dex AI suffix", () => {
     const meta = constructMetadata({ title: "Custom Title" });
-    expect(meta.title).toBe("Custom Title | Dex AI");
+    expect(meta.title).toBe("Custom Title");
+    expect((meta.openGraph as Record<string, unknown>)?.title).toBe("Custom Title | Dex AI");
   });
 
   it("sets correct canonical url from path", () => {

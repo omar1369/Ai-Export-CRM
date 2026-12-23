@@ -5,7 +5,7 @@ import { EmailDraftsListView } from "@/components/email-drafts/email-drafts-list
 import { Mail } from "lucide-react";
 
 export const metadata = {
-  title: "Email Drafts | AI Export CRM",
+  title: "Email Drafts",
   description: "Grounded B2B follow-up email drafts and manual communication tracking",
 };
 

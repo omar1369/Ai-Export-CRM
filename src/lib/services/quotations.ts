@@ -1119,6 +1119,19 @@ export async function prepareQuotationAccompanyingDraft(
     throw new ForbiddenError("You can only prepare drafts for quotations you own.");
   }
 
+  // Gate: Draft Cover Email requires an approved/sent/accepted quotation AND a real linked contact email
+  const ALLOWED_COVER_EMAIL_STATUSES: QuotationStatus[] = ["approved", "sent", "accepted"];
+  if (!ALLOWED_COVER_EMAIL_STATUSES.includes(safeQuote.status)) {
+    throw new Error(
+      "Quotation must be approved before drafting a cover email. Submit and approve this quotation first."
+    );
+  }
+  if (!safeQuote.contactId) {
+    throw new Error(
+      "Link a real buyer contact to this quotation before drafting a cover email."
+    );
+  }
+
   let approvedKnowledge = [] as Awaited<ReturnType<typeof getApprovedKnowledgeForAi>>;
   try {
     approvedKnowledge = await getApprovedKnowledgeForAi(orgId);
@@ -1136,18 +1149,20 @@ export async function prepareQuotationAccompanyingDraft(
     .join("\n");
 
   const supabase = await createClient();
-  let contactEmail = "partner@exportbuyer.com";
-  let contactPhone: string | null = null;
-  if (safeQuote.contactId) {
-    const { data: c } = await supabase
-      .from("contacts")
-      .select("email, phone")
-      .eq("organization_id", orgId)
-      .eq("id", safeQuote.contactId)
-      .maybeSingle();
-    if (c?.email) contactEmail = String(c.email);
-    if (c?.phone) contactPhone = String(c.phone);
+  const { data: c } = await supabase
+    .from("contacts")
+    .select("email, phone")
+    .eq("organization_id", orgId)
+    .eq("id", safeQuote.contactId)
+    .maybeSingle();
+
+  const contactEmail = c?.email ? String(c.email).trim() : "";
+  if (!contactEmail || !contactEmail.includes("@")) {
+    throw new Error(
+      "The linked buyer contact does not have a valid email address. Add an email address on the contact record first."
+    );
   }
+  const contactPhone = c?.phone ? String(c.phone) : null;
 
   let subject = `Quotation ${safeQuote.quoteNumber} (v${safeQuote.currentVersion}) — ${safeQuote.companyName || safeQuote.dealName || "Export Offer"}`;
   let body = `Dear ${safeQuote.contactName || "Partner"},\n\nPlease find attached our formal commercial quotation ${safeQuote.quoteNumber} (Version v${safeQuote.currentVersion}).\n\nCommercial Summary:\n- Incoterm: ${safeQuote.incoterm}${safeQuote.namedPlace ? ` ${safeQuote.namedPlace}` : ""}\n- Currency: ${safeQuote.currencyCode}\n- Validity: ${safeQuote.validityDate || "[Specify Validity Date]"}\n- Payment Terms: ${safeQuote.paymentTerms || "[Specify Payment Terms]"}\n\nOffer Summary:\n${offersText}\n\n[Attach Generated Quotation PDF]\n\nBest regards,\nExport Sales Team`;

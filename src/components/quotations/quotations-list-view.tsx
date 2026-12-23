@@ -239,7 +239,7 @@ export function QuotationsListView({
             Quotations & Price Lists
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Versioned multi-alternative export offers with deterministic pricing, Incoterm charge flags, and approval locks.
+            Versioned multi-option export quotes with totals calculated for you, Incoterm charge flags, and approval checks before sending.
           </p>
         </div>
 

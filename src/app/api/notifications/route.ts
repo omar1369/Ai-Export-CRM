@@ -5,6 +5,7 @@ import {
   markAllNotificationsAsRead,
   createNotification,
 } from "@/lib/services/notifications";
+import { getExecutiveOversight } from "@/lib/services/oversight";
 import { CreateNotificationSchema, NotificationCategory } from "@/lib/validation/notification";
 
 export async function GET(req: NextRequest) {
@@ -24,13 +25,49 @@ export async function GET(req: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "20", 10);
 
-    const result = await listNotifications(
-      authContext.organization.id,
-      authContext.userId,
-      { isRead, category, page, limit }
-    );
+    const [result, oversight] = await Promise.all([
+      listNotifications(authContext.organization.id, authContext.userId, {
+        isRead,
+        category,
+        page,
+        limit,
+      }),
+      getExecutiveOversight({
+        organizationId: authContext.organization.id,
+        userId: authContext.userId,
+        role: authContext.role,
+        permissions: authContext.permissions,
+      }).catch(() => null),
+    ]);
 
-    return NextResponse.json({ data: result });
+    const combinedActionItems = oversight
+      ? [
+          ...oversight.incompleteBriefsAndSla,
+          ...oversight.quotesAwaitingApprovalOrResponse,
+          ...oversight.samplesAwaitingAction,
+          ...oversight.upcomingAndMissedMilestones,
+          ...oversight.staleShipments,
+          ...oversight.artworkApprovalsPending,
+          ...(oversight.canViewFinanceOversight
+            ? oversight.financeOverduePayments
+            : []),
+        ]
+      : [];
+
+    return NextResponse.json({
+      data: {
+        ...result,
+        actionCount: combinedActionItems.length,
+        actionItems: combinedActionItems.slice(0, 4).map((item) => ({
+          id: item.id,
+          title: item.title,
+          subtitle: item.nextAction,
+          statusBadge: item.statusBadge,
+          severity: item.severity,
+          href: item.href,
+        })),
+      },
+    });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to fetch notifications";
     return NextResponse.json({ error: message }, { status: 400 });
