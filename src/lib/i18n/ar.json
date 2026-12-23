@@ -1,6 +1,15 @@
 {
   "brandName": "ديكس إيه آي",
   "nav": {
+    "home": "الرئيسية",
+    "today": "اليوم",
+    "deals": "الصفقات",
+    "buyers": "المشترون",
+    "quotes": "عروض الأسعار",
+    "products": "المنتجات",
+    "reports": "التقارير",
+    "findBuyers": "اكتشاف المشترين",
+    "help": "المساعدة",
     "dashboard": "لوحة التحكم",
     "quickCapture": "التقاط سريع",
     "contacts": "جهات الاتصال",

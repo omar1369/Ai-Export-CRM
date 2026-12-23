@@ -1,4 +1,5 @@
 import * as React from "react";
+import { redirect } from "next/navigation";
 import { constructMetadata } from "@/lib/metadata";
 import { requireAuth } from "@/lib/auth/authorization";
 import { getDashboardData } from "@/lib/services/dashboard";
@@ -14,8 +15,18 @@ export const metadata = constructMetadata({
   noIndex: true,
 });
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
   const authContext = await requireAuth();
+  const resolvedParams = await searchParams;
+
+  // Finance users land on Payments by default unless explicitly viewing Home
+  if (authContext.role === "finance" && resolvedParams.view !== "home") {
+    redirect("/app/payments");
+  }
 
   const [dashboardData, oversight] = await Promise.all([
     getDashboardData({

@@ -4,46 +4,79 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  Users,
+  Home,
+  Sun,
   Camera,
-  CalendarCheck2,
-  Menu,
   Kanban,
-  CheckSquare,
-  Mail,
+  Menu,
   Building2,
-  Settings,
-  BookOpen,
-  FileSpreadsheet,
-  PackageCheck,
   FileText,
-  Layers,
-  Package,
   Ship,
   Landmark,
-  Send,
+  Package,
+  BarChart3,
   Globe2,
+  Settings,
+  HelpCircle,
 } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
+import { Role } from "@/lib/auth/permissions";
 import { useLocale } from "@/components/i18n/locale-provider";
+import {
+  NavIconKey,
+  getVisibleBottomNavItems,
+  getVisibleMainNavItems,
+  isNavItemActive,
+} from "@/lib/navigation/crm-nav";
 
-export function CrmMobileNav() {
+const NAV_ICONS: Record<NavIconKey, React.ComponentType<{ className?: string }>> = {
+  home: Home,
+  today: Sun,
+  deals: Kanban,
+  buyers: Building2,
+  quotes: FileText,
+  shipments: Ship,
+  payments: Landmark,
+  products: Package,
+  reports: BarChart3,
+  findBuyers: Globe2,
+  settings: Settings,
+  help: HelpCircle,
+};
+
+interface CrmMobileNavProps {
+  role?: Role;
+  isTradeProviderConfigured?: boolean;
+}
+
+export function CrmMobileNav({
+  role = "employee",
+  isTradeProviderConfigured = false,
+}: CrmMobileNavProps) {
   const pathname = usePathname();
   const { dict } = useLocale();
   const [moreDrawerOpen, setMoreDrawerOpen] = React.useState(false);
 
-  const mainItems = [
-    { title: dict.nav.dashboard, href: "/app", icon: LayoutDashboard },
-    { title: dict.nav.contacts, href: "/app/contacts", icon: Users },
-    {
-      title: dict.nav.quickCapture,
-      href: "/app/capture/new",
-      icon: Camera,
-      isCenterAction: true,
-    },
-    { title: dict.nav.followUps, href: "/app/follow-ups", icon: CalendarCheck2 },
+  const visibleMain = getVisibleMainNavItems(role, { isTradeProviderConfigured });
+  const visibleBottom = getVisibleBottomNavItems(role);
+
+  const homeItem = visibleMain.find((i) => i.id === "home");
+  const slotTwoItem =
+    role === "finance"
+      ? visibleMain.find((i) => i.id === "payments")
+      : visibleMain.find((i) => i.id === "today");
+  const slotFourItem =
+    role === "finance"
+      ? visibleMain.find((i) => i.id === "quotes")
+      : visibleMain.find((i) => i.id === "deals");
+
+  const primaryIds = new Set(
+    [homeItem?.id, slotTwoItem?.id, slotFourItem?.id].filter(Boolean)
+  );
+  const drawerItems = [
+    ...visibleMain.filter((i) => !primaryIds.has(i.id)),
+    ...visibleBottom,
   ];
 
   return (
@@ -52,55 +85,77 @@ export function CrmMobileNav() {
         aria-label="Mobile Navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-border bg-surface/95 backdrop-blur-md px-2 flex items-center justify-around select-none"
       >
-        {/* First 2 items */}
-        {mainItems.slice(0, 2).map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href;
+        {/* Home */}
+        {homeItem && (
+          <Link
+            href={homeItem.href}
+            prefetch={false}
+            className={cn(
+              "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
+              isNavItemActive(pathname, homeItem)
+                ? "text-primary font-bold"
+                : "text-text-secondary hover:text-text-primary"
+            )}
+          >
+            <Home className="h-5 w-5 mb-0.5" />
+            <span>{dict.nav[homeItem.navKey]}</span>
+          </Link>
+        )}
+
+        {/* Today (or Payments for Finance) */}
+        {slotTwoItem && (() => {
+          const Icon = NAV_ICONS[slotTwoItem.id];
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              href={slotTwoItem.href}
+              prefetch={false}
               className={cn(
                 "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
-                isActive ? "text-primary font-bold" : "text-text-secondary hover:text-text-primary"
+                isNavItemActive(pathname, slotTwoItem)
+                  ? "text-primary font-bold"
+                  : "text-text-secondary hover:text-text-primary"
               )}
             >
               <Icon className="h-5 w-5 mb-0.5" />
-              <span>{item.title}</span>
+              <span>{dict.nav[slotTwoItem.navKey]}</span>
             </Link>
           );
-        })}
+        })()}
 
         {/* Elevated Center Quick Capture Button */}
         <Link
           href="/app/capture/new"
+          prefetch={false}
           className="flex flex-col items-center justify-center -mt-5 mx-1"
-          aria-label="Quick Lead Capture"
+          aria-label="Capture Lead"
         >
           <div className="flex h-12 w-12 items-center justify-center rounded-pill bg-primary text-primary-foreground shadow-popover hover:bg-primary-hover active:scale-95 transition-all">
             <Camera className="h-6 w-6" />
           </div>
-          <span className="text-[10px] font-bold text-primary mt-1">{dict.nav.quickCapture}</span>
+          <span className="text-[10px] font-bold text-primary mt-1">
+            {dict.topbar.captureLead}
+          </span>
         </Link>
 
-        {/* Follow-ups item */}
-        {mainItems.slice(3, 4).map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href;
+        {/* Deals (or Quotes for Finance) */}
+        {slotFourItem && (() => {
+          const Icon = NAV_ICONS[slotFourItem.id];
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              href={slotFourItem.href}
+              prefetch={false}
               className={cn(
                 "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
-                isActive ? "text-primary font-bold" : "text-text-secondary hover:text-text-primary"
+                isNavItemActive(pathname, slotFourItem)
+                  ? "text-primary font-bold"
+                  : "text-text-secondary hover:text-text-primary"
               )}
             >
               <Icon className="h-5 w-5 mb-0.5" />
-              <span>{item.title}</span>
+              <span>{dict.nav[slotFourItem.navKey]}</span>
             </Link>
           );
-        })}
+        })()}
 
         {/* More Menu Drawer Trigger */}
         <button
@@ -114,7 +169,7 @@ export function CrmMobileNav() {
         </button>
       </nav>
 
-      {/* Mobile More Drawer */}
+      {/* Mobile More Drawer (Role-Filtered, Prefetch Disabled) */}
       <Drawer
         open={moreDrawerOpen}
         onOpenChange={setMoreDrawerOpen}
@@ -123,134 +178,22 @@ export function CrmMobileNav() {
         position="bottom"
       >
         <div className="grid grid-cols-2 gap-3 pb-6">
-          <Link
-            href="/app/pipeline"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Kanban className="h-4 w-4 text-primary" />
-            <span>{dict.nav.pipeline}</span>
-          </Link>
-          <Link
-            href="/app/tasks"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <CheckSquare className="h-4 w-4 text-primary" />
-            <span>{dict.nav.tasks}</span>
-          </Link>
-          <Link
-            href="/app/email-drafts"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Mail className="h-4 w-4 text-primary" />
-            <span>{dict.nav.emailDrafts}</span>
-          </Link>
-          <Link
-            href="/app/companies"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Building2 className="h-4 w-4 text-primary" />
-            <span>{dict.nav.companies}</span>
-          </Link>
-          <Link
-            href="/app/team"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Users className="h-4 w-4 text-primary" />
-            <span>{dict.nav.teamSeats}</span>
-          </Link>
-          <Link
-            href="/app/settings"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Settings className="h-4 w-4 text-text-secondary" />
-            <span>{dict.nav.settings}</span>
-          </Link>
-          <Link
-            href="/app/knowledge"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <BookOpen className="h-4 w-4 text-primary" />
-            <span>{dict.nav.knowledge}</span>
-          </Link>
-          <Link
-            href="/app/imports"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <FileSpreadsheet className="h-4 w-4 text-primary" />
-            <span>{dict.nav.csvImport}</span>
-          </Link>
-          <Link
-            href="/app/samples"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <PackageCheck className="h-4 w-4 text-primary" />
-            <span>{dict.nav.samples}</span>
-          </Link>
-          <Link
-            href="/app/quotations"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <FileText className="h-4 w-4 text-primary" />
-            <span>{dict.nav.quotations}</span>
-          </Link>
-          <Link
-            href="/app/artworks"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Layers className="h-4 w-4 text-primary" />
-            <span>{dict.nav.artworks}</span>
-          </Link>
-          <Link
-            href="/app/orders"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Package className="h-4 w-4 text-primary" />
-            <span>{dict.nav.orders}</span>
-          </Link>
-          <Link
-            href="/app/shipments"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Ship className="h-4 w-4 text-primary" />
-            <span>{dict.nav.shipments}</span>
-          </Link>
-          <Link
-            href="/app/payments"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Landmark className="h-4 w-4 text-primary" />
-            <span>{dict.nav.payments}</span>
-          </Link>
-          <Link
-            href="/app/outreach"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Send className="h-4 w-4 text-primary" />
-            <span>{dict.nav.outreach}</span>
-          </Link>
-          <Link
-            href="/app/discovery"
-            onClick={() => setMoreDrawerOpen(false)}
-            className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
-          >
-            <Globe2 className="h-4 w-4 text-primary" />
-            <span>{dict.nav.discovery}</span>
-          </Link>
+          {drawerItems.map((item) => {
+            const Icon = NAV_ICONS[item.id];
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                prefetch={false}
+                onClick={() => setMoreDrawerOpen(false)}
+                className="flex items-center gap-2.5 p-3 rounded-control border border-border bg-surface-subtle hover:bg-surface-muted text-xs font-semibold text-text-primary"
+              >
+                <Icon className="h-4 w-4 text-primary shrink-0" />
+                <span className="truncate">{dict.nav[item.navKey]}</span>
+              </Link>
+            );
+          })}
+
           <button
             type="button"
             onClick={async () => {

@@ -1,6 +1,15 @@
 {
   "brandName": "Dex AI",
   "nav": {
+    "home": "Home",
+    "today": "Today",
+    "deals": "Deals",
+    "buyers": "Buyers",
+    "quotes": "Quotes",
+    "products": "Products",
+    "reports": "Reports",
+    "findBuyers": "Find Buyers",
+    "help": "Help",
     "dashboard": "Dashboard",
     "quickCapture": "Quick Capture",
     "contacts": "Contacts",

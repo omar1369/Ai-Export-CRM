@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getUserOrganizations } from "@/lib/services/organization";
+import { getTradeProviderStatus } from "@/lib/integrations/trade-data-provider";
 import { CrmSidebar } from "@/components/layout/crm-sidebar";
 import { CrmTopbar } from "@/components/layout/crm-topbar";
 import { CrmMobileNav } from "@/components/layout/crm-mobile-nav";
@@ -39,6 +40,7 @@ export default async function CrmLayout({
   );
   const dir = getTextDirection(activeLocale);
   const dict = getDictionary(activeLocale);
+  const isTradeProviderConfigured = getTradeProviderStatus().configured;
 
   return (
     <LocaleProvider initialLocale={activeLocale}>
@@ -61,6 +63,7 @@ export default async function CrmLayout({
           role={authContext.role}
           userFullName={authContext.profile.full_name}
           organizationName={authContext.organization.name}
+          isTradeProviderConfigured={isTradeProviderConfigured}
         />
 
         {/* Main App Container */}
@@ -85,7 +88,10 @@ export default async function CrmLayout({
           </main>
 
           {/* Mobile Persistent Bottom Navigation */}
-          <CrmMobileNav />
+          <CrmMobileNav
+            role={authContext.role}
+            isTradeProviderConfigured={isTradeProviderConfigured}
+          />
         </div>
       </div>
     </LocaleProvider>

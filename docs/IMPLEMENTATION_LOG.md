@@ -1975,3 +1975,21 @@ Implemented encrypted single-provider email sync, contact-allowlist privacy enfo
 - **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
 - **Tests (`npm test`):** `53/54` files (`309/310` tests) passed — including new [status.test.ts](src/lib/buyer-briefs/status.test.ts) (`4/4`) and [deal.test.ts](src/lib/validation/deal.test.ts) (`5/5`). 1 unrelated pre-existing hardcoded Nov 2026 date-drift failure in [tasks.test.ts](src/lib/services/tasks.test.ts) (`line 297`).
 - **Migrations & Env Vars:** None added.
+
+
+---
+
+## Walkthrough Phase 3 — Sidebar Consolidation (21 → 10 Items) & Role-Based Navigation (2026-12-23)
+
+### 1. Summary
+- **Single Role-Based Nav Source:** Created [crm-nav.ts](src/lib/navigation/crm-nav.ts) defining the 10-item deal-centric main sidebar (`Home · Today · Deals · Buyers · Quotes · Shipments · Payments · Products · Reports · Find Buyers`) plus bottom-pinned `Settings` (Admin only) and `Help` (all roles), with nested route active matching.
+- **Role Gating & Finance Landing:** Hidden `Payments`, `Reports`, and `Settings` from Sales reps (`employee`); shown `Payments` strictly to `admin` and `finance`; hidden `Find Buyers` until `getTradeProviderStatus().configured` is true (checked server-side in [layout.tsx](src/app/app/layout.tsx)); redirected `finance` users visiting `/app` to `/app/payments` by default ([page.tsx](src/app/app/page.tsx), keeping `/app?view=home` reachable).
+- **Updated Sidebar, Mobile Nav & Settings:** Rewrote [crm-sidebar.tsx](src/components/layout/crm-sidebar.tsx) and [crm-mobile-nav.tsx](src/components/layout/crm-mobile-nav.tsx) to consume [crm-nav.ts](src/lib/navigation/crm-nav.ts) with `prefetch={false}` on every `<Link>`. Added an Admin-only **Team & Seats** shortcut link in [settings-view.tsx](src/components/settings/settings-view.tsx).
+- **Alias Routes (Zero 404s Before Phase 4):** Added temporary server redirects for `/app/today` → `/app/follow-ups`, `/app/buyers` → `/app/companies`, `/app/products` → `/app/knowledge`, `/app/reports` → `/app`, and `/app/help` → `/app/settings` (Phase 4 replaces these with the full dedicated pages).
+- **Bilingual Nav Keys:** Added matching EN/AR nav keys in [en.json](src/lib/i18n/en.json) and [ar.json](src/lib/i18n/ar.json).
+
+### 2. Verification
+- **Typecheck (`npm run typecheck`):** PASS (`0` errors)
+- **Lint (`npm run lint`):** PASS (`No ESLint warnings or errors`)
+- **Tests:** `crm-nav.test.ts` (`7/7`), `i18n.test.ts` (`3/3`), `phase1-hygiene.test.ts` (`7/7`) — PASS (`17/17`). Confirmed zero marketing imports inside `src/app/app` or `src/components/layout/crm-*`.
+- **Migrations & Env Vars:** None added.

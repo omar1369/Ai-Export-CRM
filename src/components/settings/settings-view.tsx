@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Settings,
   User,
@@ -15,6 +16,7 @@ import {
   Laptop,
   Lock,
   Link2,
+  UsersRound,
 } from "lucide-react";
 import { Role } from "@/lib/auth/permissions";
 import { OrganizationSettingsRecord, UserProfileAndPreferences } from "@/lib/services/settings";
@@ -200,14 +202,24 @@ export function SettingsView({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <Settings className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{dict.settings.title}</h1>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Settings className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">{dict.settings.title}</h1>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {dict.settings.subtitle}
+          </p>
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {dict.settings.subtitle}
-        </p>
+        {isAdmin && (
+          <Link href="/app/team">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <UsersRound className="h-4 w-4 text-primary" />
+              <span>{dict.nav.teamSeats}</span>
+            </Button>
+          </Link>
+        )}
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
