@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface ProductsCatalogueViewProps {
   items: KnowledgeItemRecord[];
@@ -33,6 +34,7 @@ export function ProductsCatalogueView({
   priceLists,
   canViewInternalCosts,
 }: ProductsCatalogueViewProps) {
+  const { dict } = useLocale();
   const [activeTab, setActiveTab] = React.useState<ProductTab>("catalogue");
   const [search, setSearch] = React.useState("");
 
@@ -88,17 +90,17 @@ export function ProductsCatalogueView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary flex items-center gap-2">
             <Package className="h-6 w-6 text-primary" />
-            Products
+            {dict.products.title}
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            One catalogue for product specs, certificates, and price lists. Quotes, AI drafts, and buyer links pull from approved items here.
+            {dict.products.subtitle}
           </p>
         </div>
 
         <Link href="/app/knowledge">
           <Button className="gap-1.5 font-semibold">
             <Plus className="h-4 w-4" />
-            Add Product or Spec
+            {dict.products.addProduct}
           </Button>
         </Link>
       </div>
@@ -107,9 +109,9 @@ export function ProductsCatalogueView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {[
-            { key: "catalogue" as const, label: "Catalogue & Specs", count: catalogueItems.length, icon: Package },
-            { key: "certificates" as const, label: "Certificates", count: certificateItems.length, icon: ShieldCheck },
-            { key: "price_lists" as const, label: "Price Lists", count: priceLists.length, icon: Tag },
+            { key: "catalogue" as const, label: dict.products.catalogueTab, count: catalogueItems.length, icon: Package },
+            { key: "certificates" as const, label: dict.products.certificatesTab, count: certificateItems.length, icon: ShieldCheck },
+            { key: "price_lists" as const, label: dict.products.priceListsTab, count: priceLists.length, icon: Tag },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.key;
@@ -136,7 +138,7 @@ export function ProductsCatalogueView({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search SKU, product, certificate..."
+            placeholder={dict.products.searchPlaceholder}
             startIcon={<Search className="h-4 w-4" />}
           />
         </div>

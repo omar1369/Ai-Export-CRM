@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface BuyersWorkspaceViewProps {
   companies: CompanyListItem[];
@@ -29,6 +30,7 @@ export function BuyersWorkspaceView({
   companies,
   contacts,
 }: BuyersWorkspaceViewProps) {
+  const { dict } = useLocale();
   const [activeTab, setActiveTab] = React.useState<"companies" | "contacts">("companies");
   const [search, setSearch] = React.useState("");
 
@@ -67,10 +69,10 @@ export function BuyersWorkspaceView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary flex items-center gap-2">
             <Building2 className="h-6 w-6 text-primary" />
-            Buyers
+            {dict.buyers.title}
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Every buyer company and its contacts in one place.
+            {dict.buyers.subtitle}
           </p>
         </div>
 
@@ -78,13 +80,13 @@ export function BuyersWorkspaceView({
           <Link href="/app/imports">
             <Button variant="outline" size="sm" className="gap-1.5">
               <Upload className="h-4 w-4" />
-              Import CSV
+              {dict.buyers.importCsv}
             </Button>
           </Link>
           <Link href="/app/capture/new">
             <Button size="sm" className="gap-1.5 font-semibold">
               <Camera className="h-4 w-4" />
-              Capture Lead
+              {dict.topbar.captureLead}
             </Button>
           </Link>
         </div>
@@ -103,7 +105,7 @@ export function BuyersWorkspaceView({
             }`}
           >
             <Building2 className="h-3.5 w-3.5" />
-            Companies
+            {dict.buyers.companiesTab}
             <span className="text-[10px] opacity-80 tabular-nums">({companies.length})</span>
           </button>
           <button
@@ -116,7 +118,7 @@ export function BuyersWorkspaceView({
             }`}
           >
             <Users className="h-3.5 w-3.5" />
-            Contacts
+            {dict.buyers.contactsTab}
             <span className="text-[10px] opacity-80 tabular-nums">({contacts.length})</span>
           </button>
         </div>
@@ -127,8 +129,8 @@ export function BuyersWorkspaceView({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               activeTab === "companies"
-                ? "Search company or country..."
-                : "Search name, company, email..."
+                ? dict.buyers.searchCompanies
+                : dict.buyers.searchContacts
             }
             startIcon={<Search className="h-4 w-4" />}
           />
@@ -156,11 +158,11 @@ export function BuyersWorkspaceView({
               <table className="w-full text-xs text-start">
                 <thead className="bg-surface-muted/50 text-text-muted uppercase text-[10px] border-b border-border">
                   <tr>
-                    <th className="py-3 px-4 text-start">Company</th>
-                    <th className="py-3 px-4 text-start">Country</th>
-                    <th className="py-3 px-4 text-start">Industry</th>
-                    <th className="py-3 px-4 text-end">Contacts</th>
-                    <th className="py-3 px-4 text-end">Action</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.companyCol}</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.countryCol}</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.industryCol}</th>
+                    <th className="py-3 px-4 text-end">{dict.buyers.contactsCol}</th>
+                    <th className="py-3 px-4 text-end">{dict.buyers.actionCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -223,11 +225,11 @@ export function BuyersWorkspaceView({
               <table className="w-full text-xs text-start">
                 <thead className="bg-surface-muted/50 text-text-muted uppercase text-[10px] border-b border-border">
                   <tr>
-                    <th className="py-3 px-4 text-start">Contact</th>
-                    <th className="py-3 px-4 text-start">Company</th>
-                    <th className="py-3 px-4 text-start">Country</th>
-                    <th className="py-3 px-4 text-start">Status</th>
-                    <th className="py-3 px-4 text-end">Action</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.contactCol}</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.companyCol}</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.countryCol}</th>
+                    <th className="py-3 px-4 text-start">{dict.buyers.statusCol}</th>
+                    <th className="py-3 px-4 text-end">{dict.buyers.actionCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

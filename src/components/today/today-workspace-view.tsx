@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 export type TodayItemCategory =
   | "overdue"
@@ -53,9 +54,19 @@ export function TodayWorkspaceView({
   items: initialItems,
   followupHours,
 }: TodayWorkspaceViewProps) {
+  const { dict } = useLocale();
   const [items, setItems] = React.useState<TodayActionItem[]>(initialItems);
   const [activeFilter, setActiveFilter] = React.useState<"all" | TodayItemCategory>("all");
   const [completingId, setCompletingId] = React.useState<string | null>(null);
+
+  const filterLabels: Record<"all" | TodayItemCategory, string> = {
+    all: dict.today.all,
+    due_today: dict.today.dueToday,
+    overdue: dict.today.overdue,
+    waiting_reply: dict.today.waitingReply,
+    draft: dict.today.drafts,
+    quote_expiring: dict.today.quotesExpiring,
+  };
 
   const countByCategory = React.useMemo(() => {
     const counts: Record<string, number> = { all: items.length };
@@ -117,17 +128,17 @@ export function TodayWorkspaceView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary flex items-center gap-2">
             <Sun className="h-6 w-6 text-primary" />
-            Today
+            {dict.today.title}
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Everything needing your follow-up today, buyers waiting on a reply, drafts to send, and quotes expiring soon. Follow-up target: <strong>{followupHours}h</strong>.
+            {dict.today.subtitle} {dict.today.followUpTarget}: <strong>{followupHours}h</strong>.
           </p>
         </div>
 
         <Link href="/app/capture/new">
           <Button className="gap-1.5 font-semibold">
             <Camera className="h-4 w-4" />
-            Capture Lead
+            {dict.topbar.captureLead}
           </Button>
         </Link>
       </div>
@@ -148,7 +159,7 @@ export function TodayWorkspaceView({
                   : "bg-surface text-text-secondary border-border hover:bg-surface-muted hover:text-text-primary"
               }`}
             >
-              <span>{tab.label}</span>
+              <span>{filterLabels[tab.key]}</span>
               <span
                 className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] tabular-nums ${
                   isActive
@@ -169,8 +180,8 @@ export function TodayWorkspaceView({
           <div className="p-8">
             <EmptyState
               icon={<CheckCircle2 className="h-6 w-6 text-success" />}
-              title="You're all caught up"
-              description="No open items match this filter right now. New follow-ups, drafts, and expiring quotes will appear here automatically."
+              title={dict.today.caughtUpTitle}
+              description={dict.today.caughtUpDescription}
             />
           </div>
         ) : (
@@ -215,12 +226,12 @@ export function TodayWorkspaceView({
                     className="text-xs gap-1"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                    {completingId === item.taskId ? "Saving..." : "Done"}
+                    {completingId === item.taskId ? dict.common.saving : dict.today.done}
                   </Button>
                 )}
                 <Link href={item.href}>
                   <Button variant="ghost" size="sm" className="text-xs gap-1">
-                    Open
+                    {dict.today.open}
                     <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                   </Button>
                 </Link>

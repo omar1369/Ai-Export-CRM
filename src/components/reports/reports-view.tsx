@@ -17,6 +17,7 @@ import {
 import { formatCountryWithFlag } from "@/lib/utils/country";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useLocale } from "@/components/i18n/locale-provider";
 
 interface ReportsViewProps {
   reports: ExportReportsSummary;
@@ -43,6 +44,14 @@ function formatBuckets(buckets: CurrencyBucket[]): string {
 }
 
 export function ReportsView({ reports }: ReportsViewProps) {
+  const { dict } = useLocale();
+  const rangeLabels: Record<ReportRangeKey, string> = {
+    "30d": dict.reports.range30d,
+    "90d": dict.reports.range90d,
+    "12m": dict.reports.range12m,
+    all: dict.reports.rangeAll,
+  };
+
   return (
     <div className="space-y-6">
       {/* Header + Range Selector */}
@@ -50,10 +59,10 @@ export function ReportsView({ reports }: ReportsViewProps) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-primary" />
-            Reports
+            {dict.reports.title}
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Win rate, quote-to-order conversion, pipeline by country and product, and time to order. Currencies are always shown separately.
+            {dict.reports.subtitle}
           </p>
         </div>
 
@@ -71,7 +80,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
                     : "bg-surface text-text-secondary border-border hover:bg-surface-muted"
                 }`}
               >
-                {opt.label}
+                {rangeLabels[opt.key]}
               </Link>
             );
           })}
@@ -82,7 +91,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-4 space-y-1 border-border bg-surface">
           <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>Win Rate</span>
+            <span>{dict.reports.winRate}</span>
             <TrendingUp className="h-4 w-4 text-primary" />
           </div>
           <div className="text-2xl font-bold text-text-primary tabular-nums">
@@ -95,7 +104,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
 
         <Card className="p-4 space-y-1 border-border bg-surface">
           <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>Quote-to-Order Rate</span>
+            <span>{dict.reports.quoteToOrderRate}</span>
             <FileCheck2 className="h-4 w-4 text-primary" />
           </div>
           <div className="text-2xl font-bold text-text-primary tabular-nums">
@@ -110,7 +119,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
 
         <Card className="p-4 space-y-1 border-border bg-surface">
           <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>Avg Days to Order</span>
+            <span>{dict.reports.avgDaysToOrder}</span>
             <Clock className="h-4 w-4 text-primary" />
           </div>
           <div className="text-2xl font-bold text-text-primary tabular-nums">
@@ -123,9 +132,9 @@ export function ReportsView({ reports }: ReportsViewProps) {
 
         <Card className="p-4 space-y-1 border-border bg-surface">
           <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>Active Pipeline</span>
+            <span>{dict.reports.activePipeline}</span>
             <Badge variant="outline" className="text-[10px]">
-              By currency
+              {dict.reports.byCurrency}
             </Badge>
           </div>
           <div className="text-sm font-bold text-text-primary tabular-nums pt-1 leading-snug">
@@ -143,7 +152,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
           <div className="p-4 border-b border-border flex items-center gap-2">
             <Globe2 className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-semibold text-text-primary">
-              Pipeline by Country
+              {dict.reports.pipelineByCountry}
             </h2>
           </div>
           {reports.pipelineByCountry.length === 0 ? (
@@ -155,9 +164,9 @@ export function ReportsView({ reports }: ReportsViewProps) {
               <table className="w-full text-xs text-start">
                 <thead className="bg-surface-muted/50 text-text-muted uppercase text-[10px]">
                   <tr>
-                    <th className="py-2.5 px-4 text-start">Country</th>
-                    <th className="py-2.5 px-4 text-end">Deals</th>
-                    <th className="py-2.5 px-4 text-end">Value (Separated)</th>
+                    <th className="py-2.5 px-4 text-start">{dict.reports.countryCol}</th>
+                    <th className="py-2.5 px-4 text-end">{dict.reports.dealsCol}</th>
+                    <th className="py-2.5 px-4 text-end">{dict.reports.valueCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -186,7 +195,7 @@ export function ReportsView({ reports }: ReportsViewProps) {
           <div className="p-4 border-b border-border flex items-center gap-2">
             <Package className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-semibold text-text-primary">
-              Quotes by Product
+              {dict.reports.quotesByProduct}
             </h2>
           </div>
           {reports.quotesByProduct.length === 0 ? (
@@ -198,9 +207,9 @@ export function ReportsView({ reports }: ReportsViewProps) {
               <table className="w-full text-xs text-start">
                 <thead className="bg-surface-muted/50 text-text-muted uppercase text-[10px]">
                   <tr>
-                    <th className="py-2.5 px-4 text-start">Product</th>
-                    <th className="py-2.5 px-4 text-end">Quotes</th>
-                    <th className="py-2.5 px-4 text-end">Quoted Value</th>
+                    <th className="py-2.5 px-4 text-start">{dict.reports.productCol}</th>
+                    <th className="py-2.5 px-4 text-end">{dict.reports.quotesCol}</th>
+                    <th className="py-2.5 px-4 text-end">{dict.reports.quotedValueCol}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">

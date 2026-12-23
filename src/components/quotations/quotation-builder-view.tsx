@@ -739,7 +739,7 @@ export function QuotationBuilderView({
       {/* Version History Drawer */}
       {showVersionHistory && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h3 className="text-sm font-semibold text-slate-900">Version History</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{dict.quotationBuilder.versionHistory}</h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {quotation.versions.map((v) => (
               <div
@@ -769,8 +769,8 @@ export function QuotationBuilderView({
       {/* Workflow Transitions */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="text-xs text-slate-600">
-          <span className="font-semibold text-slate-900">Workflow Gate:</span>{" "}
-          Draft → Pending Approval → Approved → Sent → Accepted (Requires PO / Buyer Evidence)
+          <span className="font-semibold text-slate-900">{dict.quotationBuilder.workflowGate}</span>{" "}
+          {dict.quotationBuilder.workflowSteps}
         </div>
         <div className="flex flex-wrap gap-2">
           {quotation.status === "draft" && (
@@ -780,7 +780,7 @@ export function QuotationBuilderView({
               onClick={() => handleTransition("submit_for_approval")}
               className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
             >
-              Submit for Approval
+              {dict.quotationBuilder.submitForApproval}
             </button>
           )}
           {(quotation.status === "pending_approval" ||

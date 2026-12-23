@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, RotateCcw, Home } from "lucide-react";
+import { captureAppException } from "@/lib/monitoring/error-reporting";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -14,11 +15,7 @@ export default function WorkspaceError({
   reset: () => void;
 }) {
   React.useEffect(() => {
-    // Log sanitized error context without leaking secrets or tokens
-    console.error("[Workspace Boundary Error]", {
-      message: error.message,
-      digest: error.digest,
-    });
+    captureAppException(error, { boundary: "workspace" });
   }, [error]);
 
   return (
@@ -36,7 +33,7 @@ export default function WorkspaceError({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md bg-surface-muted p-3 text-xs text-text-secondary text-left font-mono break-words">
+          <div className="rounded-md bg-surface-muted p-3 text-xs text-text-secondary text-start font-mono break-words">
             {error.message || "An unexpected error occurred. Please try again."}
             {error.digest && (
               <span className="block mt-1 text-text-muted">Error Reference: {error.digest}</span>
@@ -49,13 +46,13 @@ export default function WorkspaceError({
             onClick={() => reset()}
             className="w-full sm:w-auto"
           >
-            <RotateCcw className="h-4 w-4 mr-2" />
+            <RotateCcw className="h-4 w-4 me-2" />
             Try Again
           </Button>
           <Link href="/app" className="w-full sm:w-auto">
             <Button className="w-full">
-              <Home className="h-4 w-4 mr-2" />
-              Return to Dashboard
+              <Home className="h-4 w-4 me-2" />
+              Return to Home
             </Button>
           </Link>
         </CardFooter>

@@ -5,7 +5,7 @@ import { ContactForm } from "@/components/marketing/contact-form";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShieldCheck, Clock, Mail, CheckCircle, FileText } from "lucide-react";
+import { ShieldCheck, Clock, Mail, CheckCircle, FileText, Calendar, ExternalLink } from "lucide-react";
 
 export const metadata = constructMetadata({
   title: "Contact Sales & Request a Quote",
@@ -35,7 +35,20 @@ function FormLoadingFallback() {
   );
 }
 
+function getSafeDemoBookingUrl(): string | null {
+  const raw = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ContactPage() {
+  const bookingUrl = getSafeDemoBookingUrl();
+
   return (
     <div className="py-12 sm:py-16 lg:py-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -143,8 +156,34 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* Interactive Form with Suspense for Search Params */}
-          <div className="lg:col-span-7">
+          {/* Interactive Form with optional Live Demo Booking Calendar */}
+          <div className="lg:col-span-7 space-y-6">
+            {bookingUrl && (
+              <Card className="border-primary/30 bg-primary/5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-control bg-primary/10 text-primary shrink-0">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-semibold text-text-primary">
+                      Book a Live 20-Minute Walkthrough
+                    </h2>
+                    <p className="text-xs text-text-secondary mt-0.5">
+                      Pick a time that works for your export team, or submit the inquiry form below.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={bookingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-control bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover whitespace-nowrap shrink-0"
+                >
+                  Open Calendar
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </Card>
+            )}
             <Suspense fallback={<FormLoadingFallback />}>
               <ContactForm />
             </Suspense>

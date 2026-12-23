@@ -42,6 +42,7 @@ import { OrderSummary } from "@/lib/services/orders";
 import { BuyerPortalLinkRecord } from "@/lib/services/portal";
 import { DealPortalPanel } from "@/components/deals/deal-portal-panel";
 import { DealProgressStepper } from "@/components/deals/deal-progress-stepper";
+import { useLocale } from "@/components/i18n/locale-provider";
 import {
   ApprovedProductChoice,
   BuyerBriefPanel,
@@ -98,6 +99,7 @@ export function DealDetailView({
   currentUserRole,
 }: DealDetailViewProps) {
   const router = useRouter();
+  const { dict } = useLocale();
   const [deal, setDeal] = React.useState<DealDetail>(initialDeal);
   const [brief, setBrief] = React.useState<BuyerBriefRecord | null>(initialBrief);
 
@@ -517,7 +519,7 @@ export function DealDetailView({
                   </span>
                 )
               ) : (
-                <span className="text-primary font-semibold">Active in Funnel</span>
+                <span className="text-primary font-semibold">{dict.dealTabs.activeInFunnel}</span>
               )}
             </div>
           </div>
@@ -544,40 +546,40 @@ export function DealDetailView({
         <TabsList className="flex flex-wrap w-full max-w-3xl h-auto gap-1">
           <TabsTrigger value="brief" className="gap-1.5">
             <Package className="h-3.5 w-3.5" />
-            <span>Buyer Brief ({brief?.items.length || 0})</span>
+            <span>{dict.dealTabs.brief} ({brief?.items.length || 0})</span>
           </TabsTrigger>
           <TabsTrigger value="samples" className="gap-1.5">
             <PackageCheck className="h-3.5 w-3.5" />
-            <span>Samples ({initialSamples.length})</span>
+            <span>{dict.dealTabs.samples} ({initialSamples.length})</span>
           </TabsTrigger>
           <TabsTrigger value="quotations" className="gap-1.5">
             <FileText className="h-3.5 w-3.5" />
-            <span>Quotations ({initialQuotations.length})</span>
+            <span>{dict.dealTabs.quotations} ({initialQuotations.length})</span>
           </TabsTrigger>
           <TabsTrigger value="artworks" className="gap-1.5">
             <Layers className="h-3.5 w-3.5" />
-            <span>Artworks ({initialArtworks.length})</span>
+            <span>{dict.dealTabs.artworks} ({initialArtworks.length})</span>
           </TabsTrigger>
           <TabsTrigger value="orders" className="gap-1.5">
             <Ship className="h-3.5 w-3.5" />
-            <span>Orders &amp; Shipments ({initialOrders.length})</span>
+            <span>{dict.dealTabs.orders} ({initialOrders.length})</span>
           </TabsTrigger>
           <TabsTrigger value="portal" className="gap-1.5">
             <ExternalLink className="h-3.5 w-3.5" />
-            <span>Buyer Portal ({initialPortalLinks.length})</span>
+            <span>{dict.dealTabs.portal} ({initialPortalLinks.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="overview">{dict.dealTabs.overview}</TabsTrigger>
           <TabsTrigger value="history" className="gap-1.5">
             <History className="h-3.5 w-3.5" />
-            <span>Stage History ({deal.stageHistory.length})</span>
+            <span>{dict.dealTabs.history} ({deal.stageHistory.length})</span>
           </TabsTrigger>
           <TabsTrigger value="tasks" className="gap-1.5">
             <CheckSquare className="h-3.5 w-3.5" />
-            <span>Tasks ({deal.tasks.length})</span>
+            <span>{dict.dealTabs.tasks} ({deal.tasks.length})</span>
           </TabsTrigger>
           <TabsTrigger value="requirements" className="gap-1.5">
             <FileText className="h-3.5 w-3.5" />
-            <span>Captured Notes ({deal.buyerRequirements.length})</span>
+            <span>{dict.dealTabs.requirements} ({deal.buyerRequirements.length})</span>
           </TabsTrigger>
         </TabsList>
 

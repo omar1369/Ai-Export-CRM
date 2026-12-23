@@ -171,6 +171,7 @@ export function RegisterForm() {
         >
           <div className="space-y-2">
             <Input
+              id="password"
               type="password"
               name="password"
               placeholder="••••••••••••"
