@@ -659,6 +659,23 @@ export function QuotationBuilderView({
                     {dict.quotationBuilder.customerPdf}
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    disabled={!customerActionsReady}
+                    onClick={() => {
+                      if (customerActionsReady) {
+                        window.open(
+                          `/app/quotations/${quotation.id}/print?lang=bilingual`,
+                          "_blank",
+                          "noopener,noreferrer"
+                        );
+                      }
+                    }}
+                    title={disabledReason}
+                    className="gap-2 text-xs"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 text-teal-700" />
+                    Bilingual Print / PDF (EN/AR)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
                     disabled={draftingEmail || !customerActionsReady}
                     onClick={() => {
                       if (customerActionsReady) handleDraftEmail();

@@ -81,4 +81,16 @@ describe("Regina Simulation QA Regression Guards", () => {
     expect(gemini).toContain("GEMINI_FAST_MODEL");
     expect(mig18).toContain("min_gross_margin_pct");
   });
+
+  it("forces employee cost-stripping on bilingual quote print and proforma invoice routes (Phase B)", () => {
+    const quotePrint = readSrc("src/app/app/quotations/[id]/print/page.tsx");
+    const proformaApi = readSrc("src/app/api/orders/[id]/proforma/route.ts");
+    const proformaPrint = readSrc("src/app/app/orders/[id]/proforma/print/page.tsx");
+    const exportDocsSvc = readSrc("src/lib/services/export-documents.ts");
+
+    expect(quotePrint).toContain('callerRole: "employee"');
+    expect(proformaApi).toContain('callerRole: "employee"');
+    expect(proformaPrint).toContain('callerRole: "employee"');
+    expect(exportDocsSvc).toContain("Failed to upload export document to storage");
+  });
 });

@@ -8,8 +8,12 @@ import {
   Ship,
   Plus,
   ExternalLink,
+  FileDown,
+  Printer,
   X,
 } from "lucide-react";
+import { ExportDocumentsChecklist } from "@/components/orders/export-documents-checklist";
+import type { OrderDocumentRecord } from "@/lib/services/export-documents";
 import {
   Role,
   MemberPermissions,
@@ -35,6 +39,7 @@ import { ShipmentStepperCard } from "@/components/shipments/shipment-stepper-car
 interface OrderDetailViewProps {
   initialOrder: OrderDetail;
   initialShipments: ShipmentRecord[];
+  initialDocuments?: OrderDocumentRecord[];
   templates: MilestoneTemplateRecord[];
   currentUserRole: Role;
   currentUserPermissions: MemberPermissions;
@@ -43,6 +48,7 @@ interface OrderDetailViewProps {
 export function OrderDetailView({
   initialOrder,
   initialShipments,
+  initialDocuments = [],
   templates,
   currentUserRole,
   currentUserPermissions,
@@ -237,6 +243,23 @@ export function OrderDetailView({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <a
+            href={`/api/orders/${order.id}/proforma`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <FileDown className="h-3.5 w-3.5 text-teal-700" />
+            Proforma PDF
+          </a>
+          <Link
+            href={`/app/orders/${order.id}/proforma/print?lang=bilingual`}
+            target="_blank"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Printer className="h-3.5 w-3.5 text-teal-700" />
+            EN / عربي Print
+          </Link>
           <button
             type="button"
             disabled={unshippedLines.length === 0}
@@ -453,6 +476,13 @@ export function OrderDetailView({
           </div>
         )}
       </div>
+
+      <ExportDocumentsChecklist
+        orderId={order.id}
+        orderBuyerName={order.companyName || order.contactName || null}
+        orderTotalQty={order.lines.reduce((sum, l) => sum + (Number(l.orderedQty) || 0), 0)}
+        initialDocuments={initialDocuments}
+      />
 
       {/* Create Shipment Modal */}
       {showShipModal && (
