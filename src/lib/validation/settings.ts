@@ -35,6 +35,13 @@ export const UpdateOrganizationSettingsSchema = z.object({
     .min(0, "Discount limit cannot be negative")
     .max(100, "Discount limit cannot exceed 100%")
     .default(10),
+  min_gross_margin_pct: z.union([
+    z.coerce
+      .number()
+      .min(0, "Margin floor cannot be negative")
+      .max(100, "Margin floor cannot exceed 100%"),
+    z.null(),
+  ]).optional(),
   default_incoterm: z.string().min(2).max(20).default("FOB"),
   seller_legal_name: z.string().max(200).nullable().optional(),
   seller_tax_id: z.string().max(100).nullable().optional(),

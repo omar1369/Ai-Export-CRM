@@ -99,6 +99,12 @@ export function SettingsView({
   const [defaultMaxDiscountPct, setDefaultMaxDiscountPct] = React.useState(
     String(initialOrgSettings.defaultMaxDiscountPct ?? 10)
   );
+  const [minGrossMarginPct, setMinGrossMarginPct] = React.useState(
+    initialOrgSettings.minGrossMarginPct !== null &&
+      initialOrgSettings.minGrossMarginPct !== undefined
+      ? String(initialOrgSettings.minGrossMarginPct)
+      : ""
+  );
   const [defaultIncoterm, setDefaultIncoterm] = React.useState(
     initialOrgSettings.defaultIncoterm || "FOB"
   );
@@ -177,6 +183,10 @@ export function SettingsView({
           business_type: businessType.trim() || null,
           default_followup_hours: Math.min(720, Math.max(1, Number(defaultFollowupHours) || 24)),
           default_max_discount_pct: Math.min(100, Math.max(0, Number(defaultMaxDiscountPct) || 0)),
+          min_gross_margin_pct:
+            minGrossMarginPct.trim() === ""
+              ? null
+              : Math.min(100, Math.max(0, Number(minGrossMarginPct) || 0)),
           default_incoterm: defaultIncoterm.trim().toUpperCase() || "FOB",
           seller_legal_name: sellerLegalName.trim() || null,
           seller_tax_id: sellerTaxId.trim() || null,
@@ -435,7 +445,7 @@ export function SettingsView({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <FormField label="Post-Meeting Follow-Up SLA (Hours)" required>
                     <Input
                       type="number"
@@ -456,6 +466,20 @@ export function SettingsView({
                       step="0.5"
                       value={defaultMaxDiscountPct}
                       onChange={(e) => setDefaultMaxDiscountPct(e.target.value)}
+                      disabled={!isAdmin}
+                      className="tabular-nums"
+                    />
+                  </FormField>
+
+                  <FormField label="Minimum Gross Margin Floor (%)" description="Optional. Blocks non-Admin approval below floor.">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      placeholder="Disabled"
+                      value={minGrossMarginPct}
+                      onChange={(e) => setMinGrossMarginPct(e.target.value)}
                       disabled={!isAdmin}
                       className="tabular-nums"
                     />

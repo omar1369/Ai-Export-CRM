@@ -16,6 +16,7 @@ export interface OrganizationSettingsRecord {
   defaultTimezone: string;
   defaultFollowupHours: number;
   defaultMaxDiscountPct: number;
+  minGrossMarginPct: number | null;
   defaultIncoterm: string;
   sellerLegalName: string | null;
   sellerTaxId: string | null;
@@ -65,7 +66,7 @@ export async function getOrganizationSettings(orgId: string): Promise<Organizati
   const { data: settings } = await supabase
     .from("organization_settings")
     .select(
-      "default_currency, default_timezone, default_followup_hours, default_max_discount_pct, default_incoterm, seller_legal_name, seller_tax_id, seller_address, seller_bank_details, feature_flags, updated_at"
+      "default_currency, default_timezone, default_followup_hours, default_max_discount_pct, min_gross_margin_pct, default_incoterm, seller_legal_name, seller_tax_id, seller_address, seller_bank_details, feature_flags, updated_at"
     )
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -85,6 +86,10 @@ export async function getOrganizationSettings(orgId: string): Promise<Organizati
       settings?.default_max_discount_pct !== undefined && settings?.default_max_discount_pct !== null
         ? Number(settings.default_max_discount_pct)
         : 10,
+    minGrossMarginPct:
+      settings?.min_gross_margin_pct !== undefined && settings?.min_gross_margin_pct !== null
+        ? Number(settings.min_gross_margin_pct)
+        : null,
     defaultIncoterm: settings?.default_incoterm || "FOB",
     sellerLegalName: settings?.seller_legal_name ? String(settings.seller_legal_name) : null,
     sellerTaxId: settings?.seller_tax_id ? String(settings.seller_tax_id) : null,
@@ -128,6 +133,8 @@ export async function updateOrganizationSettings(
       default_timezone: (input.default_timezone || "UTC").trim(),
       default_followup_hours: input.default_followup_hours ?? 24,
       default_max_discount_pct: input.default_max_discount_pct ?? 10,
+      min_gross_margin_pct:
+        input.min_gross_margin_pct === undefined ? null : input.min_gross_margin_pct,
       default_incoterm: (input.default_incoterm || "FOB").trim().toUpperCase(),
       seller_legal_name: input.seller_legal_name?.trim() || null,
       seller_tax_id: input.seller_tax_id?.trim() || null,

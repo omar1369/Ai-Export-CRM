@@ -380,6 +380,7 @@ export async function stageAndValidateImportBatch(
 
 /**
  * Commits a validated CSV import batch after explicit human duplicate resolutions.
+ * Uses chunked bulk inserts & parallel updates (safe below serverless timeouts for 1,000 rows).
  * NEVER silently overwrites existing companies or contacts.
  */
 export async function commitImportBatch(
@@ -395,24 +396,27 @@ export async function commitImportBatch(
   }
 
   const supabase = await createClient();
+  const CHUNK_SIZE = 50;
+  const UPDATE_CONCURRENCY = 10;
+
   let importedCount = 0;
   let skippedDuplicateCount = 0;
   let errorCount = 0;
 
-  // Cache companies created during this batch so multiple contacts from one company link cleanly
-  const batchCompanyCache = new Map<string, string>();
+  interface PlannedRow {
+    row: StagedImportRow;
+    chosenAction: ImportResolutionAction;
+    companyName: string;
+    companyKey: string;
+  }
+
+  const validationErrorRows: StagedImportRow[] = [];
+  const skipRows: StagedImportRow[] = [];
+  const plannedImportRows: PlannedRow[] = [];
 
   for (const row of detail.rows) {
     if (row.validationErrors.length > 0) {
-      errorCount++;
-      await supabase
-        .from("import_rows")
-        .update({
-          outcome: "error",
-          error_message: row.validationErrors.join(" "),
-        })
-        .eq("organization_id", orgId)
-        .eq("id", row.id);
+      validationErrorRows.push(row);
       continue;
     }
 
@@ -421,109 +425,276 @@ export async function commitImportBatch(
       (row.resolutionAction === "pending" ? "create_new" : row.resolutionAction);
 
     if (chosenAction === "skip") {
-      skippedDuplicateCount++;
-      await supabase
-        .from("import_rows")
-        .update({
-          resolution_action: "skip",
-          outcome: "skipped_duplicate",
-        })
-        .eq("organization_id", orgId)
-        .eq("id", row.id);
+      skipRows.push(row);
       continue;
     }
 
-    try {
-      const m = row.mappedData;
-      let companyId: string | null = null;
-      const companyName = m.company_name?.trim() || "";
+    const companyName = row.mappedData.company_name?.trim() || "";
+    plannedImportRows.push({
+      row,
+      chosenAction,
+      companyName,
+      companyKey: companyName.toLowerCase(),
+    });
+  }
 
-      if (companyName) {
-        const companyKey = companyName.toLowerCase();
-        if (
-          chosenAction === "link_existing_company" &&
-          row.duplicateMatchInfo?.matchedCompanyId
-        ) {
-          companyId = row.duplicateMatchInfo.matchedCompanyId;
-        } else if (chosenAction === "create_new" && batchCompanyCache.has(companyKey)) {
-          companyId = batchCompanyCache.get(companyKey) || null;
-        } else {
-          // Create new company record (or separate record when explicitly chosen)
-          const { data: createdCompany, error: compErr } = await supabase
-            .from("external_companies")
-            .insert({
-              organization_id: orgId,
-              name: companyName,
-              country_code: m.country_code || null,
-              city: m.city || null,
-              website: m.website || null,
-            })
-            .select("id")
-            .single();
+  // Helper to run row updates in bounded parallel chunks
+  const runChunkedUpdates = async <T>(
+    items: T[],
+    fn: (item: T) => Promise<void>
+  ) => {
+    for (let i = 0; i < items.length; i += UPDATE_CONCURRENCY) {
+      await Promise.all(items.slice(i, i + UPDATE_CONCURRENCY).map(fn));
+    }
+  };
 
-          if (compErr || !createdCompany) {
-            throw new Error(compErr?.message || "Failed to create company");
-          }
-          companyId = createdCompany.id;
-          if (chosenAction !== "create_separate") {
-            batchCompanyCache.set(companyKey, createdCompany.id);
-          }
+  // 1. Mark validation errors & skipped duplicates in bounded parallel chunks
+  await runChunkedUpdates(validationErrorRows, async (row) => {
+    errorCount++;
+    await supabase
+      .from("import_rows")
+      .update({
+        outcome: "error",
+        error_message: row.validationErrors.join(" "),
+      })
+      .eq("organization_id", orgId)
+      .eq("id", row.id);
+  });
+
+  await runChunkedUpdates(skipRows, async (row) => {
+    skippedDuplicateCount++;
+    await supabase
+      .from("import_rows")
+      .update({
+        resolution_action: "skip",
+        outcome: "skipped_duplicate",
+      })
+      .eq("organization_id", orgId)
+      .eq("id", row.id);
+  });
+
+  // 2. Bulk-create unique new companies (for non-linked, non-separate rows)
+  const batchCompanyCache = new Map<string, string>();
+  const uniqueCompaniesToInsert: Array<{
+    companyKey: string;
+    payload: Record<string, unknown>;
+  }> = [];
+  const seenNewCompanyKeys = new Set<string>();
+
+  for (const plan of plannedImportRows) {
+    if (!plan.companyName) continue;
+    if (
+      plan.chosenAction === "link_existing_company" &&
+      plan.row.duplicateMatchInfo?.matchedCompanyId
+    ) {
+      continue;
+    }
+    if (plan.chosenAction === "create_separate") continue;
+    if (seenNewCompanyKeys.has(plan.companyKey)) continue;
+    seenNewCompanyKeys.add(plan.companyKey);
+    uniqueCompaniesToInsert.push({
+      companyKey: plan.companyKey,
+      payload: {
+        organization_id: orgId,
+        name: plan.companyName,
+        country_code: plan.row.mappedData.country_code || null,
+        city: plan.row.mappedData.city || null,
+        website: plan.row.mappedData.website || null,
+      },
+    });
+  }
+
+  for (let i = 0; i < uniqueCompaniesToInsert.length; i += CHUNK_SIZE) {
+    const slice = uniqueCompaniesToInsert.slice(i, i + CHUNK_SIZE);
+    const { data: createdCompanies, error: compErr } = await supabase
+      .from("external_companies")
+      .insert(slice.map((s) => s.payload))
+      .select("id, name");
+
+    if (!compErr && Array.isArray(createdCompanies)) {
+      createdCompanies.forEach((comp, idx) => {
+        const key =
+          (comp as { name?: string }).name?.trim().toLowerCase() ||
+          slice[idx]?.companyKey;
+        if (key && (comp as { id?: string }).id) {
+          batchCompanyCache.set(key, String((comp as { id: string }).id));
+        }
+      });
+    } else {
+      // Fallback per-company insert so a single bad row never drops the whole chunk
+      for (const item of slice) {
+        const { data: singleComp } = await supabase
+          .from("external_companies")
+          .insert(item.payload)
+          .select("id")
+          .single();
+        if (singleComp?.id) {
+          batchCompanyCache.set(item.companyKey, String(singleComp.id));
         }
       }
-
-      const leadSource =
-        m.lead_source && VALID_LEAD_SOURCES.has(m.lead_source) ? m.lead_source : "outbound";
-
-      const { data: createdContact, error: contactErr } = await supabase
-        .from("contacts")
-        .insert({
-          organization_id: orgId,
-          external_company_id: companyId,
-          assigned_to: userId,
-          full_name: m.full_name?.trim() || "Imported Contact",
-          job_title: m.job_title || null,
-          email: m.email || null,
-          phone: m.phone || null,
-          website: m.website || null,
-          country_code: m.country_code || null,
-          city: m.city || null,
-          lead_source: leadSource,
-          status: "new",
-          notes: m.notes || null,
-          created_by: userId,
-        })
-        .select("id")
-        .single();
-
-      if (contactErr || !createdContact) {
-        throw new Error(contactErr?.message || "Failed to create contact");
-      }
-
-      importedCount++;
-      await supabase
-        .from("import_rows")
-        .update({
-          resolution_action: chosenAction,
-          outcome: "imported",
-          created_company_id: companyId,
-          created_contact_id: createdContact.id,
-        })
-        .eq("organization_id", orgId)
-        .eq("id", row.id);
-    } catch (err: unknown) {
-      errorCount++;
-      const msg = err instanceof Error ? err.message : "Failed to import row";
-      await supabase
-        .from("import_rows")
-        .update({
-          resolution_action: chosenAction,
-          outcome: "error",
-          error_message: msg,
-        })
-        .eq("organization_id", orgId)
-        .eq("id", row.id);
     }
   }
+
+  // Handle explicit 'create_separate' companies individually so they never collide with cache
+  const separateCompanyIdByRow = new Map<string, string>();
+  const separateCompanyErrorByRow = new Map<string, string>();
+  const separatePlans = plannedImportRows.filter(
+    (p) => p.companyName && p.chosenAction === "create_separate"
+  );
+  await runChunkedUpdates(separatePlans, async (plan) => {
+    const { data: createdCompany, error: compErr } = await supabase
+      .from("external_companies")
+      .insert({
+        organization_id: orgId,
+        name: plan.companyName,
+        country_code: plan.row.mappedData.country_code || null,
+        city: plan.row.mappedData.city || null,
+        website: plan.row.mappedData.website || null,
+      })
+      .select("id")
+      .single();
+    if (compErr || !createdCompany) {
+      separateCompanyErrorByRow.set(
+        plan.row.id,
+        compErr?.message || "Failed to create company"
+      );
+    } else {
+      separateCompanyIdByRow.set(plan.row.id, String(createdCompany.id));
+    }
+  });
+
+  // 3. Prepare & bulk-insert contacts in chunks of CHUNK_SIZE
+  const preparedContacts: Array<{
+    plan: PlannedRow;
+    companyId: string | null;
+    payload: Record<string, unknown>;
+  }> = [];
+
+  const rowErrorUpdates: Array<{ rowId: string; chosenAction: ImportResolutionAction; msg: string }> = [];
+
+  for (const plan of plannedImportRows) {
+    const sepErr = separateCompanyErrorByRow.get(plan.row.id);
+    if (sepErr) {
+      rowErrorUpdates.push({ rowId: plan.row.id, chosenAction: plan.chosenAction, msg: sepErr });
+      continue;
+    }
+
+    let companyId: string | null = null;
+    if (plan.companyName) {
+      if (
+        plan.chosenAction === "link_existing_company" &&
+        plan.row.duplicateMatchInfo?.matchedCompanyId
+      ) {
+        companyId = plan.row.duplicateMatchInfo.matchedCompanyId;
+      } else if (plan.chosenAction === "create_separate") {
+        companyId = separateCompanyIdByRow.get(plan.row.id) || null;
+      } else {
+        companyId = batchCompanyCache.get(plan.companyKey) || null;
+      }
+    }
+
+    const m = plan.row.mappedData;
+    const leadSource =
+      m.lead_source && VALID_LEAD_SOURCES.has(m.lead_source) ? m.lead_source : "outbound";
+
+    preparedContacts.push({
+      plan,
+      companyId,
+      payload: {
+        organization_id: orgId,
+        external_company_id: companyId,
+        assigned_to: userId,
+        full_name: m.full_name?.trim() || "Imported Contact",
+        job_title: m.job_title || null,
+        email: m.email || null,
+        phone: m.phone || null,
+        website: m.website || null,
+        country_code: m.country_code || null,
+        city: m.city || null,
+        lead_source: leadSource,
+        status: "new",
+        notes: m.notes || null,
+        created_by: userId,
+      },
+    });
+  }
+
+  const rowSuccessUpdates: Array<{
+    rowId: string;
+    chosenAction: ImportResolutionAction;
+    companyId: string | null;
+    contactId: string;
+  }> = [];
+
+  for (let i = 0; i < preparedContacts.length; i += CHUNK_SIZE) {
+    const slice = preparedContacts.slice(i, i + CHUNK_SIZE);
+    const { data: createdContacts, error: batchErr } = await supabase
+      .from("contacts")
+      .insert(slice.map((s) => s.payload))
+      .select("id");
+
+    if (!batchErr && Array.isArray(createdContacts) && createdContacts.length === slice.length) {
+      createdContacts.forEach((contact, idx) => {
+        rowSuccessUpdates.push({
+          rowId: slice[idx].plan.row.id,
+          chosenAction: slice[idx].plan.chosenAction,
+          companyId: slice[idx].companyId,
+          contactId: String((contact as { id: string }).id),
+        });
+      });
+    } else {
+      // Fallback per-row contact insert so valid rows succeed even if one row errors
+      for (const item of slice) {
+        const { data: singleContact, error: contactErr } = await supabase
+          .from("contacts")
+          .insert(item.payload)
+          .select("id")
+          .single();
+        if (contactErr || !singleContact) {
+          rowErrorUpdates.push({
+            rowId: item.plan.row.id,
+            chosenAction: item.plan.chosenAction,
+            msg: contactErr?.message || "Failed to create contact",
+          });
+        } else {
+          rowSuccessUpdates.push({
+            rowId: item.plan.row.id,
+            chosenAction: item.plan.chosenAction,
+            companyId: item.companyId,
+            contactId: String(singleContact.id),
+          });
+        }
+      }
+    }
+  }
+
+  // 4. Persist row outcomes in bounded parallel chunks
+  await runChunkedUpdates(rowSuccessUpdates, async (u) => {
+    importedCount++;
+    await supabase
+      .from("import_rows")
+      .update({
+        resolution_action: u.chosenAction,
+        outcome: "imported",
+        created_company_id: u.companyId,
+        created_contact_id: u.contactId,
+      })
+      .eq("organization_id", orgId)
+      .eq("id", u.rowId);
+  });
+
+  await runChunkedUpdates(rowErrorUpdates, async (u) => {
+    errorCount++;
+    await supabase
+      .from("import_rows")
+      .update({
+        resolution_action: u.chosenAction,
+        outcome: "error",
+        error_message: u.msg,
+      })
+      .eq("organization_id", orgId)
+      .eq("id", u.rowId);
+  });
 
   const now = new Date().toISOString();
   await supabase

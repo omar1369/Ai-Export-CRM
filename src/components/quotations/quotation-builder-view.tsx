@@ -54,6 +54,7 @@ interface QuotationBuilderViewProps {
   approvedKnowledge: KnowledgeItemRecord[];
   currentUserRole: Role;
   currentUserPermissions: MemberPermissions;
+  minGrossMarginPct?: number | null;
 }
 
 interface EditableLine {
@@ -141,6 +142,7 @@ export function QuotationBuilderView({
   approvedKnowledge,
   currentUserRole,
   currentUserPermissions,
+  minGrossMarginPct = null,
 }: QuotationBuilderViewProps) {
   const router = useRouter();
   const { dict } = useLocale();
@@ -1522,6 +1524,16 @@ export function QuotationBuilderView({
                         </dd>
                       </div>
                     </dl>
+                    {minGrossMarginPct !== null &&
+                      computedActiveTotals.internalMargin.grossMarginPct !== null &&
+                      computedActiveTotals.internalMargin.grossMarginPct < minGrossMarginPct && (
+                        <div className="mt-3 flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] text-rose-900">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                          <span>
+                            Below minimum margin floor ({minGrossMarginPct}%). Admin override with reason is required to approve.
+                          </span>
+                        </div>
+                      )}
                   </div>
                 )}
               </div>

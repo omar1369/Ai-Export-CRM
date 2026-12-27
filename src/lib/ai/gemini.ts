@@ -9,6 +9,7 @@ import {
 } from "./schemas";
 
 const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+const DEFAULT_GEMINI_TIMEOUT_MS = 25000;
 
 let geminiClientInstance: GoogleGenAI | null = null;
 
@@ -19,6 +20,43 @@ function getGeminiApiKey(): string | undefined {
 
 export function getActiveAiModelIdentifier(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+}
+
+export function getFastAiModelIdentifier(): string {
+  return process.env.GEMINI_FAST_MODEL?.trim() || getActiveAiModelIdentifier();
+}
+
+export function getGeminiTimeoutMs(): number {
+  const parsed = Number(process.env.GEMINI_TIMEOUT_MS);
+  return Number.isFinite(parsed) && parsed >= 3000 ? parsed : DEFAULT_GEMINI_TIMEOUT_MS;
+}
+
+/**
+ * Enforces a hard server-side timeout around Gemini SDK promises so hanging sockets
+ * fail cleanly with a recoverable error while preserving user notes/images.
+ */
+export async function withGeminiTimeout<T>(
+  operation: () => Promise<T>,
+  timeoutMs = getGeminiTimeoutMs(),
+  contextLabel = "AI request"
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `${contextLabel} timed out after ${Math.round(timeoutMs / 1000)}s. Your original notes and image are safely preserved — please retry.`
+            )
+          );
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function getGeminiClient(): GoogleGenAI | null {
@@ -214,34 +252,39 @@ export async function extractBusinessCardFromImage(
     };
   }
 
-  const model = options?.model || getActiveAiModelIdentifier();
+  const model = options?.model || getFastAiModelIdentifier();
   const { data: base64Data, mimeType } = await resolveImageToBase64(imageUrl);
 
   const rawText = await runWithRetry(async () => {
-    const interaction = await client.interactions.create({
-      model,
-      system_instruction: CARD_EXTRACTION_SYSTEM_PROMPT,
-      store: false,
-      generation_config: {
-        temperature: 0.1,
-        thinking_level: "low",
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-      },
-      input: [
-        {
-          type: "text",
-          text: "Extract business card information from this card image. Follow the BusinessCardExtractionV1 JSON schema strictly and return null for unknown fields.",
-        },
-        {
-          type: "image",
-          data: base64Data,
-          mime_type: mimeType,
-        },
-      ],
-    });
+    const interaction = await withGeminiTimeout(
+      () =>
+        client.interactions.create({
+          model,
+          system_instruction: CARD_EXTRACTION_SYSTEM_PROMPT,
+          store: false,
+          generation_config: {
+            temperature: 0.1,
+            thinking_level: "low",
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+          },
+          input: [
+            {
+              type: "text",
+              text: "Extract business card information from this card image. Follow the BusinessCardExtractionV1 JSON schema strictly and return null for unknown fields.",
+            },
+            {
+              type: "image",
+              data: base64Data,
+              mime_type: mimeType,
+            },
+          ],
+        }),
+      getGeminiTimeoutMs(),
+      "Business card extraction"
+    );
     return interaction.output_text;
   });
 
@@ -292,7 +335,7 @@ export async function organizeMeetingNotes(
     };
   }
 
-  const model = options?.model || getActiveAiModelIdentifier();
+  const model = options?.model || getFastAiModelIdentifier();
 
   const promptContent = `
 <exhibition_context>
@@ -309,20 +352,25 @@ Organize the meeting notes into structured buyer requirements adhering strictly 
 `;
 
   const rawText = await runWithRetry(async () => {
-    const interaction = await client.interactions.create({
-      model,
-      system_instruction: MEETING_NOTE_ORGANIZATION_SYSTEM_PROMPT,
-      store: false,
-      generation_config: {
-        temperature: 0.1,
-        thinking_level: "low",
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-      },
-      input: promptContent,
-    });
+    const interaction = await withGeminiTimeout(
+      () =>
+        client.interactions.create({
+          model,
+          system_instruction: MEETING_NOTE_ORGANIZATION_SYSTEM_PROMPT,
+          store: false,
+          generation_config: {
+            temperature: 0.1,
+            thinking_level: "low",
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+          },
+          input: promptContent,
+        }),
+      getGeminiTimeoutMs(),
+      "Meeting note organization"
+    );
     return interaction.output_text;
   });
 
@@ -364,20 +412,25 @@ Output ONLY a valid JSON object adhering strictly to the EmailDraftV1 schema:
 }`;
 
   const rawText = await runWithRetry(async () => {
-    const interaction = await client.interactions.create({
-      model,
-      system_instruction: systemInstruction,
-      store: false,
-      generation_config: {
-        temperature: 0.2,
-        thinking_level: "low",
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-      },
-      input: prompt,
-    });
+    const interaction = await withGeminiTimeout(
+      () =>
+        client.interactions.create({
+          model,
+          system_instruction: systemInstruction,
+          store: false,
+          generation_config: {
+            temperature: 0.2,
+            thinking_level: "low",
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+          },
+          input: prompt,
+        }),
+      getGeminiTimeoutMs(),
+      "Email draft generation"
+    );
     return interaction.output_text;
   });
 

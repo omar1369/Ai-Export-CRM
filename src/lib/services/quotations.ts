@@ -1006,6 +1006,40 @@ export async function transitionQuotationStatus(
       );
     }
 
+    // Organization minimum gross margin floor check (server-side using full internal cost view
+    // so callers lacking cost visibility cannot bypass the floor).
+    let minMarginFloor: number | null = null;
+    try {
+      const settings = await getOrganizationSettings(orgId);
+      minMarginFloor = settings.minGrossMarginPct ?? null;
+    } catch {
+      minMarginFloor = null;
+    }
+
+    if (minMarginFloor !== null && minMarginFloor > 0) {
+      const internalQuote = await getQuotationById(orgId, quotationId, {
+        callerRole: "admin",
+      });
+      const belowFloorAlt = internalQuote.alternatives.find((alt) => {
+        const gm = alt.totals.internalMargin?.grossMarginPct;
+        return gm !== null && gm !== undefined && gm < minMarginFloor!;
+      });
+
+      if (belowFloorAlt) {
+        const observed = belowFloorAlt.totals.internalMargin?.grossMarginPct ?? 0;
+        if (callerRole !== "admin") {
+          throw new ForbiddenError(
+            `Gross margin (${observed}%) on "${belowFloorAlt.label}" is below the ${minMarginFloor}% minimum margin floor. Escalate to an Administrator.`
+          );
+        }
+        if (!input.change_notes?.trim()) {
+          throw new Error(
+            `Admin override required: "${belowFloorAlt.label}" has a ${observed}% gross margin (below the ${minMarginFloor}% floor). Provide an override reason in change_notes.`
+          );
+        }
+      }
+    }
+
     await supabase
       .from("quotations")
       .update({

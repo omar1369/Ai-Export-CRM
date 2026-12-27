@@ -139,11 +139,14 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => createMockSupabase()),
 }));
 
+import { getOrganizationSettings } from "@/lib/services/settings";
+
 vi.mock("@/lib/services/settings", () => ({
   getOrganizationSettings: vi.fn(async () => ({
     name: "Global Exporter",
     defaultCurrency: "USD",
     defaultIncoterm: "FOB",
+    minGrossMarginPct: null,
     sellerLegalName: "Global Exporter Ltd.",
     sellerTaxId: "TAX-123",
     sellerAddress: "Port District",
@@ -381,5 +384,117 @@ describe("M3 Quotations Service & Security Gates", () => {
     expect(v2.currentVersion).toBe(2);
     expect(v2.status).toBe("draft");
     expect(v2.versions.some((v) => v.versionNumber === 1 && v.isLocked)).toBe(true);
+  });
+
+  it("enforces organization minGrossMarginPct floor on CFR quote approval with Admin override reason", async () => {
+    vi.mocked(getOrganizationSettings).mockResolvedValueOnce({
+      organizationId: "org-1",
+      name: "Regina Simulation",
+      slug: "regina-simulation",
+      businessType: "Pasta",
+      defaultCurrency: "USD",
+      defaultTimezone: "Africa/Cairo",
+      defaultFollowupHours: 24,
+      defaultMaxDiscountPct: 12,
+      minGrossMarginPct: 12,
+      defaultIncoterm: "CFR",
+      sellerLegalName: "Regina Pasta",
+      sellerTaxId: null,
+      sellerAddress: null,
+      sellerBankDetails: null,
+      featureFlags: {},
+      updatedAt: new Date().toISOString(),
+    });
+
+    const quote = await createQuotation("org-1", "emp-1", "employee", undefined, {
+      deal_id: "deal-1",
+      incoterm: "CFR",
+    });
+
+    // Losing $10.50 CFR offer: $21,000 - $16,400 - $2,400 = $2,200 (10.48% < 12% floor)
+    await saveQuotationEdits("org-1", "admin-1", "admin", undefined, quote.id, {
+      currency_code: "USD",
+      incoterm: "CFR",
+      alternatives: [
+        {
+          label: "Option A — Match $10.50 CFR",
+          is_selected_by_buyer: false,
+          lines: [
+            {
+              product_name: "Spaghetti 400g",
+              quantity: 2000,
+              unit: "cartons",
+              unit_price: 10.5,
+              discount_pct: 0,
+              tax_pct: 0,
+              internal_unit_cost: 8.2,
+            },
+          ],
+          charges: [
+            {
+              charge_type: "freight",
+              label: "Sea Freight",
+              handling_status: "included",
+              is_required: true,
+              amount: 2400,
+            },
+          ],
+        },
+      ],
+    });
+
+    // Even a manager WITHOUT cost view cannot approve below 12% floor!
+    vi.mocked(getOrganizationSettings).mockResolvedValue({
+      organizationId: "org-1",
+      name: "Regina Simulation",
+      slug: "regina-simulation",
+      businessType: "Pasta",
+      defaultCurrency: "USD",
+      defaultTimezone: "Africa/Cairo",
+      defaultFollowupHours: 24,
+      defaultMaxDiscountPct: 12,
+      minGrossMarginPct: 12,
+      defaultIncoterm: "CFR",
+      sellerLegalName: "Regina Pasta",
+      sellerTaxId: null,
+      sellerAddress: null,
+      sellerBankDetails: null,
+      featureFlags: {},
+      updatedAt: new Date().toISOString(),
+    });
+
+    await expect(
+      transitionQuotationStatus(
+        "org-1",
+        "mgr-1",
+        "manager",
+        {
+          canConfirmPayments: false,
+          canViewInternalCosts: false,
+          canApproveQuotations: true,
+          maxDiscountPct: 25,
+        },
+        quote.id,
+        { action: "approve" }
+      )
+    ).rejects.toThrow(/10\.48%.*12%/);
+
+    // Admin without override reason is rejected
+    await expect(
+      transitionQuotationStatus("org-1", "admin-1", "admin", undefined, quote.id, {
+        action: "approve",
+      })
+    ).rejects.toThrow(/Admin override required/);
+
+    // Admin WITH explicit override reason succeeds
+    const overridden = await transitionQuotationStatus(
+      "org-1",
+      "admin-1",
+      "admin",
+      undefined,
+      quote.id,
+      { action: "approve", change_notes: "Strategic market entry exception approved by owner" }
+    );
+    expect(overridden.status).toBe("approved");
   });
 });

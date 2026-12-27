@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getQuotationById, listPriceLists } from "@/lib/services/quotations";
 import { listKnowledgeItems } from "@/lib/services/knowledge";
+import { getOrganizationSettings } from "@/lib/services/settings";
 import { QuotationBuilderView } from "@/components/quotations/quotation-builder-view";
 
 export default async function QuotationDetailPage({
@@ -27,9 +28,10 @@ export default async function QuotationDetailPage({
     notFound();
   }
 
-  const [priceLists, approvedKnowledge] = await Promise.all([
+  const [priceLists, approvedKnowledge, orgSettings] = await Promise.all([
     listPriceLists(orgId, authContext.role, authContext.permissions),
     listKnowledgeItems(orgId, { approvalStatus: "approved" }),
+    getOrganizationSettings(orgId).catch(() => null),
   ]);
 
   return (
@@ -39,6 +41,7 @@ export default async function QuotationDetailPage({
       approvedKnowledge={approvedKnowledge}
       currentUserRole={authContext.role}
       currentUserPermissions={authContext.permissions}
+      minGrossMarginPct={orgSettings?.minGrossMarginPct ?? null}
     />
   );
 }

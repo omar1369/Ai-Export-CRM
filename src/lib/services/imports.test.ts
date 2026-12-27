@@ -70,6 +70,7 @@ const createMockSupabase = () => ({
       return {
         select: vi.fn(() => ({
           single: vi.fn(() => Promise.resolve({ data: inserted[0], error: null })),
+          then: (resolve: (val: unknown) => void) => resolve({ data: inserted, error: null }),
         })),
         then: (resolve: (val: unknown) => void) => resolve({ data: inserted, error: null }),
       };
@@ -221,5 +222,37 @@ describe("Customer CSV Parser & Duplicate-Safe Import Engine (M1)", () => {
     expect(evaluated[0].resolutionAction).toBe("create_new");
     expect(evaluated[1].duplicateMatchInfo?.reason).toContain("earlier in this CSV");
     expect(evaluated[1].resolutionAction).toBe("skip");
+  });
+
+  it("bulk-commits 120 rows in chunked batches linking shared companies without data loss", async () => {
+    const rows = Array.from({ length: 120 }, (_, i) => ({
+      Name: `Buyer ${i + 1}`,
+      Company: `Shared Export Co ${Math.floor(i / 3) + 1}`,
+      Email: `bulk${i + 1}@regina-sim.example`,
+      Phone: `+96650000${String(1000 + i)}`,
+      Country: "SA",
+    }));
+
+    const staged = await stageAndValidateImportBatch(orgId, userId, {
+      file_name: "bulk-120.csv",
+      column_mapping: {
+        full_name: "Name",
+        company_name: "Company",
+        email: "Email",
+        phone: "Phone",
+        country_code: "Country",
+      },
+      rows,
+    });
+
+    const committed = await commitImportBatch(orgId, userId, "admin", staged.id, {});
+    expect(committed.status).toBe("completed");
+    expect(committed.importedCount).toBe(120);
+    expect(committed.skippedDuplicateCount).toBe(0);
+    expect(committed.errorCount).toBe(0);
+    // 1 existing company + 40 unique new companies (120 / 3)
+    expect(db.external_companies).toHaveLength(41);
+    // 1 existing contact + 120 new contacts
+    expect(db.contacts).toHaveLength(121);
   });
 });

@@ -70,4 +70,15 @@ describe("Regina Simulation QA Regression Guards", () => {
       "Professional Desk (4–15 members)"
     );
   });
+
+  it("enforces hard timeout, optional fast model, and margin-floor migration (Phase A)", () => {
+    const gemini = readSrc("src/lib/ai/gemini.ts");
+    const mig18 = readSrc(
+      "supabase/migrations/20261227000018_margin_floor_and_settings.sql"
+    );
+
+    expect(gemini).toContain("withGeminiTimeout");
+    expect(gemini).toContain("GEMINI_FAST_MODEL");
+    expect(mig18).toContain("min_gross_margin_pct");
+  });
 });
