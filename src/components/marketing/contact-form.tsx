@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { ContactFormData } from "@/lib/validation/contact";
 
 interface FormErrors {
@@ -176,7 +176,6 @@ export function ContactForm() {
       <CardContent>
         {globalError && (
           <Alert variant="danger" className="mb-6">
-            <AlertCircle className="h-4 w-4" />
             <AlertTitle>Submission Attention</AlertTitle>
             <AlertDescription>{globalError}</AlertDescription>
           </Alert>
@@ -308,7 +307,7 @@ export function ContactForm() {
                 disabled={isSubmitting}
               >
                 <option value="starter">Starter Pilot (1-3 reps)</option>
-                <option value="professional">Professional Desk (Up to 10 reps)</option>
+                <option value="professional">Professional Desk (4–15 members)</option>
                 <option value="enterprise">Enterprise Custom (Multi-org / custom limit)</option>
                 <option value="general_inquiry">General Architecture Question</option>
               </Select>

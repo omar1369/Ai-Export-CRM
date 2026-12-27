@@ -119,13 +119,15 @@ export function calculateAlternativeSummary(params: {
   }
 
   let separateChargesTotal = 0;
+  let includedChargesCost = 0;
   let unresolvedRequiredChargesCount = 0;
 
   for (const ch of params.charges) {
+    const chAmount = Math.max(0, Number(ch.amount) || 0);
     if (ch.handlingStatus === "separate") {
-      separateChargesTotal = roundCurrency(
-        separateChargesTotal + Math.max(0, Number(ch.amount) || 0)
-      );
+      separateChargesTotal = roundCurrency(separateChargesTotal + chAmount);
+    } else if (ch.handlingStatus === "included") {
+      includedChargesCost = roundCurrency(includedChargesCost + chAmount);
     }
     if (ch.isRequired && ch.handlingStatus === "awaiting_confirmation") {
       unresolvedRequiredChargesCount += 1;
@@ -136,14 +138,20 @@ export function calculateAlternativeSummary(params: {
 
   let internalMargin: InternalMarginSummary | null = null;
   if (params.includeInternalCosts) {
-    const grossProfit = roundCurrency(netMerchandiseTotal - totalInternalCost);
+    // Total revenue excluding taxes (merchandise + separately billed freight/charges)
+    const revenueExTax = roundCurrency(netMerchandiseTotal + separateChargesTotal);
+    // Direct cost includes product COGS + separately passed-through charges + charges absorbed inside unit price (e.g. CFR)
+    const totalDirectCost = roundCurrency(
+      totalInternalCost + separateChargesTotal + includedChargesCost
+    );
+    const grossProfit = roundCurrency(revenueExTax - totalDirectCost);
     const markupPct =
-      totalInternalCost > 0
-        ? roundCurrency((grossProfit / totalInternalCost) * 100)
+      totalDirectCost > 0
+        ? roundCurrency((grossProfit / totalDirectCost) * 100)
         : null;
     const grossMarginPct =
-      netMerchandiseTotal > 0
-        ? roundCurrency((grossProfit / netMerchandiseTotal) * 100)
+      revenueExTax > 0
+        ? roundCurrency((grossProfit / revenueExTax) * 100)
         : null;
 
     internalMargin = {

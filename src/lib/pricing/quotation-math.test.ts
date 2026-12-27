@@ -61,4 +61,54 @@ describe("Deterministic Quotation Pricing & Margin Engine (M3)", () => {
     expect(summary.internalMargin?.markupPct).toBe(25);
     expect(summary.internalMargin?.grossMarginPct).toBe(20);
   });
+
+  it("REG-P06-T01: computes CFR gross margin accurately with separate sea freight", () => {
+    // 2,000 cartons x $10.00 FOB = $20,000 + $2,400 separate freight = $22,400 CFR
+    // COGS = 2,000 x $8.20 = $16,400; Profit = $3,600; Gross margin = 3600 / 22400 = 16.07%
+    const summary = calculateAlternativeSummary({
+      lines: [
+        { quantity: 1000, unitPrice: 10, internalUnitCost: 8.2 },
+        { quantity: 1000, unitPrice: 10, internalUnitCost: 8.2 },
+      ],
+      charges: [{ handlingStatus: "separate", isRequired: true, amount: 2400 }],
+      includeInternalCosts: true,
+    });
+
+    expect(summary.grandTotal).toBe(22400);
+    expect(summary.internalMargin?.totalInternalCost).toBe(16400);
+    expect(summary.internalMargin?.grossProfit).toBe(3600);
+    expect(summary.internalMargin?.grossMarginPct).toBe(16.07);
+  });
+
+  it("REG-P07-T03: computes CFR gross margin accurately when freight is included in unit price", () => {
+    // Option A: 2,000 cartons x $10.50 CFR = $21,000; $2,400 freight included; COGS $16,400
+    // Profit = $21,000 - $16,400 - $2,400 = $2,200; Margin = 10.48% (below 12% floor)
+    const optA = calculateAlternativeSummary({
+      lines: [
+        { quantity: 1000, unitPrice: 10.5, internalUnitCost: 8.2 },
+        { quantity: 1000, unitPrice: 10.5, internalUnitCost: 8.2 },
+      ],
+      charges: [{ handlingStatus: "included", isRequired: true, amount: 2400 }],
+      includeInternalCosts: true,
+    });
+
+    expect(optA.grandTotal).toBe(21000);
+    expect(optA.internalMargin?.grossProfit).toBe(2200);
+    expect(optA.internalMargin?.grossMarginPct).toBe(10.48);
+
+    // Option B: 4,000 cartons x $10.80 CFR = $43,200; $4,800 freight included; COGS $32,800
+    // Profit = $43,200 - $32,800 - $4,800 = $5,600; Margin = 12.96% (above 12% floor)
+    const optB = calculateAlternativeSummary({
+      lines: [
+        { quantity: 2000, unitPrice: 10.8, internalUnitCost: 8.2 },
+        { quantity: 2000, unitPrice: 10.8, internalUnitCost: 8.2 },
+      ],
+      charges: [{ handlingStatus: "included", isRequired: true, amount: 4800 }],
+      includeInternalCosts: true,
+    });
+
+    expect(optB.grandTotal).toBe(43200);
+    expect(optB.internalMargin?.grossProfit).toBe(5600);
+    expect(optB.internalMargin?.grossMarginPct).toBe(12.96);
+  });
 });

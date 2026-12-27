@@ -187,7 +187,7 @@ async function recomputeOrderPaymentSummary(
     nextStatus = "partial";
   }
 
-  await supabase
+  const { error: orderUpdateError } = await supabase
     .from("orders")
     .update({
       payment_summary_status: nextStatus,
@@ -195,6 +195,12 @@ async function recomputeOrderPaymentSummary(
     })
     .eq("organization_id", orgId)
     .eq("id", orderId);
+
+  if (orderUpdateError) {
+    throw new Error(
+      `Failed to synchronize order payment summary status: ${orderUpdateError.message}`
+    );
+  }
 }
 
 export async function listPaymentLedger(

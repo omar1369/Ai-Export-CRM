@@ -1,0 +1,73 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+
+function readSrc(rel: string): string {
+  return fs.readFileSync(path.join(root, rel), "utf8");
+}
+
+describe("Regina Simulation QA Regression Guards", () => {
+  it("gates GET /api/payments and /app/payments behind canConfirmPayments", () => {
+    const apiRoute = readSrc("src/app/api/payments/route.ts");
+    const pageRoute = readSrc("src/app/app/payments/page.tsx");
+
+    expect(apiRoute).toContain("canConfirmPayments(authContext.role, authContext.permissions)");
+    expect(apiRoute).toContain("status: 403");
+    expect(pageRoute).toContain("canConfirmPayments(authContext.role, authContext.permissions)");
+    expect(pageRoute).toContain('redirect("/app")');
+  });
+
+  it("includes finance role in orders RLS UPDATE migration and surfaces update errors", () => {
+    const mig = readSrc(
+      "supabase/migrations/20261227000017_fix_finance_orders_update_rls.sql"
+    );
+    const paymentsSvc = readSrc("src/lib/services/payments.ts");
+
+    expect(mig).toContain("ARRAY['admin', 'manager', 'finance']");
+    expect(paymentsSvc).toContain("orderUpdateError");
+    expect(paymentsSvc).toContain("Failed to synchronize order payment summary status");
+  });
+
+  it("uses low thinking_level and store: false on Gemini structured extraction calls", () => {
+    const gemini = readSrc("src/lib/ai/gemini.ts");
+    const matches = gemini.match(/thinking_level:\s*"low"/g) || [];
+    const storeFalse = gemini.match(/store:\s*false/g) || [];
+
+    expect(matches.length).toBeGreaterThanOrEqual(3);
+    expect(storeFalse.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("aligns MEETING_NOTE_ORGANIZATION_SYSTEM_PROMPT evidence_citations keys with Zod schema", () => {
+    const gemini = readSrc("src/lib/ai/gemini.ts");
+    const schemas = readSrc("src/lib/ai/schemas.ts");
+
+    expect(gemini).toContain('"claim": string');
+    expect(gemini).toContain('"source_snippet": string');
+    expect(schemas).toContain("claim: z.string()");
+    expect(schemas).toContain("source_snippet:");
+    expect(gemini).not.toContain('"source_quote": string');
+  });
+
+  it("does not silently swallow business card storage upload errors", () => {
+    const capture = readSrc("src/lib/services/capture.ts");
+    expect(capture).toContain("Failed to upload business card image to storage");
+    expect(capture).toContain("Promise.all([cardPromise, meetingPromise])");
+  });
+
+  it("avoids duplicate AlertCircle child icon inside Alert danger banner on contact & auth forms", () => {
+    for (const file of [
+      "src/components/marketing/contact-form.tsx",
+      "src/components/auth/accept-invite-action.tsx",
+      "src/components/auth/forgot-password-form.tsx",
+      "src/components/auth/reset-password-form.tsx",
+    ]) {
+      const content = readSrc(file);
+      expect(content).not.toContain("<AlertCircle");
+    }
+    expect(readSrc("src/components/marketing/contact-form.tsx")).toContain(
+      "Professional Desk (4–15 members)"
+    );
+  });
+});

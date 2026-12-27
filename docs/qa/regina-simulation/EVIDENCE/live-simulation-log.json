@@ -1,0 +1,492 @@
+{
+  "state": {
+    "startedAt": "2026-12-27T15:06:31.983Z",
+    "reginaOrgId": "1e995f52-0e55-4cd8-bb95-39460260ad7e",
+    "rivalOrgId": "e77437ee-5ac1-452d-820a-51717d700446",
+    "users": {
+      "manager": "3de03518-652c-44cf-a611-fafac875a326",
+      "rep1": "64a396ce-6f8f-456d-9a38-21e92d9e86f9",
+      "rep2": "110cf267-ec50-4db6-870d-f550ae8b9050",
+      "rep3": "cc6c5eed-8b6a-430c-9e30-e4d6f7d6f5ca",
+      "rep4": "1132a32e-bcee-4ca0-8792-f2b2b4f30be0",
+      "rep5": "f3a8a329-46e3-4a06-bf10-fbeca9ddc3f9",
+      "rep6": "53858b4a-bb62-4028-8fb2-d926f3a0619d",
+      "logistics": "116655c2-15dc-4fd6-ab82-424f96f3343e",
+      "finance": "8b278fa7-82af-4d33-8b36-af297dcb437e"
+    },
+    "ids": {
+      "alNoorCompanyId": "68e39646-5804-4e2c-84fb-1fb69f11ce68",
+      "tariqContactId": "21506ef5-6187-4521-bb2e-45ce6e29895c",
+      "dealId": "4793db3c-f6e4-4fb5-8407-b91b04296361",
+      "quoteId": "46e69d20-8a4e-40d4-b052-f3c54135738b",
+      "orderId": "8fe69cf8-d947-436f-9daa-2e89b1f8d6c1",
+      "shipmentId": "01fe9feb-5aa0-4d3a-a924-6f1f7b1f6e59"
+    }
+  },
+  "results": [
+    {
+      "id": "REG-AUTH-T01",
+      "phase": "Cross-Cutting",
+      "feature": "Admin login via /api/auth/login",
+      "status": "PASS",
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REG-P01-T01",
+      "phase": "Phase 1",
+      "feature": "Create & switch into Regina Simulation org",
+      "status": "PASS",
+      "details": {
+        "status": 200,
+        "orgId": "1e995f52-0e55-4cd8-bb95-39460260ad7e"
+      }
+    },
+    {
+      "id": "REG-P02-T01",
+      "phase": "Phase 2",
+      "feature": "Create team invitation via /api/team/invitations",
+      "status": "PASS",
+      "details": {
+        "status": 201,
+        "hasToken": false,
+        "keys": [
+          "data"
+        ]
+      }
+    },
+    {
+      "id": "REG-P02-T02",
+      "phase": "Phase 2",
+      "feature": "List team members (10 fictional accounts)",
+      "status": "PASS",
+      "details": {
+        "status": 200,
+        "count": 10
+      }
+    },
+    {
+      "id": "REG-P02-T03",
+      "phase": "Phase 2",
+      "feature": "Update organization settings (Damietta, USD, CFR, 12% rule)",
+      "status": "PASS",
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REG-P02-T04",
+      "phase": "Phase 2",
+      "feature": "Create Products & Certificates in Knowledge Library",
+      "status": "PASS",
+      "details": {
+        "spag": 201,
+        "penne": 201,
+        "halal": 201,
+        "internal": 201
+      }
+    },
+    {
+      "id": "REG-P02-T05",
+      "phase": "Phase 2",
+      "feature": "Create Price List & Items ($10.00 FOB, $8.20 internal cost)",
+      "status": "PASS",
+      "details": {
+        "pl": 201,
+        "spagItem": 201,
+        "penneItem": 201
+      }
+    },
+    {
+      "id": "REG-SEC-T01",
+      "phase": "Cross-Cutting",
+      "feature": "Internal cost hidden from employee on GET /api/price-lists",
+      "status": "PASS",
+      "details": {
+        "status": 200,
+        "itemCount": 2,
+        "leakedCost": false
+      }
+    },
+    {
+      "id": "REG-P02-T06",
+      "phase": "Phase 2",
+      "feature": "CSV Import 120 fictional buyers across 14 countries",
+      "status": "PASS",
+      "details": {
+        "stageStatus": 201,
+        "commitStatus": 200,
+        "total": 120,
+        "imported": 120,
+        "skippedDup": 0,
+        "errors": 0
+      }
+    },
+    {
+      "id": "REG-P02-T07",
+      "phase": "Phase 2",
+      "feature": "CSV Import edge cases (duplicates, missing fields, bad email/country)",
+      "status": "PARTIAL",
+      "details": {
+        "total": 7,
+        "imported": 2,
+        "skippedDup": 2,
+        "errors": 3,
+        "rowOutcomes": [
+          {
+            "row": 1,
+            "outcome": "skipped_duplicate",
+            "errs": [],
+            "dup": "Matches existing contact by email (tariq@alnoor-sim.example)"
+          },
+          {
+            "row": 2,
+            "outcome": "skipped_duplicate",
+            "errs": [],
+            "dup": "Matches existing contact by email (tariq@alnoor-sim.example)"
+          },
+          {
+            "row": 3,
+            "outcome": "error",
+            "errs": [
+              "Contact Full Name is required."
+            ]
+          },
+          {
+            "row": 4,
+            "outcome": "error",
+            "errs": [
+              "Invalid email format: \"not-an-email\""
+            ]
+          },
+          {
+            "row": 5,
+            "outcome": "imported",
+            "errs": []
+          },
+          {
+            "row": 6,
+            "outcome": "error",
+            "errs": [
+              "Country code must be 2 ISO letters (got \"ZZZ\")."
+            ]
+          },
+          {
+            "row": 7,
+            "outcome": "imported",
+            "errs": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "REG-P03-T01",
+      "phase": "Phase 3",
+      "feature": "Find Buyers without live Trade Data API provider",
+      "status": "FAIL",
+      "details": {
+        "status": 200,
+        "payloadKeys": [
+          "searchResult",
+          "insertedCount",
+          "overview"
+        ],
+        "result": {
+          "searchResult": {
+            "providerName": "unconfigured",
+            "providerConfigured": false,
+            "isSandboxMode": false,
+            "statusMessage": "No live Trade Data API credentials are configured (TRADE_DATA_API_URL / TRADE_DATA_API_KEY). Zero external calls were billed. Enable Sandbox Schema Preview or add a verified trade manifest buyer manually.",
+            "unitsConsumed": 0,
+            "candidates": []
+          },
+          "insertedCount": 0,
+          "overview": {
+            "providerStatus": {
+              "providerName": "unconfigured",
+              "configured": false,
+              "missingEnvVars": [
+                "TRADE_DATA_API_URL",
+                "TRADE_DATA_API_KEY"
+              ],
+              "docsNote": "Connect an authorized B2B customs or trade intelligence provider (e.g. ImportYeti, Panjiva, or UN Comtrade) in your workspace admin setup."
+            },
+            "discoveredBuyers": [],
+            "quotaLedger": [],
+            "quotaSummary": {
+              "totalQueries": 0,
+              "totalUnitsUsed": 0,
+              "monthUnitsUsed": 0,
+              "sandboxQueriesCount": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "REG-P04-T01",
+      "phase": "Phase 4",
+      "feature": "English Card OCR",
+      "status": "FAIL",
+      "details": {
+        "uploadStatus": 200,
+        "extractStatus": 0,
+        "extractErr": "Client timeout after 60000ms"
+      }
+    },
+    {
+      "id": "REG-P04-T02",
+      "phase": "Phase 4",
+      "feature": "Arabic Card OCR",
+      "status": "FAIL",
+      "details": {
+        "uploadStatus": 200,
+        "extractStatus": 0,
+        "extractErr": "Client timeout after 60000ms"
+      }
+    },
+    {
+      "id": "REG-P04-T03",
+      "phase": "Phase 4",
+      "feature": "Business card images persisted in private Supabase Storage",
+      "status": "PASS",
+      "details": {
+        "dbRecords": 2,
+        "storageObjectsFound": 2
+      }
+    },
+    {
+      "id": "REG-SEC-T02",
+      "phase": "Cross-Cutting",
+      "feature": "Option B RBAC: rep2 can read but CANNOT edit rep1's contact",
+      "status": "PASS",
+      "details": {
+        "rep2Read": 200,
+        "rep2Edit": 403,
+        "rep1Edit": 200,
+        "rep2Err": "Permission Denied (Option B): Employees can edit only contacts assigned to them."
+      }
+    },
+    {
+      "id": "REG-P05-T01",
+      "phase": "Phase 5",
+      "feature": "Create Deal for Al Noor Foods",
+      "status": "PASS",
+      "details": {
+        "status": 201,
+        "dealId": "4793db3c-f6e4-4fb5-8407-b91b04296361"
+      }
+    },
+    {
+      "id": "REG-P05-T02",
+      "phase": "Phase 5",
+      "feature": "Save Al Noor Foods Buyer Brief (multi-line specs, Jeddah, $10.50 target)",
+      "status": "PASS",
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REG-P06-T01",
+      "phase": "Phase 6",
+      "feature": "Quote 1×40ft CFR Jeddah totals & gross margin check",
+      "status": "PARTIAL",
+      "details": {
+        "grandTotal": 22400,
+        "netMerchandise": 20000,
+        "freight": 2400,
+        "internalCost": 16400,
+        "grossProfit": 3600,
+        "appGrossMarginPct": 18,
+        "pdfExpectedGrossMarginPct": 16.07
+      }
+    },
+    {
+      "id": "REG-P07-T01",
+      "phase": "Phase 7",
+      "feature": "Block AI cover email draft on UNAPPROVED quote",
+      "status": "PASS",
+      "details": {
+        "status": 400,
+        "error": "Quotation must be approved before drafting a cover email. Submit and approve this quotation first."
+      }
+    },
+    {
+      "id": "REG-P06-T02",
+      "phase": "Phase 6",
+      "feature": "Block Customer PDF download on UNAPPROVED quote",
+      "status": "FAIL",
+      "details": {
+        "status": 422,
+        "error": "Customer PDF is available only after this quotation is approved."
+      }
+    },
+    {
+      "id": "REG-SEC-T03",
+      "phase": "Cross-Cutting",
+      "feature": "Employee cannot approve quotation (RBAC)",
+      "status": "PASS",
+      "details": {
+        "status": 403,
+        "error": "You can only transition quotations you own."
+      }
+    },
+    {
+      "id": "REG-P06-T03",
+      "phase": "Phase 6",
+      "feature": "Customer PDF generated, zero cost leak, Arabic text check",
+      "status": "PARTIAL",
+      "details": {
+        "approveStatus": 200,
+        "pdfStatus": 200,
+        "pdfBytes": 2287,
+        "hasArabicInPdf": false,
+        "leaksInternalCost": false,
+        "note": "Arabic stripped by sanitizePdfText non-ASCII filter!"
+      }
+    },
+    {
+      "id": "REG-P07-T02",
+      "phase": "Phase 7",
+      "feature": "Generate cover email & WhatsApp draft on APPROVED quote",
+      "status": "FAIL",
+      "details": {
+        "status": 0,
+        "err": "Client timeout after 45000ms"
+      }
+    },
+    {
+      "id": "REG-P07-T03",
+      "phase": "Phase 7",
+      "feature": "Counter-offer v2 spawned (draft reset!) & freight-included margin check",
+      "status": "PARTIAL",
+      "details": {
+        "version": 2,
+        "statusAfterEdit": "draft",
+        "optAGrandTotal": 21000,
+        "optAAppMarginPct": 21.9,
+        "optAPdfExpectedMarginPct": 10.48,
+        "optBGrandTotal": 43200,
+        "optBAppMarginPct": 24.07,
+        "optBPdfExpectedMarginPct": 12.96
+      }
+    },
+    {
+      "id": "REG-P07-T04",
+      "phase": "Phase 7",
+      "feature": "Approve v2, mark sent & record buyer PO acceptance",
+      "status": "PASS",
+      "details": {
+        "status": 200,
+        "quoteStatus": "accepted"
+      }
+    },
+    {
+      "id": "REG-P08-T01",
+      "phase": "Phase 8",
+      "feature": "Convert accepted quote to Order ($43,200, 4,000 cartons)",
+      "status": "PASS",
+      "details": {
+        "status": 201,
+        "orderId": "8fe69cf8-d947-436f-9daa-2e89b1f8d6c1",
+        "orderNumber": "ORD-202612-U9W8",
+        "totalAmount": 43200
+      }
+    },
+    {
+      "id": "REG-P08-T02",
+      "phase": "Phase 8",
+      "feature": "Proforma Invoice PDF generation endpoint",
+      "status": "NOT IMPLEMENTED",
+      "details": {
+        "status": 404
+      }
+    },
+    {
+      "id": "REG-P09-T01",
+      "phase": "Phase 9",
+      "feature": "Create Sea Shipment (Damietta → Jeddah, 2×40ft, 4,000 cartons)",
+      "status": "PASS",
+      "details": {
+        "status": 201,
+        "shipmentId": "01fe9feb-5aa0-4d3a-a924-6f1f7b1f6e59",
+        "milestones": 6
+      }
+    },
+    {
+      "id": "REG-P09-T02",
+      "phase": "Phase 9",
+      "feature": "Update shipment milestone (original_planned_date preserved)",
+      "status": "PASS",
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "id": "REG-P10-T01",
+      "phase": "Phase 10",
+      "feature": "Create Payment Schedule ($12,960 deposit + $30,240 balance = $43,200)",
+      "status": "FAIL",
+      "details": {
+        "status": 400,
+        "err": "Invalid option: expected one of \"order_confirmation\"|\"before_production\"|\"before_dispatch\"|\"against_bl\"|\"delivery\"|\"custom_date\""
+      }
+    },
+    {
+      "id": "REG-P10-T02",
+      "phase": "Phase 10",
+      "feature": "Non-admin/non-finance access to GET /api/payments & /app/payments",
+      "status": "FAIL",
+      "details": {
+        "repApiStatus": 200,
+        "repApiReturnedRows": 0,
+        "mgrApiStatus": 200,
+        "repPageStatus": 200,
+        "repPageLocation": null
+      }
+    },
+    {
+      "id": "REG-P10-T03",
+      "phase": "Phase 10",
+      "feature": "Payment confirmation strictly Finance/Admin only & $43,200 paid",
+      "status": "FAIL",
+      "details": {}
+    },
+    {
+      "id": "REG-SEC-T04",
+      "phase": "Cross-Cutting",
+      "feature": "Cross-tenant isolation: Rival QA Org blocked from ALL Regina records",
+      "status": "PASS",
+      "details": {
+        "contact": 404,
+        "deal": 404,
+        "quote": 404,
+        "order": 404,
+        "paymentRowsLeaked": 0,
+        "switchOrg": 403
+      }
+    },
+    {
+      "id": "REG-SEC-T05",
+      "phase": "Cross-Cutting",
+      "feature": "Buyer Portal exposes safe view with ZERO internal cost or payment leaks",
+      "status": "FAIL",
+      "details": {
+        "status": 200,
+        "leaksCost": true
+      }
+    },
+    {
+      "id": "REG-P12-T01",
+      "phase": "Phase 12",
+      "feature": "Reports page RBAC (manager allowed, employee redirected)",
+      "status": "FAIL",
+      "details": {
+        "empStatus": 200,
+        "empLoc": null,
+        "mgrStatus": 200
+      }
+    }
+  ]
+}

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { AlertCircle, CheckCircle2, ArrowRight, Loader2, Key } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2, Key } from "lucide-react";
 
 export function ResetPasswordForm() {
   const [password, setPassword] = React.useState("");
@@ -114,7 +114,6 @@ export function ResetPasswordForm() {
       <CardContent>
         {errorMessage && (
           <Alert variant="danger" className="mb-5">
-            <AlertCircle className="h-4 w-4" />
             <AlertTitle>Password Update Attention</AlertTitle>
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>

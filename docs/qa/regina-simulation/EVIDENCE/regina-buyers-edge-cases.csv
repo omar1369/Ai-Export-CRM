@@ -1,0 +1,8 @@
+company_name,country_code,city,contact_name,job_title,email,phone,website,lead_source,notes
+Al Noor Foods,SA,Jeddah,Tariq Al-Mansoor,Procurement Manager,tariq@alnoor-sim.example,+966 50 000 1001,https://alnoor-sim.example,exhibition,[SIM] Duplicate email test
+Al Noor Foods Duplicate Case,SA,Jeddah,Tariq M.,Buyer,TARIQ@ALNOOR-SIM.EXAMPLE,+966 50 000 9999,,referral,[SIM] Case-insensitive duplicate email test
+,AE,Dubai,,Buyer,noname@regina-sim.example,+971 50 000 8888,,other,[SIM] Missing company and contact name
+Bad Email Trading Co,GH,Accra,Kwame Test,Manager,not-an-email,+233 24 000 7777,,exhibition,[SIM] Invalid email format
+No Email Importers Ltd,DE,Hamburg,Hans Example,Director,,+49 170 000 6666,,direct,[SIM] Missing email
+Bad Country Co,ZZZ,Nowhere,Test User,Buyer,badcountry@regina-sim.example,+000 000 5555,,other,[SIM] Invalid 3-char country code
+Valid Edge Buyer Co,KE,Mombasa,Amina Edge,Head of Imports,amina.edge@regina-sim.example,+254 71 000 4444,https://edge-sim.example,referral,[SIM] Valid row in edge-case CSV

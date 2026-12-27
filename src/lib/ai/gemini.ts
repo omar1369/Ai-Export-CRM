@@ -102,8 +102,8 @@ CRITICAL RULES & ANTI-HALLUCINATION:
     "priority": "low" | "medium" | "high" | "urgent"
   }],
   "evidence_citations": [{
-    "field": string,
-    "source_quote": string
+    "claim": string,
+    "source_snippet": string
   }]
 }
 `;
@@ -171,7 +171,8 @@ async function runWithRetry<T>(operation: () => Promise<T>, maxAttempts = 2): Pr
     } catch (err: unknown) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      const isTransient = /429|500|502|503|504|timeout|abort|unavailable/i.test(msg);
+      const isDailyQuotaExhausted = /requests per day|free tier|quota exceeded/i.test(msg);
+      const isTransient = !isDailyQuotaExhausted && /429|500|502|503|504|timeout|abort|unavailable/i.test(msg);
       if (!isTransient || attempt === maxAttempts) {
         throw err;
       }
@@ -223,6 +224,7 @@ export async function extractBusinessCardFromImage(
       store: false,
       generation_config: {
         temperature: 0.1,
+        thinking_level: "low",
       },
       response_format: {
         type: "text",
@@ -313,6 +315,7 @@ Organize the meeting notes into structured buyer requirements adhering strictly 
       store: false,
       generation_config: {
         temperature: 0.1,
+        thinking_level: "low",
       },
       response_format: {
         type: "text",
@@ -367,6 +370,7 @@ Output ONLY a valid JSON object adhering strictly to the EmailDraftV1 schema:
       store: false,
       generation_config: {
         temperature: 0.2,
+        thinking_level: "low",
       },
       response_format: {
         type: "text",

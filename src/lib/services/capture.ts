@@ -95,8 +95,7 @@ export async function uploadCardImage(
     });
 
   if (uploadError) {
-    // Graceful fallback for local development or unprovisioned storage bucket
-    // In production this persists to Supabase storage.
+    throw new Error(`Failed to upload business card image to storage: ${uploadError.message}`);
   }
 
   // Record attachment in database
@@ -224,8 +223,9 @@ export async function runCaptureExtraction(
   let meetingOrganization: MeetingOrganizationV1 | null = null;
 
   try {
-    // 1. Business Card Extraction (if attachment provided)
-    if (params.attachmentId) {
+    // Run business card OCR and meeting note organization concurrently to meet the 60s capture target
+    const cardPromise = (async (): Promise<BusinessCardExtractionV1 | null> => {
+      if (!params.attachmentId) return null;
       const { data: attachment } = await supabase
         .from("attachments")
         .select("storage_path")
@@ -233,25 +233,22 @@ export async function runCaptureExtraction(
         .eq("organization_id", organizationId)
         .single();
 
-      if (attachment?.storage_path) {
-        const { data: signedData } = await supabase.storage
-          .from("business-cards")
-          .createSignedUrl(attachment.storage_path, 3600);
+      if (!attachment?.storage_path) return null;
+      const { data: signedData } = await supabase.storage
+        .from("business-cards")
+        .createSignedUrl(attachment.storage_path, 3600);
 
-        const cardImageUrl = signedData?.signedUrl || "";
-        if (cardImageUrl) {
-          cardExtraction = await extractBusinessCardFromImage(cardImageUrl);
-        }
-      }
-    }
+      const cardImageUrl = signedData?.signedUrl || "";
+      if (!cardImageUrl) return null;
+      return extractBusinessCardFromImage(cardImageUrl);
+    })();
 
-    // 2. Meeting Note Organization (if notes provided)
-    if (params.originalNotes && params.originalNotes.trim().length > 0) {
-      meetingOrganization = await organizeMeetingNotes(
-        params.originalNotes,
-        params.exhibitionContext
-      );
-    }
+    const meetingPromise =
+      params.originalNotes && params.originalNotes.trim().length > 0
+        ? organizeMeetingNotes(params.originalNotes, params.exhibitionContext)
+        : Promise.resolve(null);
+
+    [cardExtraction, meetingOrganization] = await Promise.all([cardPromise, meetingPromise]);
 
     const proposedOutput: CaptureLeadProposalV1 = {
       schema_version: "1.0.0",

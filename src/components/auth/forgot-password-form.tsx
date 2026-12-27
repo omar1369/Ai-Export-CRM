@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Card, CardHeader, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { AlertCircle, CheckCircle2, ArrowLeft, Loader2, KeyRound } from "lucide-react";
+import { CheckCircle2, ArrowLeft, Loader2, KeyRound } from "lucide-react";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = React.useState("");
@@ -97,7 +97,6 @@ export function ForgotPasswordForm() {
       <CardContent>
         {errorMessage && (
           <Alert variant="danger" className="mb-5">
-            <AlertCircle className="h-4 w-4" />
             <AlertTitle>Reset Request Attention</AlertTitle>
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>

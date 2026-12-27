@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthContext, ForbiddenError } from "@/lib/auth/authorization";
+import { getAuthContext, ForbiddenError, canConfirmPayments } from "@/lib/auth/authorization";
 import {
   createOrderPaymentSchedule,
   listPaymentLedger,
@@ -13,6 +13,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         { error: "Unauthorized. An active organization workspace is required." },
         { status: 401 }
+      );
+    }
+
+    if (!canConfirmPayments(authContext.role, authContext.permissions)) {
+      return NextResponse.json(
+        { error: "Forbidden. Only Finance or authorized Administrators can access the payment ledger." },
+        { status: 403 }
       );
     }
 

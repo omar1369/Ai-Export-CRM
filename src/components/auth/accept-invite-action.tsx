@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
+import { CheckCircle2, ArrowRight, Loader2 } from "lucide-react";
 
 interface AcceptInviteActionProps {
   token: string;
@@ -98,7 +98,6 @@ export function AcceptInviteAction({
     <div className="space-y-4 pt-2">
       {errorMessage && (
         <Alert variant="danger">
-          <AlertCircle className="h-4 w-4" />
           <AlertTitle>Acceptance Attention</AlertTitle>
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
