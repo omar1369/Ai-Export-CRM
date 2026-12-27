@@ -138,7 +138,7 @@ export default function ContactPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-primary font-bold">•</span>
-                    Dedicated Supabase instance isolation for enterprise compliance
+                    Dedicated single-tenant environment isolation for enterprise compliance
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="text-primary font-bold">•</span>

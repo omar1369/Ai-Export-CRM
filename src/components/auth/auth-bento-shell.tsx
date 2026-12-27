@@ -131,7 +131,7 @@ export function AuthBentoShell({
             <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2">
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/5 px-3 py-1 text-[11px] text-white/85">
                 <Lock className="h-3 w-3 text-[#7CE5DE]" />
-                PostgreSQL RLS Isolated
+                Private Workspace Isolated
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-pill border border-white/15 bg-white/5 px-3 py-1 text-[11px] text-white/85">
                 <Globe2 className="h-3 w-3 text-[#7CE5DE]" />

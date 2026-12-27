@@ -8,6 +8,7 @@ import {
   Clock,
   Globe2,
   Package,
+  Download,
 } from "lucide-react";
 import {
   CurrencyBucket,
@@ -76,7 +77,7 @@ export function ReportsView({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {RANGE_OPTIONS.map((opt) => {
             const active = reports.range === opt.key;
             return (
@@ -94,6 +95,13 @@ export function ReportsView({
               </Link>
             );
           })}
+          <a
+            href={`/api/reports/export?range=${reports.range}`}
+            className="inline-flex items-center gap-1 rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-primary hover:bg-surface-muted"
+          >
+            <Download className="h-3.5 w-3.5 text-primary" />
+            Export CSV
+          </a>
         </div>
       </div>
 

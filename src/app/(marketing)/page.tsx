@@ -122,7 +122,7 @@ export default function HomePage() {
                 <span>Dex AI Workspace · Sample Preview</span>
               </div>
               <Badge variant="outline" className="text-[10px] hidden sm:inline-flex">
-                Multi-Tenant RLS
+                Isolated Workspace
               </Badge>
             </div>
 
@@ -352,7 +352,7 @@ export default function HomePage() {
                 Buyer Portal &amp; Full Arabic RTL
               </CardTitle>
               <CardDescription className="text-xs leading-relaxed">
-                Share private buyer links (<code>/portal/[token]</code>) showing only approved quotes, artworks, samples, and milestones, with one-click EN / العربية RTL switching.
+                Share private buyer links showing only approved quotes, artworks, samples, and milestones, with one-click EN / العربية RTL switching.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
@@ -426,11 +426,11 @@ export default function HomePage() {
                 <Database className="h-4.5 w-4.5" />
               </div>
               <h3 className="text-sm font-bold text-text-primary">
-                PostgreSQL RLS Tenant Isolation
+                Private Tenant Isolation
               </h3>
             </div>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Every query runs inside authenticated organization policies with composite tenant foreign keys, private signed storage URLs, and ephemeral AI processing (<code>store: false</code>).
+              Every query runs inside authenticated organization boundaries with private signed file URLs and zero AI data retention for customer records.
             </p>
           </div>
         </div>

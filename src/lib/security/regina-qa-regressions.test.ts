@@ -132,4 +132,16 @@ describe("Regina Simulation QA Regression Guards", () => {
     const reportsPage = readSrc("src/app/app/reports/page.tsx");
     expect(reportsPage).toContain('authContext.role === "logistics"');
   });
+
+  it("fixes invalid Tailwind v3 inset-inline classes and gates report CSV export (Phase E)", () => {
+    const pricingPage = readSrc("src/app/(marketing)/pricing/page.tsx");
+    const homePage = readSrc("src/app/(marketing)/page.tsx");
+    const exportRoute = readSrc("src/app/api/reports/export/route.ts");
+
+    expect(pricingPage).not.toContain("inset-inline-");
+    expect(pricingPage).toContain("end-6");
+    expect(homePage).not.toContain("store: false");
+    expect(exportRoute).toContain('authContext.role === "employee" || authContext.role === "logistics"');
+    expect(exportRoute).toContain("status: 403");
+  });
 });

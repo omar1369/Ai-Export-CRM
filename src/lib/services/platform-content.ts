@@ -57,7 +57,7 @@ export const DEFAULT_PRICING_CONTENT: PricingContent = {
       features: [
         "Mobile-first business card capture",
         "AI meeting-note organization & buyer specs",
-        "Option B contact visibility model",
+        "Team read access with owner-only contact edits",
         "7-stage export sales pipeline",
         "Grounded follow-up email drafting",
       ],
@@ -88,7 +88,7 @@ export const DEFAULT_PRICING_CONTENT: PricingContent = {
       name: "Enterprise",
       description:
         "For large multi-division food and manufacturing conglomerates requiring dedicated infrastructure and governance.",
-      priceLabel: "Custom Pricing",
+      priceLabel: "Custom Quote",
       subLabel: "Unlimited seats & multi-workspace",
       features: [
         "Multiple organization workspaces",
@@ -117,7 +117,7 @@ export const DEFAULT_PRIVACY_CONTENT: LegalContent = {
       heading: "1. Multi-Tenant Architectural Isolation",
       paragraphs: [
         "Dex AI is engineered from the database layer upwards as a strict multi-tenant platform. Every trade contact, meeting note, attachment, and pipeline stage is scoped to your organization's unique tenant identifier.",
-        "We enforce PostgreSQL Row-Level Security (RLS) and composite foreign keys on tenant tables so rival organizations cannot access or mutate your trade secrets or buyer relationships.",
+        "We enforce strict database-level tenant isolation on organization tables so rival organizations cannot access or modify your trade secrets or buyer relationships.",
       ],
     },
     {
@@ -131,7 +131,7 @@ export const DEFAULT_PRIVACY_CONTENT: LegalContent = {
     {
       heading: "3. Stateless AI Processing & Zero Foundation-Model Training",
       paragraphs: [
-        "Your business cards, meeting notes, and commercial details are never used to train foundation models. AI extraction and email drafting operate strictly server-side with ephemeral state (store: false) and mandatory human review prior to committing records.",
+        "Your business cards, meeting notes, and commercial details are never used to train foundation models. AI extraction and email drafting operate strictly server-side with zero persistent AI retention and mandatory human review before saving records.",
       ],
     },
   ],

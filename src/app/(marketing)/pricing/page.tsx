@@ -53,7 +53,7 @@ export default async function PricingPage() {
               }
             >
               {tier.highlighted && (
-                <div className="absolute -top-3 inset-inline-end-6">
+                <div className="absolute -top-3 end-6">
                   <Badge variant="default" className="text-[10px] px-2.5 py-0.5">
                     Recommended for Trade Teams
                   </Badge>
@@ -136,7 +136,7 @@ export default async function PricingPage() {
               <span>How is our confidential trade data isolated from other companies?</span>
             </div>
             <p className="text-xs text-text-secondary leading-relaxed ps-6">
-              Every workspace is protected by PostgreSQL Row Level Security (RLS) and Composite Foreign Keys. Your buyer contacts, specifications, and pricing discussions are strictly segregated per organization.
+              Every workspace is protected by database-level tenant isolation so your buyer contacts, specifications, and pricing discussions remain strictly segregated per organization.
             </p>
           </div>
         </div>
