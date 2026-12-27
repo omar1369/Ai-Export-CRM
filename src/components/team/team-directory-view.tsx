@@ -316,6 +316,7 @@ export function TeamDirectoryView({
     if (role === "admin") return "default";
     if (role === "manager") return "secondary";
     if (role === "finance") return "info";
+    if (role === "logistics") return "secondary";
     return "outline";
   };
 
@@ -703,7 +704,8 @@ export function TeamDirectoryView({
                     >
                       <option value="employee">Employee (View all contacts; edit assigned only)</option>
                       <option value="manager">Manager (Manage all leads, tasks & deals; approve knowledge)</option>
-                      <option value="finance">Finance Specialist (Confirm payments & view internal margins)</option>
+                      <option value="finance">Finance Specialist (Confirm payments &amp; view internal margins)</option>
+                      <option value="logistics">Logistics Officer (Manage shipments &amp; export documents only)</option>
                       <option value="admin">Administrator (Full team & workspace settings authority)</option>
                     </select>
                   </FormField>
@@ -762,6 +764,7 @@ export function TeamDirectoryView({
                     <option value="employee">Employee</option>
                     <option value="manager">Manager</option>
                     <option value="finance">Finance Specialist</option>
+                    <option value="logistics">Logistics Officer</option>
                     <option value="admin">Administrator</option>
                   </select>
                 </FormField>

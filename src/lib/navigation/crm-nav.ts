@@ -33,7 +33,7 @@ export const CRM_MAIN_NAV_ITEMS: CrmNavItem[] = [
     id: "home",
     navKey: "home",
     href: "/app",
-    roles: ["admin", "manager", "employee", "finance"],
+    roles: ["admin", "manager", "employee", "finance", "logistics"],
     activePrefixes: ["/app/dashboard"],
   },
   {
@@ -54,7 +54,7 @@ export const CRM_MAIN_NAV_ITEMS: CrmNavItem[] = [
     id: "buyers",
     navKey: "buyers",
     href: "/app/buyers",
-    roles: ["admin", "manager", "employee", "finance"],
+    roles: ["admin", "manager", "employee", "finance", "logistics"],
     activePrefixes: ["/app/buyers", "/app/companies", "/app/contacts", "/app/imports", "/app/interactions"],
   },
   {
@@ -68,7 +68,7 @@ export const CRM_MAIN_NAV_ITEMS: CrmNavItem[] = [
     id: "shipments",
     navKey: "shipments",
     href: "/app/shipments",
-    roles: ["admin", "manager", "employee", "finance"],
+    roles: ["admin", "manager", "employee", "finance", "logistics"],
     activePrefixes: ["/app/shipments", "/app/orders"],
   },
   {
@@ -114,7 +114,7 @@ export const CRM_BOTTOM_NAV_ITEMS: CrmNavItem[] = [
     id: "help",
     navKey: "help",
     href: "/app/help",
-    roles: ["admin", "manager", "employee", "finance"],
+    roles: ["admin", "manager", "employee", "finance", "logistics"],
     activePrefixes: ["/app/help"],
   },
 ];

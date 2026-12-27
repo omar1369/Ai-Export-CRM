@@ -107,4 +107,29 @@ describe("Regina Simulation QA Regression Guards", () => {
     expect(mig20).toContain("trade_events");
     expect(mig20).toContain("pilot_scorecard_targets");
   });
+
+  it("restricts logistics role strictly away from payments, costs, approvals, and reports (Phase D)", async () => {
+    const {
+      getDefaultPermissionsForRole,
+      canConfirmPayments,
+      canViewInternalCosts,
+      canApproveQuotations,
+      canManageShipments,
+    } = await import("@/lib/auth/permissions");
+    const { getVisibleMainNavItems } = await import("@/lib/navigation/crm-nav");
+
+    const perms = getDefaultPermissionsForRole("logistics");
+    expect(canConfirmPayments("logistics", perms)).toBe(false);
+    expect(canViewInternalCosts("logistics", perms)).toBe(false);
+    expect(canApproveQuotations("logistics", perms)).toBe(false);
+    expect(canManageShipments("logistics")).toBe(true);
+
+    const navIds = getVisibleMainNavItems("logistics").map((i) => i.id);
+    expect(navIds).toContain("shipments");
+    expect(navIds).not.toContain("payments");
+    expect(navIds).not.toContain("reports");
+
+    const reportsPage = readSrc("src/app/app/reports/page.tsx");
+    expect(reportsPage).toContain('authContext.role === "logistics"');
+  });
 });

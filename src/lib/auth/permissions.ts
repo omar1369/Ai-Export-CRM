@@ -1,4 +1,4 @@
-export type Role = "admin" | "manager" | "employee" | "finance";
+export type Role = "admin" | "manager" | "employee" | "finance" | "logistics";
 
 export interface MemberPermissions {
   canConfirmPayments: boolean;
@@ -36,6 +36,14 @@ export function getDefaultPermissionsForRole(role: Role): MemberPermissions {
       maxDiscountPct: 25,
     };
   }
+  if (role === "logistics") {
+    return {
+      canConfirmPayments: false,
+      canViewInternalCosts: false,
+      canApproveQuotations: false,
+      maxDiscountPct: 0,
+    };
+  }
   return {
     canConfirmPayments: false,
     canViewInternalCosts: false,
@@ -48,7 +56,15 @@ export function getRoleDisplayLabel(role: Role): string {
   if (role === "admin") return "Administrator";
   if (role === "manager") return "Trade Manager";
   if (role === "finance") return "Finance Specialist";
+  if (role === "logistics") return "Logistics Officer";
   return "Export Representative";
+}
+
+/**
+ * Shipment & Export Document Management Authority:
+ */
+export function canManageShipments(callerRole: Role): boolean {
+  return callerRole === "admin" || callerRole === "manager" || callerRole === "logistics";
 }
 
 /**

@@ -591,8 +591,9 @@ export async function updateOrder(
   const existing = await getOrderById(orgId, orderId, { callerRole, callerPermissions });
   const isManagerOrAdmin = callerRole === "admin" || callerRole === "manager";
   const isFinance = callerRole === "finance" || canConfirmPayments(callerRole, callerPermissions);
+  const isLogistics = callerRole === "logistics";
 
-  if (!isManagerOrAdmin && !isFinance && existing.ownerUserId !== userId) {
+  if (!isManagerOrAdmin && !isFinance && !isLogistics && existing.ownerUserId !== userId) {
     throw new ForbiddenError("You can only modify orders you own.");
   }
 

@@ -5,6 +5,7 @@ import { getFollowUpOperationalAlerts } from "@/lib/services/follow-ups";
 import { listEmailDrafts } from "@/lib/services/email-drafts";
 import { listQuotations } from "@/lib/services/quotations";
 import { getOrganizationSettings } from "@/lib/services/settings";
+import { getReorderOpportunities } from "@/lib/services/reorders";
 import {
   TodayActionItem,
   TodayWorkspaceView,
@@ -35,7 +36,7 @@ export default async function TodayPage() {
     followupHours = 24;
   }
 
-  const [buckets, alerts, draftsRes, quotes] = await Promise.all([
+  const [buckets, alerts, draftsRes, quotes, reorders] = await Promise.all([
     getFollowUpBuckets(orgId, isManagerOrAdmin ? undefined : userId, tz).catch(() => ({
       overdue: [],
       dueToday: [],
@@ -55,6 +56,7 @@ export default async function TodayPage() {
       currentPage: 1,
     })),
     listQuotations(orgId).catch(() => []),
+    getReorderOpportunities(orgId).catch(() => []),
   ]);
 
   const items: TodayActionItem[] = [];
@@ -149,6 +151,19 @@ export default async function TodayPage() {
         href: `/app/quotations/${q.id}`,
       });
     }
+  }
+
+  // 6. Buying-cycle reorder prompts (configured cadence or inferred from 2+ orders)
+  for (const ro of reorders) {
+    items.push({
+      id: `reorder-${ro.companyId}`,
+      category: ro.isOverdue ? "overdue" : "due_today",
+      title: `Reorder Prompt: ${ro.companyName}`,
+      subtitle: `Last order ${ro.lastOrderNumber} (${ro.lastCurrencyCode} ${ro.lastOrderAmount.toLocaleString("en-US")}) · ${ro.cycleDays}d cycle (${ro.cycleSource === "configured" ? "configured" : "inferred"})`,
+      badgeText: ro.isOverdue ? "Reorder Overdue" : "Reorder Due Soon",
+      href: ro.dealId ? `/app/deals/${ro.dealId}` : `/app/companies/${ro.companyId}`,
+      dueDateLabel: `Expected reorder: ${ro.expectedReorderDate}`,
+    });
   }
 
   return <TodayWorkspaceView items={items} followupHours={followupHours} />;

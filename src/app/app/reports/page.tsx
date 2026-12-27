@@ -21,8 +21,8 @@ export default async function ReportsPage({
     redirect("/login");
   }
 
-  // Sales reps do not access org-wide owner reports
-  if (authContext.role === "employee") {
+  // Sales reps and logistics officers do not access org-wide owner reports
+  if (authContext.role === "employee" || authContext.role === "logistics") {
     redirect("/app");
   }
 

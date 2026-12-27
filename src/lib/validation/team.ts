@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const VALID_MEMBER_ROLES = ["admin", "manager", "employee", "finance"] as const;
+export const VALID_MEMBER_ROLES = ["admin", "manager", "employee", "finance", "logistics"] as const;
 
 export const InviteMemberSchema = z.object({
   email: z

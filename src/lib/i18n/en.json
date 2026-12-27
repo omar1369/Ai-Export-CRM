@@ -46,6 +46,7 @@
     "admin": "Administrator",
     "manager": "Trade Manager",
     "finance": "Finance Specialist",
+    "logistics": "Logistics Officer",
     "employee": "Export Representative"
   },
   "common": {
