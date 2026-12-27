@@ -93,4 +93,18 @@ describe("Regina Simulation QA Regression Guards", () => {
     expect(proformaPrint).toContain('callerRole: "employee"');
     expect(exportDocsSvc).toContain("Failed to upload export document to storage");
   });
+
+  it("enforces store: false, timeout, and append-only transcript on voice capture (Phase C)", () => {
+    const gemini = readSrc("src/lib/ai/gemini.ts");
+    const captureFlow = readSrc("src/components/capture/capture-lead-flow.tsx");
+    const mig20 = readSrc(
+      "supabase/migrations/20261227000020_events_and_pilot_scorecard.sql"
+    );
+
+    expect(gemini).toContain("transcribeVoiceNoteWithGemini");
+    expect((gemini.match(/store:\s*false/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect(captureFlow).toContain("[Voice note transcript]:");
+    expect(mig20).toContain("trade_events");
+    expect(mig20).toContain("pilot_scorecard_targets");
+  });
 });

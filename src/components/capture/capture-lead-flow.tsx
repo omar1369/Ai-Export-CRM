@@ -31,6 +31,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { CaptureLeadProposalV1 } from "@/lib/ai/schemas";
+import { VoiceNoteRecorder } from "@/components/capture/voice-note-recorder";
 
 interface DuplicateMatch {
   id: string;
@@ -665,6 +666,16 @@ export function CaptureLeadFlow({
                 )}
               </CardHeader>
               <CardContent className="flex-1 flex flex-col space-y-4">
+                <VoiceNoteRecorder
+                  disabled={step !== "capture"}
+                  onTranscriptReady={(transcript) =>
+                    setOriginalNotes((prev) =>
+                      prev.trim()
+                        ? `${prev.trim()}\n\n[Voice note transcript]: ${transcript}`
+                        : `[Voice note transcript]: ${transcript}`
+                    )
+                  }
+                />
                 <Textarea
                   value={originalNotes}
                   onChange={(e) => setOriginalNotes(e.target.value)}

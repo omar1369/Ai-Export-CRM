@@ -437,3 +437,53 @@ Output ONLY a valid JSON object adhering strictly to the EmailDraftV1 schema:
   const parsed = parseJsonText(rawText, "email draft generation");
   return EmailDraftV1Schema.parse(parsed);
 }
+
+/**
+ * Transcribes a short booth voice note (EN or AR) into plain text using Gemini Interactions API.
+ * Enforces store: false, low thinking effort, and a hard timeout.
+ */
+export async function transcribeVoiceNoteWithGemini(params: {
+  audioBytes: Uint8Array;
+  mimeType: string;
+  model?: string;
+}): Promise<string> {
+  const client = getGeminiClient();
+  if (!client) {
+    throw new Error("Voice transcription requires GEMINI_API_KEY to be configured on the server.");
+  }
+
+  const model = params.model || getFastAiModelIdentifier();
+  const base64Audio = Buffer.from(params.audioBytes).toString("base64");
+
+  const rawText = await runWithRetry(async () => {
+    const interaction = await withGeminiTimeout(
+      () =>
+        client.interactions.create({
+          model,
+          system_instruction:
+            "You are a verbatim transcription assistant for B2B export meeting notes. Transcribe the spoken audio accurately in its original language (English, Arabic, or mixed). Output ONLY the transcript text with no commentary, invented prices, or assumptions.",
+          store: false,
+          generation_config: {
+            temperature: 0,
+            thinking_level: "low",
+          },
+          input: [
+            {
+              type: "text",
+              text: "Transcribe this trade-fair voice note accurately.",
+            },
+            {
+              type: "audio",
+              data: base64Audio,
+              mime_type: params.mimeType,
+            },
+          ],
+        }),
+      getGeminiTimeoutMs(),
+      "Voice note transcription"
+    );
+    return interaction.output_text;
+  });
+
+  return (rawText || "").trim();
+}

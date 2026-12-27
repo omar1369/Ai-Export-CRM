@@ -18,9 +18,14 @@ import { formatCountryWithFlag } from "@/lib/utils/country";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLocale } from "@/components/i18n/locale-provider";
+import { PilotAndEventsPanel } from "@/components/reports/pilot-and-events-panel";
+import type { PilotScorecardRow, TradeEventRoiRow } from "@/lib/services/pilot-events";
 
 interface ReportsViewProps {
   reports: ExportReportsSummary;
+  pilotScorecard?: PilotScorecardRow[];
+  tradeEvents?: TradeEventRoiRow[];
+  canManagePilot?: boolean;
 }
 
 const RANGE_OPTIONS: Array<{ key: ReportRangeKey; label: string }> = [
@@ -43,7 +48,12 @@ function formatBuckets(buckets: CurrencyBucket[]): string {
     .join(" · ");
 }
 
-export function ReportsView({ reports }: ReportsViewProps) {
+export function ReportsView({
+  reports,
+  pilotScorecard = [],
+  tradeEvents = [],
+  canManagePilot = false,
+}: ReportsViewProps) {
   const { dict } = useLocale();
   const rangeLabels: Record<ReportRangeKey, string> = {
     "30d": dict.reports.range30d,
@@ -232,6 +242,14 @@ export function ReportsView({ reports }: ReportsViewProps) {
           )}
         </Card>
       </div>
+
+      {pilotScorecard.length > 0 && (
+        <PilotAndEventsPanel
+          initialScorecard={pilotScorecard}
+          initialEvents={tradeEvents}
+          canManage={canManagePilot}
+        />
+      )}
     </div>
   );
 }

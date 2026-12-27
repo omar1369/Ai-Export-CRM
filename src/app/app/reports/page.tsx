@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/lib/auth/authorization";
 import { getExportReports, ReportRangeKey } from "@/lib/services/reports";
+import { getPilotScorecard, listTradeEventRoi } from "@/lib/services/pilot-events";
 import { ReportsView } from "@/components/reports/reports-view";
 
 export const metadata = {
@@ -29,6 +30,19 @@ export default async function ReportsPage({
   const rawRange = (params.range || "90d") as ReportRangeKey;
   const range: ReportRangeKey = VALID_RANGES.includes(rawRange) ? rawRange : "90d";
 
-  const reports = await getExportReports(authContext.organization.id, range);
-  return <ReportsView reports={reports} />;
+  const orgId = authContext.organization.id;
+  const [reports, pilotScorecard, tradeEvents] = await Promise.all([
+    getExportReports(orgId, range),
+    getPilotScorecard(orgId).catch(() => []),
+    listTradeEventRoi(orgId).catch(() => []),
+  ]);
+
+  return (
+    <ReportsView
+      reports={reports}
+      pilotScorecard={pilotScorecard}
+      tradeEvents={tradeEvents}
+      canManagePilot={authContext.role === "admin" || authContext.role === "manager"}
+    />
+  );
 }
